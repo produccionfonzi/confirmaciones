@@ -1,0 +1,386 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Confirmaciones · Fonzi</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root { --bg: #F6F4F0; --card: #fff; --line: #E5E1DA; --line2: #EFECE6; --txt: #1C1C1E; --sub: #64646A; --ac: #B8935A; --acTx: #6E5430; --acCl: #F6EFE3;
+    --ok: #11663A; --okCl: #DDF3E5; --av: #6B4600; --avCl: #FFF1D6; --mal: #8C2116; --malCl: #FBE3E0; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--txt); font-family: Inter, system-ui, sans-serif; font-size: 15px; }
+  .oculto { display: none !important; }
+  header.top { background: #fff; border-bottom: 1px solid var(--line); position: sticky; top: 0; z-index: 5; }
+  .hw { max-width: 1100px; margin: 0 auto; padding: 12px 20px; display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+  .marca { font-family: 'Cormorant Garamond', Georgia, serif; font-size: 22px; font-weight: 600; }
+  .marca small { font-family: Inter, sans-serif; font-size: 12px; color: var(--sub); font-weight: 500; margin-left: 6px; letter-spacing: .5px; }
+  .yo { margin-left: auto; display: flex; gap: 10px; align-items: center; font-size: 13px; color: var(--sub); }
+  .yo button { border: 0; background: none; color: var(--acTx); font: inherit; font-weight: 600; text-decoration: underline; cursor: pointer; }
+  main { max-width: 1100px; margin: 0 auto; padding: 24px 20px 70px; display: flex; flex-direction: column; gap: 18px; }
+  h1 { margin: 0; font-size: 28px; letter-spacing: -.4px; } h2 { margin: 0; font-size: 17px; }
+  .sub { color: var(--sub); margin: 4px 0 0; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 18px; display: flex; flex-direction: column; gap: 12px; }
+  .fila { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; } .entre { justify-content: space-between; }
+  .btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 11px 16px; border-radius: 10px; border: 1px solid var(--txt); background: var(--txt); color: #fff; font: inherit; font-weight: 600; cursor: pointer; text-decoration: none; min-height: 42px; }
+  .btn.sec { background: #fff; color: var(--txt); border-color: #D6D2CA; } .btn.peq { padding: 7px 11px; min-height: 34px; font-size: 13px; }
+  .btn.rojo { background: #fff; color: var(--mal); border-color: #E8B4AC; } .btn:disabled { opacity: .55; }
+  .chip { display: inline-block; padding: 4px 9px; border-radius: 99px; font-size: 12px; font-weight: 600; background: #F0EEEA; color: #3A3A3E; white-space: nowrap; }
+  .chip.ok { background: var(--okCl); color: var(--ok); } .chip.av { background: var(--avCl); color: var(--av); } .chip.mal { background: var(--malCl); color: var(--mal); } .chip.ac { background: var(--acCl); color: var(--acTx); }
+  label.f { display: flex; flex-direction: column; gap: 5px; font-size: 13px; font-weight: 600; color: #3A3A3E; } label.f small { font-weight: 400; color: var(--sub); }
+  input, select, textarea { padding: 10px 12px; border: 1px solid #D6D2CA; border-radius: 10px; font: inherit; font-size: 15px; font-weight: 400; background: #fff; color: var(--txt); min-width: 0; }
+  input[type=color] { padding: 2px; height: 42px; width: 64px; } input[type=checkbox] { width: 18px; height: 18px; accent-color: var(--txt); }
+  .chk { display: flex; gap: 9px; align-items: center; font-size: 14px; font-weight: 500; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; } .grid > * { min-width: 0; }
+  .nums { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; }
+  .nums div { background: #FAF9F6; border-radius: 12px; padding: 14px; } .nums b { font-size: 26px; display: block; } .nums span { font-size: 13px; color: var(--sub); }
+  .tabs { display: flex; gap: 8px; flex-wrap: wrap; } .tabs button { padding: 9px 15px; border-radius: 99px; border: 1px solid #D6D2CA; background: #fff; font: inherit; font-size: 14px; cursor: pointer; }
+  .tabs button.on { background: var(--txt); color: #fff; border-color: var(--txt); font-weight: 600; }
+  .gr { border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; display: flex; flex-wrap: wrap; gap: 10px; align-items: flex-start; background: #fff; }
+  .gr .c { flex: 1 1 260px; min-width: 0; } .gr .c b { font-size: 15px; } .gr .ps { font-size: 13px; color: var(--sub); margin-top: 4px; line-height: 1.6; }
+  .gr .ps i { font-style: normal; color: var(--txt); } .gr .ps i.no { color: var(--sub); text-decoration: line-through; } .gr .ps i.si { color: var(--ok); font-weight: 600; }
+  .gr .acc { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+  .men { font-size: 10px; font-weight: 700; color: var(--acTx); background: var(--acCl); border-radius: 5px; padding: 1px 4px; margin-left: 3px; vertical-align: 1px; }
+  .velo { position: fixed; inset: 0; background: rgba(0,0,0,.35); z-index: 40; display: flex; align-items: flex-start; justify-content: center; padding: 5vh 14px; overflow-y: auto; }
+  .modal { background: #fff; border-radius: 16px; padding: 20px; width: 100%; max-width: 620px; display: flex; flex-direction: column; gap: 12px; }
+  #toast { position: fixed; left: 50%; bottom: 22px; transform: translateX(-50%); background: var(--txt); color: #fff; padding: 12px 18px; border-radius: 12px; font-weight: 600; z-index: 60; max-width: 92vw; text-align: center; }
+  #toast.mal { background: var(--mal); }
+  .aviso { padding: 11px 13px; border-radius: 10px; background: var(--avCl); color: var(--av); font-size: 14px; } .aviso.ok { background: var(--okCl); color: var(--ok); } .aviso.mal { background: var(--malCl); color: var(--mal); }
+  .ayuda { font-size: 13px; color: var(--sub); }
+  .login { max-width: 400px; margin: 12vh auto 0; text-align: center; display: flex; flex-direction: column; gap: 12px; padding: 0 20px; }
+  .login .marca { font-size: 34px; }
+  .pers { display: flex; flex-direction: column; gap: 8px; } .pers .p { display: grid; grid-template-columns: 1fr auto auto; gap: 8px; align-items: center; }
+  .prev { border: 1px dashed var(--line); border-radius: 10px; padding: 10px; max-height: 240px; overflow: auto; font-size: 13px; }
+  .portada { width: 100%; max-height: 180px; object-fit: cover; border-radius: 10px; }
+  .spin { display: inline-block; width: 16px; height: 16px; border: 2px solid #D6D2CA; border-top-color: var(--txt); border-radius: 50%; animation: g .8s linear infinite; vertical-align: -3px; }
+  @keyframes g { to { transform: rotate(360deg); } }
+  .vacio { text-align: center; color: var(--sub); padding: 24px; }
+  @media (max-width: 640px) { main { padding: 18px 14px 60px; } h1 { font-size: 24px; } .hw { padding: 10px 14px; } }
+</style>
+</head>
+<body>
+<section id="vLogin" class="login oculto">
+  <div class="marca">Fonzi <small>CONFIRMACIONES</small></div>
+  <p class="sub">Entrá con tu mail. Te mandamos un link para ingresar, sin contraseña.</p>
+  <input id="lgMail" type="email" placeholder="tu@mail.com" autocomplete="email">
+  <button class="btn" id="lgBtn">Mandarme el link</button>
+  <div id="lgMsg"></div>
+</section>
+<div id="app" class="oculto">
+  <header class="top"><div class="hw"><a href="#" id="irInicio" style="text-decoration:none;color:inherit" class="marca">Fonzi <small>CONFIRMACIONES</small></a>
+    <div class="yo"><span id="yoMail"></span><button id="salir">Salir</button></div></div></header>
+  <main id="vista"></main>
+</div>
+<div id="velo" class="velo oculto"><div class="modal" id="modal"></div></div>
+<div id="toast" class="oculto"></div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script src="config.js"></script>
+<script>
+var $ = function (id) { return document.getElementById(id); };
+function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+var tT; function toast(m, mal, ms) { var t = $('toast'); t.textContent = m; t.className = mal ? 'mal' : ''; clearTimeout(tT); tT = setTimeout(function () { t.className = 'oculto'; }, ms || (mal ? 6000 : 2600)); }
+function ocupado(b, t) { b.disabled = true; b.dataset.t = b.innerHTML; b.innerHTML = '<span class="spin"></span> ' + (t || 'Un momento…'); }
+function libre(b) { b.disabled = false; if (b.dataset.t) b.innerHTML = b.dataset.t; }
+var sb = window.supabase.createClient(FZ.url, FZ.key);
+var S = { yo: null, ev: null, tab: 'inv', filtro: 'todos', q: '' };
+function rpc(fn, a) { return sb.rpc(fn, a || {}).then(function (r) { if (r.error) throw new Error(r.error.message); return r.data; }); }
+function falla(e) { toast(e.message || String(e), true); }
+function abrir(h) { $('modal').innerHTML = h; $('velo').classList.remove('oculto'); }
+function cerrar() { $('velo').classList.add('oculto'); $('modal').innerHTML = ''; }
+$('velo').onclick = function (e) { if (e.target === $('velo')) cerrar(); };
+var MESES = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
+function fCorta(iso) { if (!iso) return 'sin fecha'; var p = String(iso).slice(0, 10).split('-'); return +p[2] + ' ' + MESES[+p[1] - 1] + ' ' + p[0]; }
+function linkDe(g) { return location.href.replace(/[^\/]*(\?.*)?(#.*)?$/, '') + 'i.html#' + g.token; }
+function copiar(t) { (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(function () { toast('✓ Link copiado'); }).catch(function () { prompt('Copiá el link:', t); }); }
+
+// ───────── sesión ─────────
+function verLogin(msg) { $('app').classList.add('oculto'); $('vLogin').classList.remove('oculto'); $('lgMsg').innerHTML = msg || ''; }
+$('lgBtn').onclick = function () {
+  var m = $('lgMail').value.trim(), b = this;
+  if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(m)) { $('lgMsg').innerHTML = '<div class="aviso mal">Revisá el mail.</div>'; return; }
+  ocupado(b, 'Mandando…');
+  sb.auth.signInWithOtp({ email: m, options: { emailRedirectTo: location.href.replace(/#.*$/, '') } }).then(function (r) {
+    libre(b); if (r.error) throw r.error;
+    $('lgMsg').innerHTML = '<div class="aviso ok">Listo: te mandamos un link a <b>' + esc(m) + '</b>. Abrilo desde este mismo dispositivo. Si no llega en un minuto, mirá en spam.</div>';
+  }).catch(function (e) { libre(b); $('lgMsg').innerHTML = '<div class="aviso mal">' + esc(e.message) + '</div>'; });
+};
+$('lgMail').onkeydown = function (e) { if (e.key === 'Enter') $('lgBtn').click(); };
+$('salir').onclick = function () { sb.auth.signOut().then(function () { S.yo = null; verLogin(''); }); };
+$('irInicio').onclick = function (e) { e.preventDefault(); inicio(); };
+function entrar() {
+  $('vLogin').classList.add('oculto'); $('app').classList.remove('oculto');
+  rpc('panel_yo').then(function (y) {
+    S.yo = y; $('yoMail').textContent = y.email + (y.admin ? ' · Fonzi' : '');
+    var q = new URLSearchParams(location.search).get('e');
+    if (q && y.eventos.some(function (e) { return e.id === q; })) return abrirEvento(q);
+    if (y.eventos.length === 1 && !y.admin) return abrirEvento(y.eventos[0].id);
+    inicio();
+  }).catch(falla);
+}
+// ───────── lista de eventos ─────────
+function inicio() {
+  if (!S.yo) return;
+  rpc('panel_yo').then(function (y) {
+    S.yo = y; S.ev = null; history.replaceState(null, '', location.pathname);
+    var h = '<div class="fila entre"><div><h1>Eventos</h1><p class="sub">' + (y.admin ? 'Todos los eventos con confirmaciones online.' : 'Tus eventos.') + '</p></div>' + (y.admin ? '<button class="btn" id="bNuevo">+ Nuevo evento</button>' : '') + '</div>';
+    h += y.eventos.length ? '<div class="card" style="gap:0;padding:6px 18px">' + y.eventos.map(function (e) {
+      return '<div class="fila entre" style="padding:12px 0;border-top:1px solid var(--line2);cursor:pointer" data-e="' + e.id + '"><div><b>' + esc(e.nombre) + '</b><div class="ayuda">' + fCorta(e.fecha) + (e.salon ? ' · ' + esc(e.salon) : '') + '</div></div>' +
+        '<span class="chip ac">' + e.confirmados + ' confirmados · ' + e.grupos + ' grupos</span></div>'; }).join('') + '</div>' :
+      '<div class="card vacio">' + (y.admin ? 'Todavía no hay eventos. Tocá + Nuevo evento.' : 'Tu mail todavía no tiene eventos asignados. Pedile a Fonzi que te dé acceso con este mail: <b>' + esc(y.email) + '</b>') + '</div>';
+    $('vista').innerHTML = h;
+    document.querySelectorAll('[data-e]').forEach(function (x) { x.onclick = function () { abrirEvento(x.getAttribute('data-e')); }; });
+    if ($('bNuevo')) $('bNuevo').onclick = modalNuevo;
+  }).catch(falla);
+}
+function modalNuevo() {
+  abrir('<div class="fila entre"><h2>Nuevo evento</h2><button class="btn sec peq" id="mX">Cerrar</button></div><div class="grid">' +
+    '<label class="f">Nombre<input id="nN" placeholder="XV de Emilia"></label><label class="f">Fecha<input id="nF" type="date"></label><label class="f">Hora<input id="nH" placeholder="21 hs"></label>' +
+    '<label class="f">Salón<input id="nS"></label><label class="f">Dirección<input id="nD"></label><label class="f">Link de Google Maps<input id="nM" placeholder="https://maps.app.goo.gl/…"></label></div>' +
+    '<label class="f">Mails del cliente (separados por coma)<input id="nA" placeholder="mama@mail.com, papa@mail.com"><small>Con esos mails entran a cargar su lista y ver las respuestas.</small></label><button class="btn" id="mOk">Crear</button>');
+  $('mX').onclick = cerrar;
+  $('mOk').onclick = function () {
+    var b = this; ocupado(b, 'Creando…');
+    rpc('admin_crear_evento', { p: { nombre: $('nN').value, fecha: $('nF').value, hora: $('nH').value, salon: $('nS').value, direccion: $('nD').value, mapa: $('nM').value } })
+      .then(function (r) { var mails = $('nA').value.split(/[,;\s]+/).filter(Boolean); return mails.length ? rpc('admin_accesos', { p_evento: r.evento.id, p_emails: mails }) : r; })
+      .then(function (r) { cerrar(); toast('✓ Evento creado'); abrirEvento(r.evento.id); }).catch(function (e) { libre(b); falla(e); });
+  };
+}
+// ───────── evento ─────────
+function abrirEvento(id, tab) {
+  if (tab) S.tab = tab;
+  $('vista').innerHTML = '<div class="vacio"><span class="spin"></span> Cargando…</div>';
+  rpc('panel_evento', { p_evento: id }).then(function (r) { S.ev = r; history.replaceState(null, '', location.pathname + '?e=' + id); pintarEvento(); }).catch(falla);
+}
+function resumen() {
+  var gs = S.ev.grupos, r = { si: 0, no: 0, pend: 0, gResp: 0, men: 0, restr: {}, notas: [] };
+  gs.forEach(function (g) {
+    if (g.respondido) { r.gResp++; if (g.nota) r.notas.push(g); } else r.pend += g.cupo;
+    g.invitados.forEach(function (i) {
+      if (i.asiste) { r.si++; if (i.menor) r.men++; (i.restricciones || []).forEach(function (x) { r.restr[x] = (r.restr[x] || 0) + 1; }); }
+      else if (i.asiste === false) r.no++;
+    });
+  });
+  return r;
+}
+function pintarEvento() {
+  var e = S.ev.evento, r = resumen();
+  var h = '<div class="fila entre"><div>' + (S.yo.eventos.length > 1 || S.yo.admin ? '<a href="#" id="volver" style="font-weight:600;text-decoration:none;color:var(--acTx)">← Eventos</a>' : '') +
+    '<h1 style="margin-top:6px">' + esc(e.nombre) + '</h1><p class="sub">' + fCorta(e.fecha) + (e.salon ? ' · ' + esc(e.salon) : '') + (e.cerrado ? ' · <span class="chip mal">Confirmaciones cerradas</span>' : '') + '</p></div>' +
+    '<div class="fila">' + (S.ev.grupos[0] ? '<a class="btn sec" target="_blank" rel="noopener" href="' + esc(linkDe(S.ev.grupos[0])) + '">Ver invitación ↗</a>' : '') + '<button class="btn sec" id="bExp">Descargar Excel</button></div></div>' +
+    '<div class="nums"><div><b style="color:var(--ok)">' + r.si + '</b><span>confirmados' + (r.men ? ' (' + r.men + ' menores)' : '') + '</span></div><div><b>' + r.no + '</b><span>no van</span></div>' +
+    '<div><b style="color:var(--av)">' + r.pend + '</b><span>lugares sin respuesta</span></div><div><b>' + r.gResp + '/' + S.ev.grupos.length + '</b><span>grupos respondieron</span></div></div>' +
+    (Object.keys(r.restr).length ? '<div class="fila">' + Object.keys(r.restr).map(function (k) { return '<span class="chip">' + esc(k) + ': ' + r.restr[k] + '</span>'; }).join('') + '</div>' : '') +
+    '<div class="tabs"><button data-t="inv">Invitados</button><button data-t="per">Personalizar</button>' + (r.notas.length ? '<button data-t="not">Mensajes (' + r.notas.length + ')</button>' : '') + (S.ev.admin ? '<button data-t="adm">Datos y accesos</button>' : '') + '</div><div id="tab"></div>';
+  $('vista').innerHTML = h;
+  if ($('volver')) $('volver').onclick = function (x) { x.preventDefault(); inicio(); };
+  $('bExp').onclick = exportar;
+  document.querySelectorAll('[data-t]').forEach(function (b) { b.classList.toggle('on', b.getAttribute('data-t') === S.tab); b.onclick = function () { S.tab = b.getAttribute('data-t'); pintarEvento(); }; });
+  if (S.tab === 'per') tabPersonalizar(); else if (S.tab === 'adm' && S.ev.admin) tabAdmin(); else if (S.tab === 'not') tabNotas(); else { S.tab = 'inv'; tabInvitados(); }
+  document.querySelectorAll('[data-t]').forEach(function (b) { b.classList.toggle('on', b.getAttribute('data-t') === S.tab); });
+}
+function estadoG(g) { return !g.respondido ? 'pend' : g.invitados.some(function (i) { return i.asiste; }) ? 'si' : 'no'; }
+function tabInvitados() {
+  var h = '<div class="fila entre"><div class="fila"><input id="q" placeholder="Buscar grupo o persona" value="' + esc(S.q) + '" style="width:230px"><select id="fil">' +
+    [['todos', 'Todos'], ['pend', 'Sin respuesta'], ['si', 'Vienen'], ['no', 'No vienen']].map(function (o) { return '<option value="' + o[0] + '"' + (S.filtro === o[0] ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') + '</select></div>' +
+    '<div class="fila"><button class="btn sec" id="bPegar">Pegar lista</button><button class="btn" id="bGrupo">+ Grupo</button></div></div><div id="lista" style="display:flex;flex-direction:column;gap:8px"></div>';
+  $('tab').innerHTML = h;
+  $('q').oninput = function () { S.q = this.value; lista(); }; $('fil').onchange = function () { S.filtro = this.value; lista(); };
+  $('bPegar').onclick = modalPegar; $('bGrupo').onclick = function () { modalGrupo(null); };
+  lista();
+}
+function lista() {
+  var q = S.q.toLowerCase(), gs = S.ev.grupos.filter(function (g) {
+    if (S.filtro !== 'todos' && estadoG(g) !== S.filtro) return false;
+    return !q || (g.nombre + ' ' + g.invitados.map(function (i) { return i.nombre; }).join(' ')).toLowerCase().indexOf(q) >= 0;
+  });
+  $('lista').innerHTML = gs.map(function (g) {
+    var st = estadoG(g), van = g.invitados.filter(function (i) { return i.asiste; }).length;
+    return '<div class="gr"><div class="c"><b>' + esc(g.nombre) + '</b> <span class="chip ' + (st === 'si' ? 'ok">Vienen ' + van + ' de ' + g.cupo : st === 'no' ? '">No vienen' : 'av">Sin respuesta · ' + g.cupo + ' lugar' + (g.cupo > 1 ? 'es' : '')) + '</span>' +
+      (g.ver_alias ? ' <span class="chip ac" title="Ve los datos para transferencia">💳 ve alias</span>' : '') +
+      '<div class="ps">' + (g.invitados.length ? g.invitados.map(function (i) { return '<i class="' + (i.asiste ? 'si' : i.asiste === false ? 'no' : '') + '">' + esc(i.nombre || '(sin nombre)') + '</i>' + (i.menor ? '<span class="men">MENOR</span>' : '') +
+        (i.restricciones && i.restricciones.length ? ' <span class="chip" style="font-size:11px;padding:1px 6px">' + esc(i.restricciones.join(', ') + (i.restriccion_otra ? ': ' + i.restriccion_otra : '')) + '</span>' : '') + (i.agregado ? ' <small>(lo sumó el invitado)</small>' : ''); }).join(' · ') : '<i>Sin nombres: los completa el invitado</i>') + '</div>' +
+      (g.nota ? '<div class="ayuda" style="margin-top:4px">💬 “' + esc(g.nota) + '”</div>' : '') + '</div>' +
+      '<div class="acc"><button class="btn sec peq" data-c="' + g.id + '">Copiar link</button><a class="btn sec peq" target="_blank" rel="noopener" href="' + esc(wa(g)) + '">WhatsApp</a>' + (st === 'pend' ? '<a class="btn sec peq" target="_blank" rel="noopener" href="' + esc(wa(g, 'rec')) + '" title="Mensaje de recordatorio">Recordar</a>' : '') + '<button class="btn sec peq" data-ed="' + g.id + '">Editar</button></div></div>';
+  }).join('') || '<div class="card vacio">' + (S.ev.grupos.length ? 'No hay grupos con ese filtro.' : 'Todavía no hay invitados. Tocá <b>Pegar lista</b> para cargar todos de una vez.') + '</div>';
+  document.querySelectorAll('[data-c]').forEach(function (b) { b.onclick = function () { copiar(linkDe(grupo(b.getAttribute('data-c')))); }; });
+  document.querySelectorAll('[data-ed]').forEach(function (b) { b.onclick = function () { modalGrupo(grupo(b.getAttribute('data-ed'))); }; });
+}
+function grupo(id) { return S.ev.grupos.filter(function (g) { return g.id === id; })[0]; }
+var MSG_DEF = {
+  msg_sin_alias: '¡Hola {saludo}! 💌\nTe invitamos a {evento}, el {fecha}.\nConfirmá tu asistencia acá 👉 {link}\n{limite}',
+  msg_con_alias: '¡Hola {saludo}! 💌\nTe invitamos a {evento}, el {fecha}.\nConfirmá tu asistencia acá 👉 {link}\nAhí también vas a encontrar los datos por si querés hacernos un regalo.\n{limite}',
+  msg_recordatorio: '¡Hola {saludo}! Te recordamos confirmar si venís a {evento}. {limite}\nEs un minuto 👉 {link}'
+};
+var VARS = [['{saludo}', 'cómo saludarlos'], ['{nombre}', 'nombre de la primera persona'], ['{evento}', 'título del evento'], ['{fecha}', 'fecha'], ['{limite}', '"Confirmá antes del …"'], ['{lugares}', 'lugares del grupo'], ['{link}', 'su link personal']];
+var MESES_L = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'], DIAS_L = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'];
+function saludoDe(g) { if (g.saludo) return g.saludo; if (g.invitados && g.invitados.length === 1 && g.invitados[0].nombre) return g.invitados[0].nombre.split(' ')[0]; return g.nombre; }
+function armarMsg(plantilla, g, e) {
+  var f = e.fecha ? fechaObj2(e.fecha) : null, lim = e.limite ? new Date(e.limite) : null;
+  var v = { saludo: saludoDe(g), nombre: (g.invitados && g.invitados[0] && g.invitados[0].nombre ? g.invitados[0].nombre.split(' ')[0] : saludoDe(g)), evento: e.titulo || e.nombre,
+    fecha: f ? DIAS_L[f.getDay()] + ' ' + f.getDate() + ' de ' + MESES_L[f.getMonth()] : 'la fecha del evento', limite: lim ? 'Confirmá antes del ' + lim.getDate() + ' de ' + MESES_L[lim.getMonth()] + '.' : '',
+    lugares: String(g.cupo), link: linkDe(g) };
+  return String(plantilla || '').replace(/\{(\w+)\}/g, function (m, k) { return v.hasOwnProperty(k) ? v[k] : m; }).replace(/\n{3,}/g, '\n\n').trim();
+}
+function fechaObj2(iso) { var p = String(iso).slice(0, 10).split('-'); return new Date(+p[0], +p[1] - 1, +p[2], 12); }
+function plantillaDe(g, tipo) { var e = S.ev.evento, k = tipo === 'rec' ? 'msg_recordatorio' : (g.ver_alias && e.alias_texto ? 'msg_con_alias' : 'msg_sin_alias'); return e[k] || MSG_DEF[k]; }
+function wa(g, tipo) {
+  var e = S.ev.evento, t = armarMsg(plantillaDe(g, tipo), g, e);
+  var tel = String(g.telefono || '').replace(/\D/g, ''); if (tel && tel.length <= 10) tel = '549' + tel.replace(/^0/, '').replace(/^15/, '');
+  return 'https://wa.me/' + (tel || '') + '?text=' + encodeURIComponent(t);
+}
+function modalGrupo(g) {
+  var nuevo = !g; g = g ? JSON.parse(JSON.stringify(g)) : { nombre: '', cupo: 1, ver_alias: false, telefono: '', ubicacion: '', invitados: [{ nombre: '', menor: false }] };
+  function pintar() {
+    abrir('<div class="fila entre"><h2>' + (nuevo ? 'Nuevo grupo' : 'Editar grupo') + '</h2><button class="btn sec peq" id="mX">Cerrar</button></div>' +
+      '<div class="grid"><label class="f">Nombre del grupo<input id="gN" value="' + esc(g.nombre) + '" placeholder="Familia Pérez"></label><label class="f">Lugares<input id="gC" type="number" min="1" max="30" value="' + g.cupo + '"><small>Máximo de personas que pueden confirmar.</small></label>' +
+      '<label class="f">Cómo saludarlos<input id="gS" value="' + esc(g.saludo) + '" placeholder="' + esc(saludoDe(Object.assign({}, g, { saludo: '' })) || 'Flia. Pérez / Juan / Tía Marta') + '"><small>Sale en el mensaje y en la invitación: "¡Hola …!"</small></label>' +
+      '<label class="f">WhatsApp (opcional)<input id="gT" inputmode="tel" value="' + esc(g.telefono) + '" placeholder="11 2345 6789"></label><label class="f">Ubicación (opcional)<input id="gU" value="' + esc(g.ubicacion) + '" placeholder="Mesa 7 / Fila 3"></label></div>' +
+      '<label class="chk"><input type="checkbox" id="gA"' + (g.ver_alias ? ' checked' : '') + '>Mostrarle los datos para transferencia (alias / CBU)</label>' +
+      '<div><b style="font-size:14px">Personas</b> <span class="ayuda">· "Menor" no lo ve el invitado</span></div><div class="pers" id="gP">' + g.invitados.map(function (i, k) {
+        return '<div class="p"><input data-k="' + k + '" value="' + esc(i.nombre) + '" placeholder="Nombre y apellido"><label class="chk"><input type="checkbox" data-m="' + k + '"' + (i.menor ? ' checked' : '') + '>Menor</label><button class="btn rojo peq" data-b="' + k + '">✕</button></div>'; }).join('') + '</div>' +
+      '<button class="btn sec peq" id="gAdd" style="align-self:flex-start">+ Persona</button>' +
+      (g.respondido ? '<div class="aviso">Este grupo ya respondió. Si cambiás nombres, mantené a las mismas personas para no perder su respuesta.</div>' : '') +
+      '<div class="fila entre">' + (nuevo ? '<span></span>' : '<button class="btn rojo" id="gDel">Borrar grupo</button>') + '<button class="btn" id="gOk">Guardar</button></div>');
+    $('mX').onclick = cerrar;
+    $('gP').oninput = $('gP').onchange = function (ev) { var t = ev.target; if (t.hasAttribute('data-k')) g.invitados[+t.getAttribute('data-k')].nombre = t.value; if (t.hasAttribute('data-m')) g.invitados[+t.getAttribute('data-m')].menor = t.checked; };
+    $('gP').onclick = function (ev) { var b = ev.target.closest('[data-b]'); if (b) { leer(); g.invitados.splice(+b.getAttribute('data-b'), 1); pintar(); } };
+    $('gAdd').onclick = function () { leer(); g.invitados.push({ nombre: '', menor: false }); if (g.invitados.length > g.cupo) g.cupo = g.invitados.length; pintar(); };
+    if ($('gDel')) $('gDel').onclick = function () { if (!confirm('¿Borrar el grupo "' + g.nombre + '" con sus respuestas? Su link deja de funcionar.')) return; rpc('panel_borrar_grupo', { p_evento: S.ev.evento.id, p_grupo: g.id }).then(function (r) { S.ev = r; cerrar(); pintarEvento(); toast('Grupo borrado'); }).catch(falla); };
+    $('gOk').onclick = function () {
+      leer(); var b = this; ocupado(b, 'Guardando…');
+      var p = { id: g.id || '', nombre: g.nombre, cupo: g.cupo, ver_alias: g.ver_alias, telefono: g.telefono, saludo: g.saludo || '', ubicacion: g.ubicacion, invitados: g.invitados.filter(function (i) { return i.nombre.trim() || i.id; }).map(function (i) { return { id: i.id || '', nombre: i.nombre, menor: !!i.menor }; }) };
+      rpc('panel_guardar_grupo', { p_evento: S.ev.evento.id, p: p }).then(function (r) { S.ev = r; cerrar(); pintarEvento(); toast('✓ Guardado'); }).catch(function (e) { libre(b); falla(e); });
+    };
+  }
+  function leer() { if (!$('gN')) return; g.nombre = $('gN').value; g.saludo = $('gS').value; g.cupo = +$('gC').value || 1; g.telefono = $('gT').value; g.ubicacion = $('gU').value; g.ver_alias = $('gA').checked; }
+  pintar();
+}
+/** "Familia Pérez: Juan Pérez, Ana López, Tomi (menor) +1"  ·  o columnas de Excel: Grupo | Nombre | Menor  ·  o un nombre por renglón. */
+function parsear(txt) {
+  var lineas = txt.split(/\r?\n/).map(function (l) { return l.trim(); }).filter(Boolean), grupos = [], porNombre = {};
+  var esTab = lineas.some(function (l) { return l.indexOf('\t') >= 0; });
+  function persona(s) { var m = /\((menor|m|niñ[oa]|nene|nena)\)|\*$/i.test(s); return { nombre: s.replace(/\((menor|m|niñ[oa]|nene|nena)\)|\*$/ig, '').trim(), menor: m }; }
+  lineas.forEach(function (l) {
+    if (esTab) {
+      var c = l.split('\t').map(function (x) { return x.trim(); }); if (/^grupo$/i.test(c[0]) || !c[0]) return;
+      var g = porNombre[c[0].toLowerCase()]; if (!g) { g = porNombre[c[0].toLowerCase()] = { nombre: c[0], invitados: [], extra: 0 }; grupos.push(g); }
+      if (c[1]) g.invitados.push({ nombre: c[1], menor: /^(s[ií]|x|menor|1|true)$/i.test(c[2] || '') });
+      return;
+    }
+    var extra = 0; l = l.replace(/\+\s*(\d+)\s*$/, function (_, n) { extra = +n; return ''; }).trim();
+    var k = l.indexOf(':');
+    if (k > 0) { var nom = l.slice(0, k).trim(), ps = l.slice(k + 1).split(/[,;]| y /).map(function (x) { return x.trim(); }).filter(Boolean).map(persona); grupos.push({ nombre: nom, invitados: ps, extra: extra }); }
+    else if (extra) grupos.push({ nombre: l, invitados: [], extra: extra });
+    else { var p = persona(l); grupos.push({ nombre: p.nombre, invitados: [p], extra: 0 }); }
+  });
+  return grupos.map(function (g) { return { nombre: g.nombre, cupo: Math.min(30, Math.max(1, g.invitados.length + (g.extra || 0))), invitados: g.invitados }; });
+}
+function modalPegar() {
+  abrir('<div class="fila entre"><h2>Pegar lista de invitados</h2><button class="btn sec peq" id="mX">Cerrar</button></div>' +
+    '<p class="ayuda" style="margin:0">Un grupo por renglón: <b>Familia Pérez: Juan Pérez, Ana López, Tomi Pérez (menor)</b>. Con <b>+2</b> al final le sumás lugares para que el invitado complete los nombres. ' +
+    'También podés pegar columnas de Excel: <b>Grupo | Nombre | Menor</b> (sí/no).</p>' +
+    '<textarea id="pT" rows="10" placeholder="Familia Pérez: Juan Pérez, Ana López, Tomi Pérez (menor)\nTía Marta: Marta Gómez\nAmigos del colegio +3"></textarea>' +
+    '<div class="prev" id="pV"><span class="ayuda">Acá vas a ver cómo queda antes de cargar.</span></div><button class="btn" id="mOk" disabled>Cargar</button>');
+  $('mX').onclick = cerrar;
+  var gs = [];
+  $('pT').oninput = function () {
+    gs = parsear(this.value);
+    var per = gs.reduce(function (a, g) { return a + g.cupo; }, 0);
+    $('pV').innerHTML = gs.length ? '<b>' + gs.length + ' grupos · ' + per + ' lugares</b><br>' + gs.slice(0, 60).map(function (g) { return esc(g.nombre) + ' <span class="ayuda">(' + g.cupo + ')</span>: ' + (g.invitados.map(function (i) { return esc(i.nombre) + (i.menor ? '<span class="men">MENOR</span>' : ''); }).join(', ') || '<i class="ayuda">sin nombres</i>'); }).join('<br>') + (gs.length > 60 ? '<br>…' : '') : '<span class="ayuda">Acá vas a ver cómo queda antes de cargar.</span>';
+    $('mOk').disabled = !gs.length; $('mOk').textContent = gs.length ? 'Cargar ' + gs.length + ' grupos' : 'Cargar';
+  };
+  $('mOk').onclick = function () { var b = this; ocupado(b, 'Cargando…'); rpc('panel_importar', { p_evento: S.ev.evento.id, p_grupos: gs }).then(function (r) { S.ev = r; cerrar(); pintarEvento(); toast('✓ ' + gs.length + ' grupos cargados'); }).catch(function (e) { libre(b); falla(e); }); };
+}
+function tabNotas() {
+  var r = resumen();
+  $('tab').innerHTML = '<div class="card">' + r.notas.map(function (g) { return '<div style="border-top:1px solid var(--line2);padding-top:10px"><b>' + esc(g.nombre) + '</b><div style="white-space:pre-line">' + esc(g.nota) + '</div></div>'; }).join('') + '</div>';
+}
+function tabPersonalizar() {
+  var e = S.ev.evento, lim = e.limite ? new Date(e.limite) : null;
+  var limV = lim ? lim.getFullYear() + '-' + ('0' + (lim.getMonth() + 1)).slice(-2) + '-' + ('0' + lim.getDate()).slice(-2) : '';
+  $('tab').innerHTML = '<div class="card"><h2>Cómo se ve la invitación</h2><div class="grid">' +
+    '<label class="f">Título<input id="eT" value="' + esc(e.titulo) + '" placeholder="Emilia"></label><label class="f">Subtítulo<input id="eS" value="' + esc(e.subtitulo) + '" placeholder="Mis 15"></label>' +
+    '<label class="f">Dress code<input id="eDC" value="' + esc(e.dress_code) + '" placeholder="Elegante"></label>' +
+    '<label class="f">Estilo de letra<select id="eFu"><option value="clasica">Clásica</option><option value="romantica">Romántica (manuscrita)</option><option value="moderna">Moderna</option></select></label></div>' +
+    '<label class="f">Mensaje de bienvenida<textarea id="eM" rows="3" placeholder="Hay momentos únicos que quiero compartir con vos.">' + esc(e.mensaje) + '</textarea></label>' +
+    '<div class="fila"><label class="f">Color principal<input type="color" id="eC" value="' + esc(e.color) + '"></label><label class="f">Fondo<input type="color" id="eB" value="' + esc(e.fondo) + '"></label>' +
+    '<label class="f" style="flex:1;min-width:220px">Foto de portada<input type="file" id="eP" accept="image/*"><small>Se achica sola. Mejor horizontal.</small></label></div>' +
+    (e.portada ? '<img class="portada" id="ePv" src="' + esc(e.portada) + '" alt=""><button class="btn sec peq" id="ePx" style="align-self:flex-start">Quitar foto</button>' : '<img class="portada oculto" id="ePv" alt="">') + '</div>' +
+    '<div class="card"><h2>Confirmaciones</h2><div class="grid"><label class="f">Confirmar hasta<input type="date" id="eL" value="' + limV + '"><small>Después de ese día no se puede confirmar ni cambiar.</small></label></div>' +
+    '<label class="chk"><input type="checkbox" id="eAb"' + (e.abierto ? ' checked' : '') + '>Confirmaciones abiertas</label>' +
+    '<label class="chk"><input type="checkbox" id="eR"' + (e.restricciones_on ? ' checked' : '') + '>Preguntar restricciones alimentarias</label>' +
+    '<label class="chk"><input type="checkbox" id="eNo"' + (e.nota_on ? ' checked' : '') + '>Dejar que escriban un mensaje</label>' +
+    '<label class="chk"><input type="checkbox" id="eQ"' + (e.usar_qr ? ' checked' : '') + '>Código QR de ingreso para los que confirman</label></div>' +
+    '<div class="card"><h2>Regalos</h2><label class="chk"><input type="checkbox" id="eU"' + (e.urna ? ' checked' : '') + '>Avisar que hay urna</label>' +
+    '<label class="f">Texto de la urna<input id="eUT" value="' + esc(e.urna_texto) + '"></label>' +
+    '<label class="f">Datos para transferencia<textarea id="eAl" rows="3" placeholder="Alias: emi.xv.mp&#10;CBU: …&#10;Titular: …">' + esc(e.alias_texto) + '</textarea><small>Solo los ven los grupos que tengan tildado "Mostrarle los datos para transferencia".</small></label></div>' +
+    '<div class="card"><h2>Mensajes de WhatsApp</h2><p class="ayuda" style="margin:0">Se arman solos para cada grupo con su saludo y su link. Tocá una palabra entre llaves para sumarla donde está el cursor.</p>' +
+    '<div class="fila" id="mVars">' + VARS.map(function (v) { return '<button class="chip ac" type="button" data-var="' + v[0] + '" title="' + esc(v[1]) + '" style="border:0;cursor:pointer">' + v[0] + '</button>'; }).join('') + '</div>' +
+    [['msg_sin_alias', 'Invitación · grupos SIN datos de regalo'], ['msg_con_alias', 'Invitación · grupos CON datos de regalo'], ['msg_recordatorio', 'Recordatorio · para los que no respondieron']].map(function (m) {
+      return '<label class="f">' + m[1] + '<textarea data-msg="' + m[0] + '" rows="4">' + esc(e[m[0]] || MSG_DEF[m[0]]) + '</textarea></label><div class="prev" data-prev="' + m[0] + '" style="white-space:pre-line;background:#E7F6E7;border:0;max-height:none"></div>';
+    }).join('') + '<button class="btn sec peq" type="button" id="mRest" style="align-self:flex-start">Volver a los textos de ejemplo</button></div>' +
+    '<div class="fila"><button class="btn" id="eOk">Guardar cambios</button>' + (S.ev.grupos[0] ? '<a class="btn sec" target="_blank" rel="noopener" href="' + esc(linkDe(S.ev.grupos[0])) + '">Ver cómo queda ↗</a>' : '') + '</div>';
+  $('eFu').value = e.fuente || 'clasica';
+  var portada = null;
+  $('eP').onchange = function () { var f = this.files[0]; if (!f) return; achicar(f).then(function (d) { portada = d; $('ePv').src = d; $('ePv').classList.remove('oculto'); }).catch(function () { toast('No pude leer la imagen', true); }); };
+  var ultimo = null, ej = S.ev.grupos[0] || { nombre: 'Familia Pérez', cupo: 4, token: 'EJEMPLO', invitados: [{ nombre: 'Juan Pérez' }] };
+  function previas() { var ee = Object.assign({}, e, { alias_texto: $('eAl').value || e.alias_texto, limite: $('eL').value ? $('eL').value + 'T23:59:59-03:00' : '' });
+    document.querySelectorAll('[data-msg]').forEach(function (t) { $('tab').querySelector('[data-prev="' + t.getAttribute('data-msg') + '"]').textContent = 'Así le llega a ' + saludoDe(ej) + ':\n\n' + armarMsg(t.value, ej, ee); }); }
+  document.querySelectorAll('[data-msg]').forEach(function (t) { t.oninput = previas; t.onfocus = function () { ultimo = t; }; });
+  $('mVars').onclick = function (ev) { var b = ev.target.closest('[data-var]'); if (!b) return; var t = ultimo || document.querySelector('[data-msg]'), i = t.selectionStart || t.value.length;
+    t.value = t.value.slice(0, i) + b.getAttribute('data-var') + t.value.slice(t.selectionEnd || i); t.focus(); t.selectionStart = t.selectionEnd = i + b.getAttribute('data-var').length; previas(); };
+  $('mRest').onclick = function () { document.querySelectorAll('[data-msg]').forEach(function (t) { t.value = MSG_DEF[t.getAttribute('data-msg')]; }); previas(); };
+  previas();
+  if ($('ePx')) $('ePx').onclick = function () { portada = ''; $('ePv').classList.add('oculto'); };
+  $('eOk').onclick = function () {
+    var b = this, p = { titulo: $('eT').value, subtitulo: $('eS').value, dress_code: $('eDC').value, fuente: $('eFu').value, mensaje: $('eM').value, color: $('eC').value, fondo: $('eB').value,
+      limite: $('eL').value ? $('eL').value + 'T23:59:59-03:00' : '', abierto: $('eAb').checked, restricciones_on: $('eR').checked, nota_on: $('eNo').checked, usar_qr: $('eQ').checked,
+      urna: $('eU').checked, urna_texto: $('eUT').value, alias_texto: $('eAl').value };
+    document.querySelectorAll('[data-msg]').forEach(function (t) { p[t.getAttribute('data-msg')] = t.value; });
+    if (portada !== null) p.portada = portada;
+    ocupado(b, 'Guardando…'); rpc('panel_guardar_evento', { p_evento: e.id, p: p }).then(function (r) { S.ev = r; pintarEvento(); toast('✓ Cambios guardados'); }).catch(function (er) { libre(b); falla(er); });
+  };
+}
+function achicar(f) {
+  return new Promise(function (ok, mal) {
+    var img = new Image(), u = URL.createObjectURL(f);
+    img.onload = function () { var k = Math.min(1, 1400 / img.width), c = document.createElement('canvas'); c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
+      c.getContext('2d').drawImage(img, 0, 0, c.width, c.height); URL.revokeObjectURL(u); var q = .82, d = c.toDataURL('image/jpeg', q); while (d.length > 850000 && q > .4) { q -= .1; d = c.toDataURL('image/jpeg', q); } ok(d); };
+    img.onerror = mal; img.src = u;
+  });
+}
+function tabAdmin() {
+  var e = S.ev.evento;
+  $('tab').innerHTML = '<div class="card"><h2>Datos del evento (solo Fonzi)</h2><div class="grid">' +
+    '<label class="f">Nombre<input id="aN" value="' + esc(e.nombre) + '"></label><label class="f">Fecha<input id="aF" type="date" value="' + esc(e.fecha || '') + '"></label><label class="f">Hora<input id="aH" value="' + esc(e.hora) + '"></label>' +
+    '<label class="f">Salón<input id="aS" value="' + esc(e.salon) + '"></label><label class="f">Dirección<input id="aD" value="' + esc(e.direccion) + '"></label><label class="f">Link de Google Maps<input id="aM" value="' + esc(e.mapa) + '"></label></div>' +
+    '<button class="btn" id="aOk" style="align-self:flex-start">Guardar datos</button></div>' +
+    '<div class="card"><h2>Quién entra a este evento</h2><label class="f">Mails del cliente (separados por coma)<input id="aA" value="' + esc((e.accesos || []).join(', ')) + '"></label>' +
+    '<p class="ayuda" style="margin:0">Entran en esta misma página con su mail. Mandales el link: <b>' + esc(location.href.replace(/[?#].*$/, '')) + '</b></p><button class="btn" id="aAcc" style="align-self:flex-start">Guardar accesos</button></div>' +
+    '<div class="card"><h2>Borrar evento</h2><p class="ayuda" style="margin:0">Borra el evento con todos sus invitados y respuestas. No se puede deshacer.</p><button class="btn rojo" id="aDel" style="align-self:flex-start">Borrar evento</button></div>';
+  $('aOk').onclick = function () { var b = this; ocupado(b); rpc('panel_guardar_evento', { p_evento: e.id, p: { nombre: $('aN').value, fecha: $('aF').value, hora: $('aH').value, salon: $('aS').value, direccion: $('aD').value, mapa: $('aM').value } }).then(function (r) { S.ev = r; pintarEvento(); toast('✓ Guardado'); }).catch(function (er) { libre(b); falla(er); }); };
+  $('aAcc').onclick = function () { var b = this; ocupado(b); rpc('admin_accesos', { p_evento: e.id, p_emails: $('aA').value.split(/[,;\s]+/).filter(Boolean) }).then(function (r) { S.ev = r; pintarEvento(); toast('✓ Accesos guardados'); }).catch(function (er) { libre(b); falla(er); }); };
+  $('aDel').onclick = function () { if (prompt('Para borrar escribí BORRAR') !== 'BORRAR') return; rpc('admin_borrar_evento', { p_evento: e.id }).then(function () { toast('Evento borrado'); inicio(); }).catch(falla); };
+}
+function exportar() {
+  var filas = [['Grupo', 'Persona', 'Menor', 'Asiste', 'Restricciones', 'Detalle', 'Ubicación', 'Respondió', 'Mensaje', 'Mail', 'Link']];
+  S.ev.grupos.forEach(function (g) {
+    var ps = g.invitados.length ? g.invitados : [{ nombre: '', menor: false, asiste: null, restricciones: [] }];
+    ps.forEach(function (i) { filas.push([g.nombre, i.nombre, i.menor ? 'Sí' : '', i.asiste === true ? 'Sí' : i.asiste === false ? 'No' : 'Sin respuesta', (i.restricciones || []).join(', '), i.restriccion_otra || '', i.ubicacion || g.ubicacion || '',
+      g.respondido ? new Date(g.respondido).toLocaleString('es-AR') : '', g.nota || '', g.email || '', linkDe(g)]); });
+  });
+  var csv = '﻿' + filas.map(function (f) { return f.map(function (c) { c = String(c == null ? '' : c); return /[;"\n]/.test(c) ? '"' + c.replace(/"/g, '""') + '"' : c; }).join(';'); }).join('\r\n');
+  var a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' })); a.download = 'Confirmaciones - ' + S.ev.evento.nombre + '.csv'; a.click();
+}
+// ───────── arranque ─────────
+if (!window.FZ || /PEGAR/.test(FZ.url)) verLogin('<div class="aviso mal">Falta configurar la conexión (config.js).</div>');
+else {
+  sb.auth.getSession().then(function (r) { if (r.data && r.data.session) entrar(); else verLogin(''); });
+  sb.auth.onAuthStateChange(function (ev, ses) { if (ev === 'SIGNED_IN' && ses && !S.yo) entrar(); });
+}
+</script>
+</body>
+</html>
