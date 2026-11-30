@@ -102,6 +102,7 @@ function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function
 var tT; function toast(m, mal, ms) { var t = $('toast'); t.textContent = m; t.className = mal ? 'mal' : ''; clearTimeout(tT); tT = setTimeout(function () { t.className = 'oculto'; }, ms || (mal ? 6000 : 2600)); }
 function ocupado(b, t) { b.disabled = true; b.dataset.txt = b.innerHTML; b.innerHTML = '<span class="spin"></span> ' + (t || 'Un momento…'); }
 function libre(b) { b.disabled = false; if (b.dataset.txt) b.innerHTML = b.dataset.txt; }
+var PUB = (location.hash.match(/^#c=([A-Za-z0-9]{20,60})/) || [])[1] || '';   // link público del cliente (sin usuario)
 var VIA_LINK = /type=(magiclink|recovery|signup|invite)/.test(location.hash) || /[?&]code=/.test(location.search);   // vino del link del mail (antes de que Supabase limpie la dirección)
 var sb = window.supabase.createClient(FZ.url, FZ.key);
 var S = { yo: null, ev: null, tab: 'inv', filtro: 'todos', q: '' };
@@ -113,6 +114,7 @@ $('velo').onclick = function (e) { if (e.target === $('velo')) cerrar(); };
 var MESES = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
 function fCorta(iso) { if (!iso) return 'sin fecha'; var p = String(iso).slice(0, 10).split('-'); return +p[2] + ' ' + MESES[+p[1] - 1] + ' ' + p[0]; }
 function linkDe(g) { return location.href.replace(/[^\/]*(\?.*)?(#.*)?$/, '') + '#' + (g.corto || g.token); }
+function linkCliente(e) { return location.origin + location.pathname.replace(/[^\/]*$/, '') + 'panel.html#c=' + e.cliente_token; }
 function copiar(t) { (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(function () { toast('✓ Link copiado'); }).catch(function () { prompt('Copiá el link:', t); }); }
 
 // ───────── sesión ─────────
@@ -206,7 +208,8 @@ function modalNuevo() {
 function abrirEvento(id, tab) {
   if (tab) S.tab = tab;
   $('vista').innerHTML = '<div class="vacio"><span class="spin"></span> Cargando…</div>';
-  rpc('panel_evento', { p_evento: id }).then(function (r) { S.ev = r; history.replaceState(null, '', location.pathname + '?e=' + id); pintarEvento(); }).catch(falla);
+  (PUB ? rpc('cli_evento', { p_token: PUB }) : rpc('panel_evento', { p_evento: id })).then(function (r) { S.ev = r; if (!PUB) history.replaceState(null, '', location.pathname + '?e=' + id); pintarEvento(); })
+    .catch(function (e) { if (PUB) $('vista').innerHTML = '<div class="card vacio">' + esc(e.message || e) + '</div>'; else falla(e); });
 }
 function resumen() {
   var gs = S.ev.grupos, r = { si: 0, no: 0, pend: 0, gResp: 0, men: 0, restr: {}, notas: [] };
@@ -439,6 +442,12 @@ function tabAdmin() {
     '<label class="f">Nombre<input id="aN" value="' + esc(e.nombre) + '"></label><label class="f">Fecha<input id="aF" type="date" value="' + esc(e.fecha || '') + '"></label><label class="f">Hora<input id="aH" value="' + esc(e.hora) + '"></label>' +
     '<label class="f">Salón<input id="aS" value="' + esc(e.salon) + '"></label><label class="f">Dirección<input id="aD" value="' + esc(e.direccion) + '"></label><label class="f">Link de Google Maps<input id="aM" value="' + esc(e.mapa) + '"></label></div>' +
     '<button class="btn" id="aOk" style="align-self:flex-start">Guardar datos</button></div>' +
+    '<div class="card"><h2>Link para el cliente</h2>' + (e.cliente_token ? '<p class="ayuda" style="margin:0">Con este link el cliente ve quién viene, quién falta y las restricciones, y puede ubicar en la ceremonia. Sin usuario ni contraseña. No puede cambiar la invitación ni la lista. Mandáselo solo a ellos: quien lo tenga ve la lista.</p>' +
+      '<input readonly id="aLk" value="' + esc(linkCliente(e)) + '" onclick="this.select()">' +
+      '<div class="fila"><button class="btn" id="aLkCp">Copiar link</button><a class="btn sec" target="_blank" rel="noopener" href="' + esc('https://api.whatsapp.com/send?text=' + encodeURIComponent('Acá podés ver las confirmaciones de ' + fraseEvento(e) + ' y armar la ubicación de la ceremonia: ' + linkCliente(e))) + '">WhatsApp</a>' +
+      '<a class="btn sec" target="_blank" rel="noopener" href="' + esc(linkCliente(e)) + '">Probar ↗</a><button class="btn sec" id="aLkN">Generar link nuevo</button><button class="btn rojo" id="aLkX">Desactivar</button></div>' +
+      '<p class="ayuda" style="margin:0">"Generar link nuevo" o "Desactivar" hace que el link anterior deje de funcionar.</p>'
+      : '<p class="ayuda" style="margin:0">El link para el cliente está desactivado.</p><button class="btn" id="aLkN" style="align-self:flex-start">Crear link</button>') + '</div>' +
     '<div class="card"><h2>Quién entra a este evento</h2><label class="f">Mails del cliente (separados por coma)<input id="aA" value="' + esc((e.accesos || []).join(', ')) + '"></label>' +
     '<p class="ayuda" style="margin:0">Entran en esta misma página: <b>' + esc(location.href.replace(/[?#].*$/, '')) + '</b>. La primera vez pueden entrar con el link al mail y crear su contraseña adentro.</p>' +
     '<details><summary class="ayuda" style="cursor:pointer;font-weight:600">Darles una contraseña nosotros</summary><div class="ayuda" style="margin-top:8px;line-height:1.6">' +
@@ -446,6 +455,9 @@ function tabAdmin() {
     'Sugerida: <b id="aSug" style="font-family:ui-monospace,Menlo,monospace;color:var(--txt)"></b> <a href="#" id="aOtra">otra</a> · <a href="#" id="aCp">copiar mensaje para mandarle</a></div></details><button class="btn" id="aAcc" style="align-self:flex-start">Guardar accesos</button></div>' +
     '<div class="card"><h2>Borrar evento</h2><p class="ayuda" style="margin:0">Borra el evento con todos sus invitados y respuestas. No se puede deshacer.</p><button class="btn rojo" id="aDel" style="align-self:flex-start">Borrar evento</button></div>';
   $('aOk').onclick = function () { var b = this; ocupado(b); rpc('panel_guardar_evento', { p_evento: e.id, p: { nombre: $('aN').value, fecha: $('aF').value, hora: $('aH').value, salon: $('aS').value, direccion: $('aD').value, mapa: $('aM').value } }).then(function (r) { S.ev = r; pintarEvento(); toast('✓ Guardado'); }).catch(function (er) { libre(b); falla(er); }); };
+  if ($('aLkCp')) $('aLkCp').onclick = function () { copiar(linkCliente(e)); };
+  $('aLkN').onclick = function () { if (e.cliente_token && !confirm('¿Generar un link nuevo? El que ya mandaste deja de funcionar.')) return; rpc('admin_link_cliente', { p_evento: e.id, p_accion: 'nuevo' }).then(function (r) { S.ev = r; pintarEvento(); toast('✓ Link nuevo listo'); }).catch(falla); };
+  if ($('aLkX')) $('aLkX').onclick = function () { if (!confirm('¿Desactivar el link? El cliente deja de poder entrar con él.')) return; rpc('admin_link_cliente', { p_evento: e.id, p_accion: 'quitar' }).then(function (r) { S.ev = r; pintarEvento(); toast('Link desactivado'); }).catch(falla); };
   $('aAcc').onclick = function () { var b = this; ocupado(b); rpc('admin_accesos', { p_evento: e.id, p_emails: $('aA').value.split(/[,;\s]+/).filter(Boolean) }).then(function (r) { S.ev = r; pintarEvento(); toast('✓ Accesos guardados'); }).catch(function (er) { libre(b); falla(er); }); };
   var PAL = ['Luna', 'Sol', 'Mar', 'Roble', 'Jazmin', 'Brisa', 'Cielo', 'Rio', 'Nube', 'Faro', 'Selva', 'Coral'], sug = '';
   function otra() { var a = new Uint32Array(3); crypto.getRandomValues(a); sug = PAL[a[0] % PAL.length] + '-' + PAL[a[1] % PAL.length].toLowerCase() + '-' + (1000 + a[2] % 9000); $('aSug').textContent = sug; }
@@ -583,7 +595,7 @@ function tocarSilla(s, c, ocup) {
 }
 function guardarSillas(cambios, msg, aviso) {
   document.querySelectorAll('.cerPlano').forEach(function (p) { p.style.opacity = '.6'; });
-  rpc('panel_sillas', { p_evento: S.ev.evento.id, p: cambios }).then(function (r) { S.ev = r; CS.sel = null; repintar(); toast(msg, !!aviso, aviso ? 6000 : 0); })
+  (PUB ? rpc('cli_sillas', { p_token: PUB, p: cambios }) : rpc('panel_sillas', { p_evento: S.ev.evento.id, p: cambios })).then(function (r) { S.ev = r; CS.sel = null; repintar(); toast(msg, !!aviso, aviso ? 6000 : 0); })
     .catch(function (e) { repintar(); falla(e); });
 }
 function exportar() {
@@ -598,6 +610,14 @@ function exportar() {
 }
 // ───────── arranque ─────────
 if (!window.FZ || /PEGAR/.test(FZ.url)) verLogin('<div class="aviso mal">Falta configurar la conexión (config.js).</div>');
+else if (PUB) {
+  // link del cliente: sin login, solo su evento
+  S.yo = { email: '', admin: false, eventos: [] };
+  $('vLogin').classList.add('oculto'); $('app').classList.remove('oculto');
+  $('yoMail').textContent = 'Vista para el cliente'; $('miClave').classList.add('oculto'); $('salir').classList.add('oculto');
+  $('irInicio').onclick = function (e) { e.preventDefault(); abrirEvento(null); };
+  abrirEvento(null);
+}
 else {
   sb.auth.getSession().then(function (r) { if (r.data && r.data.session) entrar(); else verLogin(''); });
   sb.auth.onAuthStateChange(function (ev, ses) { if (ev === 'SIGNED_IN' && ses && !S.yo && !S.entrando) entrar(); });
