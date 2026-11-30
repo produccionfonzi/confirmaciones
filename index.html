@@ -3,5 +3,5 @@
   // vuelta del link mágico de Supabase (#access_token=… o ?code=…): va al panel con todo
   if (/access_token=|refresh_token=|error=|type=/.test(h) || /[?&](code|error)=/.test(q)) { location.replace('panel.html' + q + location.hash); return; }
   if (/^c=/.test(h)) { location.replace('panel.html#' + h); return; }
-  location.replace(/^[A-Za-z0-9]{10,40}$/.test(h) ? 'i.html#' + h : 'panel.html'); })();</script></head>
+  location.replace(/^[A-Za-z0-9]{10,40}(-qr)?$/i.test(h) ? 'i.html#' + h : 'panel.html'); })();</script></head>
 <body style="font-family:system-ui;background:#F5F4F1"><noscript><a href="panel.html">Entrar</a></noscript></body></html>

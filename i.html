@@ -114,6 +114,7 @@ var $ = function (id) { return document.getElementById(id); };
 function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
 var tT; function toast(m) { var t = $('toast'); t.textContent = m; t.classList.remove('oculto'); clearTimeout(tT); tT = setTimeout(function () { t.classList.add('oculto'); }, 2600); }
 var TOKEN = (location.hash.replace(/^#(t=)?/, '') || new URLSearchParams(location.search).get('t') || '').trim();
+var VER_QR = /-qr$/i.test(TOKEN); TOKEN = TOKEN.replace(/-qr$/i, '');   // link del QR: abre directo en el código
 var sb = window.supabase.createClient(FZ.url, FZ.key, { auth: { persistSession: false, autoRefreshToken: false } });
 var D = null, F = null, EDIT = false;
 /* Íconos propios de Fonzi: trazo fino + acento con el color de cada evento */
@@ -166,7 +167,7 @@ function armar() {
   if (!e.mensaje) $('cForm').classList.add('sube');
   F = { nota: D.grupo.nota || '', email: D.grupo.email || '', per: D.invitados.map(function (i) { return { id: i.id, nombre: i.nombre, apellido: i.apellido || '', asiste: i.asiste, restricciones: (i.restricciones || []).slice(), otra: i.restriccion_otra || '', agregado: i.agregado, fijo: !i.agregado && !!i.nombre }; }) };
   if (!F.per.length) F.per.push({ nombre: '', apellido: '', asiste: null, restricciones: [], otra: '', nuevo: true });
-  EDIT = !D.grupo.respondido;
+  EDIT = !D.grupo.respondido && !(VER_QR && D.grupo.codigo);   // con el link del QR va directo al código
   pintarForm(); pintarInfo();
   $('carga').classList.add('oculto'); $('todo').classList.remove('oculto');
 }
@@ -182,7 +183,7 @@ function pintarForm() {
       (p.agregado || p.nuevo ? (F.per.length > 1 ? '<button class="quitar" data-q="' + i + '">Quitar</button>' : '') : '') + '</div>' +
       '<div class="sino"><button class="si' + (p.asiste === true ? ' on' : '') + '" data-s="' + i + '">✓ Voy</button><button class="no' + (p.asiste === false ? ' on' : '') + '" data-x="' + i + '">No voy</button></div>';
     if (p.asiste && e.restricciones_on) {
-      h += '<div class="restr"><div class="t">Restricción alimentaria <b>(elegí al menos una; si no tiene, «Ninguna»)</b></div><div class="chips">' + D.restricciones.map(function (r) {
+      h += '<div class="restr"><div class="t">Restricción alimentaria <b>(elegir al menos una opción)</b></div><div class="chips">' + D.restricciones.map(function (r) {
         return '<button class="' + (p.restricciones.indexOf(r) >= 0 ? 'on' : '') + '" data-r="' + i + '" data-v="' + esc(r) + '">' + ic(r, 'chipI') + esc(r) + '</button>'; }).join('') + '</div>' +
         (necesitaDetalle(p) ? '<input class="campo" style="margin-top:10px" data-o="' + i + '" placeholder="' + (p.restricciones.indexOf('Alergias') >= 0 && p.restricciones.indexOf('Otra') < 0 ? '¿A qué es la alergia?' : p.restricciones.indexOf('Alergias') >= 0 ? 'Contanos la alergia y la otra restricción' : 'Contanos cuál') + '" value="' + esc(p.otra) + '" maxlength="120">' : '') + '</div>';
     }
@@ -191,7 +192,7 @@ function pintarForm() {
   var libres = g.cupo - F.per.length;
   if (libres > 0) h += '<button class="sumar" id="bSumar">+ Sumar a alguien más (' + libres + ' lugar' + (libres > 1 ? 'es' : '') + ' disponible' + (libres > 1 ? 's' : '') + ')</button>';
   if (e.nota_on) h += '<label class="l" for="fNota">Un mensaje para los anfitriones (opcional)</label><textarea class="campo" id="fNota" rows="2" maxlength="500">' + esc(F.nota) + '</textarea>';
-  h += '<label class="l" for="fMail">Tu mail (opcional)</label><input class="campo" id="fMail" type="email" inputmode="email" autocomplete="email" value="' + esc(F.email) + '" placeholder="nombre@mail.com">';
+  if (e.usar_qr) h += '<label class="l" for="fMail">Tu mail (opcional)</label><input class="campo" id="fMail" type="email" inputmode="email" autocomplete="email" value="' + esc(F.email) + '" placeholder="nombre@mail.com">';
   h += '<div id="fErr"></div>';
   $('cForm').innerHTML = h;
   actualizarBoton();
@@ -243,11 +244,11 @@ function armarDeNuevo() { var f = F; armar(); EDIT = false; pintarForm(); }
 function pintarHecho() {
   var e = D.evento, g = D.grupo, van = D.invitados.filter(function (i) { return i.asiste; });
   var h = '<div class="ok">';
-  if (!g.respondido) h += '<h2>Las confirmaciones cerraron</h2><p class="lead">Si necesitás algo, escribile a quien te invitó.</p>';
+  if (!g.respondido && !g.codigo) h += '<h2>Las confirmaciones cerraron</h2><p class="lead">Si necesitás algo, escribile a quien te invitó.</p>';
   else {
     h += '<div class="tilde">' + (van.length ? '✓' : ic('corazon', 'blanco')) + '</div><h2>' + (van.length ? '¡Gracias por confirmar!' : 'Gracias por avisarnos') + '</h2>' +
       '<p class="lead">' + (van.length ? (van.length === 1 ? 'Te esperamos.' : 'Los esperamos: ' + van.length + ' personas.') : 'Vamos a extrañarlos.') + '</p>';
-    h += '<div class="res">' + D.invitados.map(function (i) { var rr = (i.restricciones || []).filter(function (x) { return x !== 'Ninguna'; }); return '<div><span>' + esc(nc(i)) + (rr.length ? ' <small style="color:var(--sub)">· ' + esc(rr.join(', ')) + '</small>' : '') + '</span><span class="' + (i.asiste ? 'si">Va ✓' : 'no">No va') + '</span></div>'; }).join('') + '</div>';
+    h += '<div class="res">' + D.invitados.map(function (i) { var rr = (i.restricciones || []).filter(function (x) { return x !== 'Ninguna'; }); return '<div><span>' + esc(nc(i)) + (rr.length ? ' <small style="color:var(--sub)">· ' + esc(rr.join(', ')) + '</small>' : '') + '</span><span class="' + (i.asiste ? 'si">Va ✓' : i.asiste === false ? 'no">No va' : 'no">Sin respuesta') + '</span></div>'; }).join('') + '</div>';
     if (g.codigo) h += '<div class="qr"><img alt="Código de ingreso" src="' + qrSrc(g.codigo) + '"></div><div class="cod">' + esc(g.codigo) + '</div><p class="lead" style="margin-top:6px"><b>Tu código de ingreso.</b> Mostralo en la puerta y entran más rápido: con este código te encontramos en la lista al instante. Sirve para todo el grupo y siempre queda en este mismo link.</p>' +
       '<div class="acc"><button id="bGuardaQR">Guardar en el celular</button></div>';
     if (!e.cerrado) h += '<div class="acc"><button id="bCambiar">Cambiar mi respuesta</button></div>' + (e.limite ? '<p class="lead" style="font-size:13px;margin-top:8px">Podés cambiarla hasta el ' + limiteTxt(e.limite) + '.</p>' : '');
@@ -256,6 +257,7 @@ function pintarHecho() {
   $('cForm').innerHTML = h;
   if ($('bCambiar')) $('bCambiar').onclick = function () { armar(); EDIT = true; pintarForm(); $('cForm').scrollIntoView({ behavior: 'smooth' }); };
   if ($('bGuardaQR')) $('bGuardaQR').onclick = function () { var a = document.createElement('a'); a.href = qrSrc(g.codigo, 10); a.download = 'ingreso-' + g.codigo + '.gif'; a.click(); };
+  if (VER_QR && document.querySelector('.qr')) { VER_QR = false; setTimeout(function () { document.querySelector('.qr').scrollIntoView({ behavior: 'smooth', block: 'center' }); }, 300); }
 }
 function qrSrc(t, cel) { try { var q = qrcode(0, 'M'); q.addData(t); q.make(); return q.createDataURL(cel || 8, 2); } catch (e) { return ''; } }
 function pintarInfo() {

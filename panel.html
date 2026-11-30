@@ -263,14 +263,26 @@ function pintarEvento() {
   if (S.tab === 'per' && S.ev.admin) tabPersonalizar(); else if (S.tab === 'cer') tabCeremonia(); else if (S.tab === 'adm' && S.ev.admin) tabAdmin(); else if (S.tab === 'not') tabNotas(); else { S.tab = 'inv'; tabInvitados(); }
   document.querySelectorAll('[data-t]').forEach(function (b) { b.classList.toggle('on', b.getAttribute('data-t') === S.tab); });
 }
+/* ¿Le falta el mensaje de confirmación / el QR? (los que quedaron fuera de la lista no cuentan; el QR, solo para los que vienen) */
+function filtroEnvio(g, f) { if (g.fuera) return false; return f === 'sinenv' ? !g.enviado : vieneAlguno(g) && !g.qr_enviado; }
+function vieneAlguno(g) { return !g.fuera && activos(g).some(function (i) { return i.asiste === true; }); }
+function fDia(iso) { var d = new Date(iso); return d.getDate() + '/' + (d.getMonth() + 1) + ' ' + ('0' + d.getHours()).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2); }
+/* Marca en la base que se mandó (o no) y actualiza la lista sin recargar todo. */
+function marcarEnvio(g, que, valor) {
+  return rpc('panel_marcar_envio', { p_evento: S.ev.evento.id, p_grupo: g.id, p_que: que, p_valor: valor })
+    .then(function (r) { g.enviado = r.enviado; g.qr_enviado = r.qr_enviado; if (S.tab === 'inv' && $('lista')) { var y = window.scrollY; tabInvitados(); window.scrollTo(0, y); } })
+    .catch(falla);
+}
 function estadoG(g) { return g.fuera ? 'no' : !g.respondido ? 'pend' : activos(g).some(function (i) { return i.asiste; }) ? 'si' : 'no'; }
 function tabInvitados() {
   var rev = S.ev.admin ? resumen().revisar : 0;
   if (S.filtro === 'rev' && !rev) S.filtro = 'todos';
+  if ((S.filtro === 'sinenv' && !S.ev.admin) || (S.filtro === 'sinqr' && !(S.ev.admin && S.ev.evento.usar_qr))) S.filtro = 'todos';
   var h = (S.ev.admin && usaYo() && !yoNombre() ? '<div class="aviso" style="display:flex;gap:10px;flex-wrap:wrap;align-items:center"><span>Los mensajes dicen <b>"Mi nombre es …"</b>. Tu nombre:</span><input id="yoIn" value="' + esc(yoNombre()) + '" placeholder="Ej: Gero" style="width:160px"><button class="btn sec peq" id="yoOk">Listo</button><span class="ayuda">Queda guardado en esta compu.</span></div>' : '') +
     (rev ? '<div class="aviso" style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:center"><span><b>' + rev + ' nombre' + (rev > 1 ? 's' : '') + ' para revisar:</b> puede que el apellido esté mal separado (por ej. apellidos compuestos). Abrí el grupo con <b>Editar</b> y corregilo; al guardar desaparece de esta lista.</span><button class="btn sec peq" id="bRev">Ver cuáles</button></div>' : '') +
     '<div class="fila entre"><div class="fila"><input id="q" placeholder="Buscar grupo o persona" value="' + esc(S.q) + '" style="width:230px"><select id="fil">' +
-    [['todos', 'Todos'], ['pend', 'Sin respuesta'], ['si', 'Vienen'], ['no', 'No vienen']].concat(rev ? [['rev', 'Para revisar']] : []).map(function (o) { return '<option value="' + o[0] + '"' + (S.filtro === o[0] ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') + '</select>' +
+    [['todos', 'Todos'], ['pend', 'Sin respuesta'], ['si', 'Vienen'], ['no', 'No vienen']].concat(S.ev.admin ? [['sinenv', 'Falta mandar mensaje (' + S.ev.grupos.filter(function (g) { return filtroEnvio(g, 'sinenv'); }).length + ')']] : [])
+    .concat(S.ev.admin && S.ev.evento.usar_qr ? [['sinqr', 'Falta mandar QR (' + S.ev.grupos.filter(function (g) { return filtroEnvio(g, 'sinqr'); }).length + ')']] : []).concat(rev ? [['rev', 'Para revisar']] : []).map(function (o) { return '<option value="' + o[0] + '"' + (S.filtro === o[0] ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') + '</select>' +
     '<div class="seg" role="group" aria-label="Ver"><button type="button" data-vw="g" class="' + (S.vista !== 'p' ? 'on' : '') + '">Por grupo</button><button type="button" data-vw="p" class="' + (S.vista === 'p' ? 'on' : '') + '">Por persona</button></div></div>' +
     (S.ev.admin ? '<div class="fila"><button class="btn sec" id="bPegar">Pegar lista</button><button class="btn" id="bGrupo">+ Grupo</button></div>' : '') + '</div><div id="lista" style="display:flex;flex-direction:column;gap:8px"></div>';
   $('tab').innerHTML = h;
@@ -286,6 +298,7 @@ function lista() {
   if (S.vista === 'p') return listaPersonas(q);
   var gs = S.ev.grupos.filter(function (g) {
     if (S.filtro === 'rev') { if (!g.invitados.some(function (i) { return i.revisar && !i.fuera; })) return false; }
+    else if (S.filtro === 'sinenv' || S.filtro === 'sinqr') { if (!filtroEnvio(g, S.filtro)) return false; }
     else if (S.filtro !== 'todos' && estadoG(g) !== S.filtro) return false;
     return !q || (g.nombre + ' ' + g.invitados.map(nc).join(' ')).toLowerCase().indexOf(q) >= 0;
   }).sort(function (a, b) {
@@ -297,14 +310,19 @@ function lista() {
     var st = estadoG(g), act = activos(g), van = act.filter(function (i) { return i.asiste; }).length;
     return '<div class="gr ' + st + '"><div class="c"><b>' + esc(g.nombre) + '</b> <span class="chip ' + (g.fuera ? 'mal">Fuera de la lista' : st === 'si' ? 'ok">Vienen ' + van + ' de ' + g.cupo : st === 'no' ? 'mal">No vienen' : 'av">Sin respuesta · ' + g.cupo + ' lugar' + (g.cupo > 1 ? 'es' : '')) + '</span>' +
       (g.ver_alias ? ' <span class="chip ac" title="Ve la urna y los datos para transferencia">🎁 ve info de regalos</span>' : '') +
+      (S.ev.admin && !g.fuera && g.enviado ? ' <span class="chip" style="background:#E3ECF8;color:#1F4A80" title="Mensaje de confirmación enviado el ' + esc(fDia(g.enviado)) + '">✉ Mensaje enviado ' + esc(fDia(g.enviado).split(' ')[0]) + '</span>' : '') +
+      (S.ev.admin && !g.fuera && g.qr_enviado ? ' <span class="chip" style="background:#E3ECF8;color:#1F4A80" title="QR enviado el ' + esc(fDia(g.qr_enviado)) + '">▣ QR enviado ' + esc(fDia(g.qr_enviado).split(' ')[0]) + '</span>' : '') +
       '<div class="ps">' + (g.invitados.length ? g.invitados.slice().sort(function (a, b) { return (a.fuera - b.fuera) || porApellido(a, b); }).map(function (i) { var es = estadoP(i, g);
         var rr = (i.restricciones || []).filter(function (x) { return x !== 'Ninguna'; });
         return '<i class="' + (es === 'pend' ? '' : es) + '">' + esc(nc(i) || '(sin nombre)') + '</i>' + (i.menor ? '<span class="men">MENOR</span>' : '') + (i.fuera && !g.fuera ? ' <small>(fuera de la lista)</small>' : '') +
         (rr.length ? ' <span class="chip" style="font-size:11px;padding:1px 6px">' + esc(rr.join(', ') + (i.restriccion_otra ? ': ' + i.restriccion_otra : '')) + '</span>' : '') + (i.agregado ? ' <small>(lo sumó el invitado)</small>' : '') + (sillaTxt(i.silla) ? ' <span class="chip" style="font-size:11px;padding:1px 6px" title="' + esc(sillaTxt(i.silla)) + '">💺 ' + esc(sillaTxt(i.silla, null, true)) + '</span>' : ''); }).join(' · ') : '<i>Sin nombres: los completa el invitado</i>') + '</div>' +
       (g.nota ? '<div class="ayuda" style="margin-top:4px">💬 “' + esc(g.nota) + '”</div>' : '') + '</div>' +
-      (!S.ev.admin ? '' : '<div class="acc">' + (g.fuera ? '' : '<button class="btn sec peq" data-c="' + g.id + '">Copiar link</button><a class="btn sec peq" target="fonziwa" href="' + esc(wa(g)) + '">WhatsApp</a>' + (st === 'pend' ? '<a class="btn sec peq" target="fonziwa" href="' + esc(wa(g, 'rec')) + '" title="Mensaje de recordatorio">Recordar</a>' : '')) + '<button class="btn sec peq" data-ed="' + g.id + '">Editar</button></div>') + '</div>';
+      (!S.ev.admin ? '' : '<div class="acc">' + (g.fuera ? '' : '<button class="btn sec peq" data-c="' + g.id + '">Copiar link</button><a class="btn sec peq" target="fonziwa" data-env="' + g.id + '" href="' + esc(wa(g)) + '">WhatsApp</a>' + (S.ev.evento.usar_qr && vieneAlguno(g) ? '<a class="btn sec peq" target="fonziwa" data-envqr="' + g.id + '" href="' + esc(wa(g, 'qr')) + '" title="Manda por WhatsApp el link a su código QR">Mandar QR</a>' : '') + '' + (st === 'pend' ? '<a class="btn sec peq" target="fonziwa" href="' + esc(wa(g, 'rec')) + '" title="Mensaje de recordatorio">Recordar</a>' : '')) + '<button class="btn sec peq" data-ed="' + g.id + '">Editar</button></div>') + '</div>';
   }).join('') || '<div class="card vacio">' + (S.ev.grupos.length ? 'No hay grupos con ese filtro.' : (S.ev.admin ? 'Todavía no hay invitados. Tocá <b>Pegar lista</b> para cargar todos de una vez.' : 'Todavía no hay invitados cargados.')) + '</div>';
   document.querySelectorAll('[data-c]').forEach(function (b) { b.onclick = function () { copiar(linkDe(grupo(b.getAttribute('data-c')))); }; });
+  // al tocar WhatsApp / Mandar QR queda marcado como enviado (el link se abre igual)
+  document.querySelectorAll('[data-env]').forEach(function (b) { b.addEventListener('click', function () { var g = grupo(b.getAttribute('data-env')); if (g && !g.enviado) marcarEnvio(g, 'inv', true); }); });
+  document.querySelectorAll('[data-envqr]').forEach(function (b) { b.addEventListener('click', function () { var g = grupo(b.getAttribute('data-envqr')); if (g && !g.qr_enviado) marcarEnvio(g, 'qr', true); }); });
   document.querySelectorAll('[data-ed]').forEach(function (b) { b.onclick = function () { modalGrupo(grupo(b.getAttribute('data-ed'))); }; });
 }
 /** Una fila por persona, en orden alfabético por apellido y nombre. */
@@ -312,7 +330,7 @@ function listaPersonas(q) {
   var ps = [];
   S.ev.grupos.forEach(function (g) { g.invitados.forEach(function (i) { if (String(i.nombre || '').trim()) ps.push({ i: i, g: g, st: estadoP(i, g) }); }); });
   ps = ps.filter(function (x) {
-    if (S.filtro === 'rev') { if (!x.i.revisar || x.i.fuera) return false; } else if (S.filtro !== 'todos' && x.st !== S.filtro) return false;
+    if (S.filtro === 'rev') { if (!x.i.revisar || x.i.fuera) return false; } else if (S.filtro === 'sinenv' || S.filtro === 'sinqr') { if (!filtroEnvio(x.g, S.filtro) || x.i.fuera) return false; } else if (S.filtro !== 'todos' && x.st !== S.filtro) return false;
     return !q || (nc(x.i) + ' ' + x.g.nombre).toLowerCase().indexOf(q) >= 0;
   }).sort(function (a, b) { return porApellido(a.i, b.i); });
   var et = { si: ['ok', 'Viene'], no: ['mal', 'No viene'], pend: ['av', 'Sin respuesta'] };
@@ -327,7 +345,8 @@ function grupo(id) { return S.ev.grupos.filter(function (g) { return g.id === id
 var MSG_DEF = {
   msg_sin_alias: '¡Hola {saludo}!\nTe invitamos a {evento}, el {fecha}.\nConfirmá tu asistencia acá: {link}\n{limite}',
   msg_con_alias: '¡Hola {saludo}!\nTe invitamos a {evento}, el {fecha}.\nConfirmá tu asistencia acá: {link}\nAhí también vas a encontrar los datos por si querés hacernos un regalo.\n{limite}',
-  msg_recordatorio: '¡Hola {saludo}! Te recordamos confirmar si venís a {evento}. {limite}\nEs un minuto: {link}'
+  msg_recordatorio: '¡Hola {saludo}! Te recordamos confirmar si venís a {evento}. {limite}\nEs un minuto: {link}',
+  msg_qr: '¡Hola {titular}! Te mandamos el código QR para entrar a {evento}, el {fecha}. Mostralo en la puerta y entran más rápido (sirve para todo el grupo):\n{qr}'
 };
 var TIPOS = [['', 'Elegí…'], ['boda', 'Boda'], ['xv', '15 / XV'], ['cumple', 'Cumpleaños'], ['bar', 'Bar Mitzvah'], ['bat', 'Bat Mitzvah'], ['corporativo', 'Corporativo'], ['otro', 'Otro (lo escribo yo)']];
 /** Cómo se nombra el evento en los mensajes: "la boda de Sofi y Fran", "los 15 de Emilia"… */
@@ -337,7 +356,7 @@ function fraseEvento(e) {
   if (n) { var x = { boda: 'la boda de ', xv: 'los 15 de ', cumple: 'el cumple de ', bar: 'el Bar Mitzvah de ', bat: 'el Bat Mitzvah de ' }[e.tipo]; if (x) return x + n; }
   return e.frase_evento || e.titulo || e.nombre;
 }
-var VARS = [['{saludo}', 'cómo saludarlos'], ['{titular}', 'nombre del dueño del celu (a quién le llega)'], ['{asistencia}', '"tu asistencia y la de Ana y Juan": los demás del grupo'], ['{yo}', 'tu nombre (quien manda el mensaje)'], ['{nombre}', 'nombre de la primera persona'], ['{evento}', 'el evento, ej. la boda de Sofi y Fran'], ['{fecha}', 'fecha'], ['{hora}', 'hora de inicio'], ['{fiesta}', 'horario de la fiesta'], ['{limite}', '"Confirmá antes del …"'], ['{lugares}', 'lugares del grupo'], ['{link}', 'su link personal']];
+var VARS = [['{saludo}', 'cómo saludarlos'], ['{titular}', 'nombre del dueño del celu (a quién le llega)'], ['{asistencia}', '"tu asistencia y la de Ana y Juan": los demás del grupo'], ['{yo}', 'tu nombre (quien manda el mensaje)'], ['{nombre}', 'nombre de la primera persona'], ['{evento}', 'el evento, ej. la boda de Sofi y Fran'], ['{fecha}', 'fecha'], ['{hora}', 'hora de inicio'], ['{fiesta}', 'horario de la fiesta'], ['{limite}', '"Confirmá antes del …"'], ['{lugares}', 'lugares del grupo'], ['{link}', 'su link personal'], ['{qr}', 'link que abre directo su código QR']];
 var MESES_L = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'], DIAS_L = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'];
 function saludoDe(g) { if (g.saludo) return g.saludo; if (g.invitados && g.invitados.length === 1 && g.invitados[0].nombre) return g.invitados[0].nombre.split(' ')[0]; return g.nombre; }
 /* Dueño del celu: el marcado en el grupo, o la primera persona que sigue en la lista. */
@@ -364,11 +383,11 @@ function armarMsg(plantilla, g, e) {
   var f = e.fecha ? fechaObj2(e.fecha) : null, lim = e.limite ? new Date(e.limite) : null;
   var v = { saludo: saludoDe(g), nombre: (g.invitados && g.invitados[0] && g.invitados[0].nombre ? g.invitados[0].nombre.split(' ')[0] : saludoDe(g)), evento: fraseEvento(e), hora: e.hora || '', fiesta: e.hora_fiesta || '',
     fecha: f ? DIAS_L[f.getDay()] + ' ' + f.getDate() + ' de ' + MESES_L[f.getMonth()] : 'la fecha del evento', limite: lim ? 'Confirmá antes del ' + lim.getDate() + ' de ' + MESES_L[lim.getMonth()] + '.' : '',
-    lugares: String(g.cupo), link: linkDe(g), titular: titularDe(g) ? pila(titularDe(g)) : saludoDe(g), asistencia: asistenciaDe(g), yo: yoNombre() || '…' };
+    lugares: String(g.cupo), link: linkDe(g), qr: linkDe(g) + '-qr', titular: titularDe(g) ? pila(titularDe(g)) : saludoDe(g), asistencia: asistenciaDe(g), yo: yoNombre() || '…' };
   return String(plantilla || '').replace(/\{(\w+)\}/g, function (m, k) { return v.hasOwnProperty(k) ? v[k] : m; }).replace(/\b([Aa]) el\b/g, '$1l').replace(/\b([Dd])e el\b/g, '$1el').replace(/\n{3,}/g, '\n\n').trim();
 }
 function fechaObj2(iso) { var p = String(iso).slice(0, 10).split('-'); return new Date(+p[0], +p[1] - 1, +p[2], 12); }
-function plantillaDe(g, tipo) { var e = S.ev.evento, k = tipo === 'rec' ? 'msg_recordatorio' : (g.ver_alias && e.alias_texto ? 'msg_con_alias' : 'msg_sin_alias'); return e[k] || MSG_DEF[k]; }
+function plantillaDe(g, tipo) { var e = S.ev.evento, k = tipo === 'qr' ? 'msg_qr' : tipo === 'rec' ? 'msg_recordatorio' : (g.ver_alias && e.alias_texto ? 'msg_con_alias' : 'msg_sin_alias'); return e[k] || MSG_DEF[k]; }
 function wa(g, tipo) {
   var e = S.ev.evento, t = armarMsg(plantillaDe(g, tipo), g, e);
   var tel = String(g.telefono || '').replace(/\D/g, ''); if (tel && tel.length <= 10) tel = '549' + tel.replace(/^0/, '').replace(/^15/, '');
@@ -384,6 +403,8 @@ function modalGrupo(g) {
       '<label class="f">Cómo saludarlos<input id="gS" value="' + esc(g.saludo) + '" placeholder="' + esc(saludoDe(Object.assign({}, g, { saludo: '' })) || 'Flia. Pérez / Juan / Tía Marta') + '"><small>Sale en el mensaje y en la invitación: "¡Hola …!"</small></label>' +
       '<label class="f">WhatsApp (opcional)<input id="gT" inputmode="tel" value="' + esc(g.telefono) + '" placeholder="11 2345 6789"></label><label class="f">Ubicación (opcional)<input id="gU" value="' + esc(g.ubicacion) + '" placeholder="Mesa 7 / Fila 3"></label></div>' +
       '<label class="chk"><input type="checkbox" id="gA"' + (g.ver_alias ? ' checked' : '') + '>Mostrarle info de regalos (urna y datos para transferencia)</label>' +
+      (nuevo ? '' : '<div class="fila" style="gap:18px"><label class="chk"><input type="checkbox" id="gEnv"' + (g.enviado ? ' checked' : '') + '>Ya le mandamos el mensaje de confirmación' + (g.enviado ? ' <span class="ayuda">(' + esc(fDia(g.enviado)) + ')</span>' : '') + '</label>' +
+        (S.ev.evento.usar_qr ? '<label class="chk"><input type="checkbox" id="gEnvQ"' + (g.qr_enviado ? ' checked' : '') + '>Ya le mandamos el QR' + (g.qr_enviado ? ' <span class="ayuda">(' + esc(fDia(g.qr_enviado)) + ')</span>' : '') + '</label>' : '') + '</div>') +
       '<div><b style="font-size:14px">Personas</b> <span class="ayuda">· 📱 = dueño del celu (a quién le llega el WhatsApp) · "Menor" no lo ve el invitado</span></div><div class="pers" id="gP">' + g.invitados.map(function (i, k) {
         if (i.fuera) return '<div class="p fuera"><span class="pfN"><b>' + esc(i.apellido) + '</b>' + (i.apellido ? ', ' : '') + esc(i.nombre) + ' <span class="chip mal">Fuera de la lista</span></span><button class="btn sec peq" type="button" data-vs="' + k + '">Volver a sumar</button></div>';
         return '<div class="p"><input data-k="' + k + '" value="' + esc(i.nombre) + '" placeholder="Nombre"><input data-ap="' + k + '" value="' + esc(i.apellido) + '" placeholder="Apellido"' + (i.revisar ? ' style="border-color:#E9B949;background:#FFF8E5" title="Revisá que el apellido esté bien separado"' : '') + '>' +
@@ -408,11 +429,11 @@ function modalGrupo(g) {
       leer(); var b = this;
       if (g.invitados.some(function (i) { return !i.fuera && i.nombre.trim() && !i.apellido.trim() && g.invitados.length > 1; }) && !confirm('Hay personas sin apellido. ¿Guardar igual?')) return;
       ocupado(b, 'Guardando…');
-      var p = { id: g.id || '', nombre: g.nombre, cupo: g.cupo, ver_alias: g.ver_alias, telefono: g.telefono, saludo: g.saludo || '', ubicacion: g.ubicacion, invitados: g.invitados.filter(function (i) { return i.nombre.trim() || i.id; }).map(function (i) { return { id: i.id || '', nombre: i.nombre.trim(), apellido: String(i.apellido || '').trim(), menor: !!i.menor, fuera: !!i.fuera, titular: !!i.titular, asiste: i.asiste === true ? true : i.asiste === false ? false : null }; }) };
+      var p = { id: g.id || '', nombre: g.nombre, cupo: g.cupo, enviado: !!g.enviado, qr_enviado: !!g.qr_enviado, ver_alias: g.ver_alias, telefono: g.telefono, saludo: g.saludo || '', ubicacion: g.ubicacion, invitados: g.invitados.filter(function (i) { return i.nombre.trim() || i.id; }).map(function (i) { return { id: i.id || '', nombre: i.nombre.trim(), apellido: String(i.apellido || '').trim(), menor: !!i.menor, fuera: !!i.fuera, titular: !!i.titular, asiste: i.asiste === true ? true : i.asiste === false ? false : null }; }) };
       rpc('panel_guardar_grupo', { p_evento: S.ev.evento.id, p: p }).then(function (r) { S.ev = r; cerrar(); pintarEvento(); toast('✓ Guardado'); }).catch(function (e) { libre(b); falla(e); });
     };
   }
-  function leer() { if (!$('gN')) return; g.nombre = $('gN').value; g.saludo = $('gS').value; g.cupo = +$('gC').value || 1; g.telefono = $('gT').value; g.ubicacion = $('gU').value; g.ver_alias = $('gA').checked; }
+  function leer() { if (!$('gN')) return; if ($('gEnv')) g.enviado = $('gEnv').checked ? (g.enviado || new Date().toISOString()) : null; if ($('gEnvQ')) g.qr_enviado = $('gEnvQ').checked ? (g.qr_enviado || new Date().toISOString()) : null; g.nombre = $('gN').value; g.saludo = $('gS').value; g.cupo = +$('gC').value || 1; g.telefono = $('gT').value; g.ubicacion = $('gU').value; g.ver_alias = $('gA').checked; }
   pintar();
 }
 /** "Familia Pérez: Juan Pérez, Ana López, Tomi (menor) +1"  ·  o columnas de Excel: Grupo | Nombre | Menor  ·  o un nombre por renglón. */
@@ -491,7 +512,7 @@ function tabPersonalizar() {
     '<label class="f" style="max-width:320px">Tu nombre (para {yo})<input id="mYo" value="' + esc(yoNombre()) + '" placeholder="Ej: Gero"><small>Se guarda en esta compu: cada uno de Fonzi pone el suyo.</small></label>' +
     '<label class="f" style="max-width:320px">Los botones de WhatsApp abren<select id="mWa"><option value="web">WhatsApp Web (en el navegador)</option><option value="app">La app de WhatsApp</option></select><small>Solo en esta compu.</small></label>' +
     '<div class="fila" id="mVars">' + VARS.map(function (v) { return '<button class="chip ac" type="button" data-var="' + v[0] + '" title="' + esc(v[1]) + '" style="border:0;cursor:pointer">' + v[0] + '</button>'; }).join('') + '</div>' +
-    [['msg_sin_alias', 'Invitación · grupos SIN datos de regalo'], ['msg_con_alias', 'Invitación · grupos CON datos de regalo'], ['msg_recordatorio', 'Recordatorio · para los que no respondieron']].map(function (m) {
+    [['msg_sin_alias', 'Invitación · grupos SIN datos de regalo'], ['msg_con_alias', 'Invitación · grupos CON datos de regalo'], ['msg_recordatorio', 'Recordatorio · para los que no respondieron'], ['msg_qr', 'QR de ingreso · para los que confirmaron (botón "Mandar QR"; necesita el QR activado en Confirmaciones)']].map(function (m) {
       return '<label class="f">' + m[1] + '<textarea data-msg="' + m[0] + '" rows="4">' + esc(e[m[0]] || MSG_DEF[m[0]]) + '</textarea></label><div class="prev" data-prev="' + m[0] + '" style="white-space:pre-line;background:#E7F6E7;border:0;max-height:none"></div>';
     }).join('') + '<button class="btn sec peq" type="button" id="mRest" style="align-self:flex-start">Volver a los textos de ejemplo</button></div>' +
     '<div class="fila"><button class="btn" id="eOk">Guardar cambios</button>' + (S.ev.grupos[0] ? '<a class="btn sec" target="_blank" rel="noopener" href="' + esc(linkDe(S.ev.grupos[0])) + '">Ver cómo queda ↗</a>' : '') + '</div>';
