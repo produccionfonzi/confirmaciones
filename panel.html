@@ -63,7 +63,7 @@
   .ayuda { font-size: 13px; color: var(--sub); }
   .login { max-width: 400px; margin: 12vh auto 0; text-align: center; display: flex; flex-direction: column; gap: 12px; padding: 0 20px; }
   .login .marca { font-size: 34px; }
-  .pers { display: flex; flex-direction: column; gap: 8px; } .pers .p { display: grid; grid-template-columns: 1fr 1fr auto auto auto; gap: 8px; align-items: center; } @media (max-width: 640px) { .pers .p:not(.fuera) { grid-template-columns: 1fr 1fr; } .pers .p:not(.fuera) > label, .pers .p:not(.fuera) > select { grid-column: auto; } }
+  .pers { display: flex; flex-direction: column; gap: 8px; } .pers .p { display: grid; grid-template-columns: 1fr 1fr auto auto auto auto; gap: 8px; align-items: center; } @media (max-width: 640px) { .pers .p:not(.fuera) { grid-template-columns: 1fr 1fr; } .pers .p:not(.fuera) > label, .pers .p:not(.fuera) > select { grid-column: auto; } }
   .prev { border: 1px dashed var(--line); border-radius: 10px; padding: 10px; max-height: 240px; overflow: auto; font-size: 13px; }
   .portada { width: 100%; max-height: 180px; object-fit: cover; border-radius: 10px; }
   .spin { display: inline-block; width: 16px; height: 16px; border: 2px solid #D6D2CA; border-top-color: var(--txt); border-radius: 50%; animation: g .8s linear infinite; vertical-align: -3px; }
@@ -267,7 +267,8 @@ function estadoG(g) { return g.fuera ? 'no' : !g.respondido ? 'pend' : activos(g
 function tabInvitados() {
   var rev = S.ev.admin ? resumen().revisar : 0;
   if (S.filtro === 'rev' && !rev) S.filtro = 'todos';
-  var h = (rev ? '<div class="aviso" style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:center"><span><b>' + rev + ' nombre' + (rev > 1 ? 's' : '') + ' para revisar:</b> puede que el apellido esté mal separado (por ej. apellidos compuestos). Abrí el grupo con <b>Editar</b> y corregilo; al guardar desaparece de esta lista.</span><button class="btn sec peq" id="bRev">Ver cuáles</button></div>' : '') +
+  var h = (S.ev.admin && usaYo() && !yoNombre() ? '<div class="aviso" style="display:flex;gap:10px;flex-wrap:wrap;align-items:center"><span>Los mensajes dicen <b>"Mi nombre es …"</b>. Tu nombre:</span><input id="yoIn" value="' + esc(yoNombre()) + '" placeholder="Ej: Gero" style="width:160px"><button class="btn sec peq" id="yoOk">Listo</button><span class="ayuda">Queda guardado en esta compu.</span></div>' : '') +
+    (rev ? '<div class="aviso" style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:center"><span><b>' + rev + ' nombre' + (rev > 1 ? 's' : '') + ' para revisar:</b> puede que el apellido esté mal separado (por ej. apellidos compuestos). Abrí el grupo con <b>Editar</b> y corregilo; al guardar desaparece de esta lista.</span><button class="btn sec peq" id="bRev">Ver cuáles</button></div>' : '') +
     '<div class="fila entre"><div class="fila"><input id="q" placeholder="Buscar grupo o persona" value="' + esc(S.q) + '" style="width:230px"><select id="fil">' +
     [['todos', 'Todos'], ['pend', 'Sin respuesta'], ['si', 'Vienen'], ['no', 'No vienen']].concat(rev ? [['rev', 'Para revisar']] : []).map(function (o) { return '<option value="' + o[0] + '"' + (S.filtro === o[0] ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') + '</select>' +
     '<div class="seg" role="group" aria-label="Ver"><button type="button" data-vw="g" class="' + (S.vista !== 'p' ? 'on' : '') + '">Por grupo</button><button type="button" data-vw="p" class="' + (S.vista === 'p' ? 'on' : '') + '">Por persona</button></div></div>' +
@@ -276,6 +277,7 @@ function tabInvitados() {
   $('q').oninput = function () { S.q = this.value; lista(); }; $('fil').onchange = function () { S.filtro = this.value; lista(); };
   document.querySelectorAll('[data-vw]').forEach(function (b) { b.onclick = function () { S.vista = b.getAttribute('data-vw'); tabInvitados(); }; });
   if ($('bRev')) $('bRev').onclick = function () { S.filtro = 'rev'; S.vista = 'p'; tabInvitados(); };
+  if ($('yoOk')) $('yoOk').onclick = function () { yoGuardar($('yoIn').value); toast('✓ Listo: los mensajes salen con tu nombre'); tabInvitados(); };
   if ($('bPegar')) { $('bPegar').onclick = modalPegar; $('bGrupo').onclick = function () { modalGrupo(null); }; }
   lista();
 }
@@ -335,14 +337,31 @@ function fraseEvento(e) {
   if (n) { var x = { boda: 'la boda de ', xv: 'los 15 de ', cumple: 'el cumple de ', bar: 'el Bar Mitzvah de ', bat: 'el Bat Mitzvah de ' }[e.tipo]; if (x) return x + n; }
   return e.frase_evento || e.titulo || e.nombre;
 }
-var VARS = [['{saludo}', 'cómo saludarlos'], ['{nombre}', 'nombre de la primera persona'], ['{evento}', 'el evento, ej. la boda de Sofi y Fran'], ['{fecha}', 'fecha'], ['{hora}', 'hora de inicio'], ['{fiesta}', 'horario de la fiesta'], ['{limite}', '"Confirmá antes del …"'], ['{lugares}', 'lugares del grupo'], ['{link}', 'su link personal']];
+var VARS = [['{saludo}', 'cómo saludarlos'], ['{titular}', 'nombre del dueño del celu (a quién le llega)'], ['{asistencia}', '"tu asistencia y la de Ana y Juan": los demás del grupo'], ['{yo}', 'tu nombre (quien manda el mensaje)'], ['{nombre}', 'nombre de la primera persona'], ['{evento}', 'el evento, ej. la boda de Sofi y Fran'], ['{fecha}', 'fecha'], ['{hora}', 'hora de inicio'], ['{fiesta}', 'horario de la fiesta'], ['{limite}', '"Confirmá antes del …"'], ['{lugares}', 'lugares del grupo'], ['{link}', 'su link personal']];
 var MESES_L = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'], DIAS_L = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'];
 function saludoDe(g) { if (g.saludo) return g.saludo; if (g.invitados && g.invitados.length === 1 && g.invitados[0].nombre) return g.invitados[0].nombre.split(' ')[0]; return g.nombre; }
+/* Dueño del celu: el marcado en el grupo, o la primera persona que sigue en la lista. */
+function conNombre(g) { return (g.invitados || []).filter(function (i) { return !i.fuera && String(i.nombre || '').trim(); }); }
+function titularDe(g) { var a = conNombre(g); return a.filter(function (i) { return i.titular; })[0] || a[0] || null; }
+function pila(i) { return String(i.nombre || '').trim().split(/\s+/)[0]; }
+function juntaY(xs) { return xs.length < 2 ? xs.join('') : xs.slice(0, -1).join(', ') + ' y ' + xs[xs.length - 1]; }
+/* "tu asistencia" · "tu asistencia y la de Ana" · "tu asistencia y la de Ana, Juan y tus acompañantes" */
+function asistenciaDe(g) {
+  var t = titularDe(g), a = conNombre(g), cuenta = {};
+  a.forEach(function (i) { var k = pila(i).toLowerCase(); cuenta[k] = (cuenta[k] || 0) + 1; });
+  var ns = a.filter(function (i) { return i !== t; }).map(function (i) { return cuenta[pila(i).toLowerCase()] > 1 ? (String(i.nombre).trim() + ' ' + String(i.apellido || '').trim()).trim() : pila(i); });
+  var vacios = Math.max(0, (+g.cupo || 0) - a.length - (t ? 0 : 1));
+  if (vacios) ns.push(vacios === 1 ? 'tu acompañante' : 'tus acompañantes');
+  return ns.length ? 'tu asistencia y la de ' + juntaY(ns) : 'tu asistencia';
+}
+function yoNombre() { try { return localStorage.getItem('fonzi_yo') || ''; } catch (x) { return ''; } }
+function yoGuardar(v) { try { localStorage.setItem('fonzi_yo', String(v || '').trim()); } catch (x) {} }
+function usaYo() { var e = S.ev && S.ev.evento || {}; return ['msg_sin_alias', 'msg_con_alias', 'msg_recordatorio'].some(function (k) { return /\{yo\}/.test(e[k] || MSG_DEF[k]); }); }
 function armarMsg(plantilla, g, e) {
   var f = e.fecha ? fechaObj2(e.fecha) : null, lim = e.limite ? new Date(e.limite) : null;
   var v = { saludo: saludoDe(g), nombre: (g.invitados && g.invitados[0] && g.invitados[0].nombre ? g.invitados[0].nombre.split(' ')[0] : saludoDe(g)), evento: fraseEvento(e), hora: e.hora || '', fiesta: e.hora_fiesta || '',
     fecha: f ? DIAS_L[f.getDay()] + ' ' + f.getDate() + ' de ' + MESES_L[f.getMonth()] : 'la fecha del evento', limite: lim ? 'Confirmá antes del ' + lim.getDate() + ' de ' + MESES_L[lim.getMonth()] + '.' : '',
-    lugares: String(g.cupo), link: linkDe(g) };
+    lugares: String(g.cupo), link: linkDe(g), titular: titularDe(g) ? pila(titularDe(g)) : saludoDe(g), asistencia: asistenciaDe(g), yo: yoNombre() || '…' };
   return String(plantilla || '').replace(/\{(\w+)\}/g, function (m, k) { return v.hasOwnProperty(k) ? v[k] : m; }).replace(/\b([Aa]) el\b/g, '$1l').replace(/\b([Dd])e el\b/g, '$1el').replace(/\n{3,}/g, '\n\n').trim();
 }
 function fechaObj2(iso) { var p = String(iso).slice(0, 10).split('-'); return new Date(+p[0], +p[1] - 1, +p[2], 12); }
@@ -356,21 +375,23 @@ function modalGrupo(g) {
   var nuevo = !g; g = g ? JSON.parse(JSON.stringify(g)) : { nombre: '', cupo: 1, ver_alias: false, telefono: '', ubicacion: '', invitados: [{ nombre: '', apellido: '', menor: false }] };
   g.invitados.forEach(function (i) { if (i.apellido == null) i.apellido = ''; });
   function pintar() {
+    var tk = g.invitados.indexOf(titularDe(g));
     abrir('<div class="fila entre"><h2>' + (nuevo ? 'Nuevo grupo' : 'Editar grupo') + '</h2><button class="btn sec peq" id="mX">Cerrar</button></div>' +
       '<div class="grid"><label class="f">Nombre del grupo<input id="gN" value="' + esc(g.nombre) + '" placeholder="Familia Pérez"></label><label class="f">Lugares<input id="gC" type="number" min="1" max="30" value="' + g.cupo + '"><small>Máximo de personas que pueden confirmar.</small></label>' +
       '<label class="f">Cómo saludarlos<input id="gS" value="' + esc(g.saludo) + '" placeholder="' + esc(saludoDe(Object.assign({}, g, { saludo: '' })) || 'Flia. Pérez / Juan / Tía Marta') + '"><small>Sale en el mensaje y en la invitación: "¡Hola …!"</small></label>' +
       '<label class="f">WhatsApp (opcional)<input id="gT" inputmode="tel" value="' + esc(g.telefono) + '" placeholder="11 2345 6789"></label><label class="f">Ubicación (opcional)<input id="gU" value="' + esc(g.ubicacion) + '" placeholder="Mesa 7 / Fila 3"></label></div>' +
       '<label class="chk"><input type="checkbox" id="gA"' + (g.ver_alias ? ' checked' : '') + '>Mostrarle info de regalos (urna y datos para transferencia)</label>' +
-      '<div><b style="font-size:14px">Personas</b> <span class="ayuda">· "Menor" no lo ve el invitado</span></div><div class="pers" id="gP">' + g.invitados.map(function (i, k) {
+      '<div><b style="font-size:14px">Personas</b> <span class="ayuda">· 📱 = dueño del celu (a quién le llega el WhatsApp) · "Menor" no lo ve el invitado</span></div><div class="pers" id="gP">' + g.invitados.map(function (i, k) {
         if (i.fuera) return '<div class="p fuera"><span class="pfN"><b>' + esc(i.apellido) + '</b>' + (i.apellido ? ', ' : '') + esc(i.nombre) + ' <span class="chip mal">Fuera de la lista</span></span><button class="btn sec peq" type="button" data-vs="' + k + '">Volver a sumar</button></div>';
         return '<div class="p"><input data-k="' + k + '" value="' + esc(i.nombre) + '" placeholder="Nombre"><input data-ap="' + k + '" value="' + esc(i.apellido) + '" placeholder="Apellido"' + (i.revisar ? ' style="border-color:#E9B949;background:#FFF8E5" title="Revisá que el apellido esté bien separado"' : '') + '>' +
+          '<label class="chk" title="Dueño del celu: a quién le llega el WhatsApp"><input type="radio" name="gTit" data-tit="' + k + '"' + (k === tk ? ' checked' : '') + '>📱</label>' +
           '<label class="chk"><input type="checkbox" data-m="' + k + '"' + (i.menor ? ' checked' : '') + '>Menor</label><select data-as="' + k + '" aria-label="¿Viene?" style="' + (i.asiste === true ? 'color:var(--ok);font-weight:600' : i.asiste === false ? 'color:var(--mal);font-weight:600' : '') + '"><option value="">Sin respuesta</option><option value="si"' + (i.asiste === true ? ' selected' : '') + '>Viene</option><option value="no"' + (i.asiste === false ? ' selected' : '') + '>No viene</option></select><button class="btn rojo peq" data-b="' + k + '">✕</button></div>'; }).join('') + '</div>' +
       '<div class="fila"><span class="ayuda">Marcar a mano:</span><button class="btn sec peq" type="button" data-todos="si">Vienen todos</button><button class="btn sec peq" type="button" data-todos="no">No viene nadie</button></div>' +
       '<button class="btn sec peq" id="gAdd" style="align-self:flex-start">+ Persona</button>' +
       (g.respondido ? '<div class="aviso">Este grupo ya respondió. Si cambiás nombres, mantené a las mismas personas para no perder su respuesta.</div>' : '') +
       '<div class="fila entre">' + (nuevo ? '<span></span>' : '<button class="btn rojo" id="gDel">Borrar grupo</button>') + '<button class="btn" id="gOk">Guardar</button></div>');
     $('mX').onclick = cerrar;
-    $('gP').oninput = $('gP').onchange = function (ev) { var t = ev.target; if (t.hasAttribute('data-k')) g.invitados[+t.getAttribute('data-k')].nombre = t.value; if (t.hasAttribute('data-ap')) g.invitados[+t.getAttribute('data-ap')].apellido = t.value; if (t.hasAttribute('data-m')) g.invitados[+t.getAttribute('data-m')].menor = t.checked; if (t.hasAttribute('data-as')) { g.invitados[+t.getAttribute('data-as')].asiste = t.value === 'si' ? true : t.value === 'no' ? false : null; if (ev.type === 'change') { leer(); pintar(); } } };
+    $('gP').oninput = $('gP').onchange = function (ev) { var t = ev.target; if (t.hasAttribute('data-k')) g.invitados[+t.getAttribute('data-k')].nombre = t.value; if (t.hasAttribute('data-ap')) g.invitados[+t.getAttribute('data-ap')].apellido = t.value; if (t.hasAttribute('data-m')) g.invitados[+t.getAttribute('data-m')].menor = t.checked; if (t.hasAttribute('data-tit') && t.checked) g.invitados.forEach(function (x, j) { x.titular = j === +t.getAttribute('data-tit'); }); if (t.hasAttribute('data-as')) { g.invitados[+t.getAttribute('data-as')].asiste = t.value === 'si' ? true : t.value === 'no' ? false : null; if (ev.type === 'change') { leer(); pintar(); } } };
     $('gP').onclick = function (ev) {
       var b = ev.target.closest('[data-b]'); if (b) { leer(); g.invitados.splice(+b.getAttribute('data-b'), 1); pintar(); return; }
       var v = ev.target.closest('[data-vs]'); if (v) { leer(); var i = g.invitados[+v.getAttribute('data-vs')]; i.fuera = false; i.asiste = null; var n = g.invitados.filter(function (x) { return !x.fuera; }).length; if (n > g.cupo) g.cupo = n; pintar(); }
@@ -384,7 +405,7 @@ function modalGrupo(g) {
       leer(); var b = this;
       if (g.invitados.some(function (i) { return !i.fuera && i.nombre.trim() && !i.apellido.trim() && g.invitados.length > 1; }) && !confirm('Hay personas sin apellido. ¿Guardar igual?')) return;
       ocupado(b, 'Guardando…');
-      var p = { id: g.id || '', nombre: g.nombre, cupo: g.cupo, ver_alias: g.ver_alias, telefono: g.telefono, saludo: g.saludo || '', ubicacion: g.ubicacion, invitados: g.invitados.filter(function (i) { return i.nombre.trim() || i.id; }).map(function (i) { return { id: i.id || '', nombre: i.nombre.trim(), apellido: String(i.apellido || '').trim(), menor: !!i.menor, fuera: !!i.fuera, asiste: i.asiste === true ? true : i.asiste === false ? false : null }; }) };
+      var p = { id: g.id || '', nombre: g.nombre, cupo: g.cupo, ver_alias: g.ver_alias, telefono: g.telefono, saludo: g.saludo || '', ubicacion: g.ubicacion, invitados: g.invitados.filter(function (i) { return i.nombre.trim() || i.id; }).map(function (i) { return { id: i.id || '', nombre: i.nombre.trim(), apellido: String(i.apellido || '').trim(), menor: !!i.menor, fuera: !!i.fuera, titular: !!i.titular, asiste: i.asiste === true ? true : i.asiste === false ? false : null }; }) };
       rpc('panel_guardar_grupo', { p_evento: S.ev.evento.id, p: p }).then(function (r) { S.ev = r; cerrar(); pintarEvento(); toast('✓ Guardado'); }).catch(function (e) { libre(b); falla(e); });
     };
   }
@@ -464,6 +485,7 @@ function tabPersonalizar() {
     '<label class="f">Texto de la urna<input id="eUT" value="' + esc(e.urna_texto) + '"></label>' +
     '<label class="f">Datos para transferencia<textarea id="eAl" rows="3" placeholder="Alias: emi.xv.mp&#10;CBU: …&#10;Titular: …">' + esc(e.alias_texto) + '</textarea></label></div>' +
     '<div class="card"><h2>Mensajes de WhatsApp</h2><p class="ayuda" style="margin:0">Se arman solos para cada grupo con su saludo y su link. Tocá una palabra entre llaves para sumarla donde está el cursor.</p>' +
+    '<label class="f" style="max-width:320px">Tu nombre (para {yo})<input id="mYo" value="' + esc(yoNombre()) + '" placeholder="Ej: Gero"><small>Se guarda en esta compu: cada uno de Fonzi pone el suyo.</small></label>' +
     '<div class="fila" id="mVars">' + VARS.map(function (v) { return '<button class="chip ac" type="button" data-var="' + v[0] + '" title="' + esc(v[1]) + '" style="border:0;cursor:pointer">' + v[0] + '</button>'; }).join('') + '</div>' +
     [['msg_sin_alias', 'Invitación · grupos SIN datos de regalo'], ['msg_con_alias', 'Invitación · grupos CON datos de regalo'], ['msg_recordatorio', 'Recordatorio · para los que no respondieron']].map(function (m) {
       return '<label class="f">' + m[1] + '<textarea data-msg="' + m[0] + '" rows="4">' + esc(e[m[0]] || MSG_DEF[m[0]]) + '</textarea></label><div class="prev" data-prev="' + m[0] + '" style="white-space:pre-line;background:#E7F6E7;border:0;max-height:none"></div>';
@@ -488,6 +510,7 @@ function tabPersonalizar() {
   document.querySelectorAll('[data-msg]').forEach(function (t) { t.oninput = previas; t.onfocus = function () { ultimo = t; }; });
   $('mVars').onclick = function (ev) { var b = ev.target.closest('[data-var]'); if (!b) return; var t = ultimo || document.querySelector('[data-msg]'), i = t.selectionStart || t.value.length;
     t.value = t.value.slice(0, i) + b.getAttribute('data-var') + t.value.slice(t.selectionEnd || i); t.focus(); t.selectionStart = t.selectionEnd = i + b.getAttribute('data-var').length; previas(); };
+  $('mYo').oninput = function () { yoGuardar(this.value); previas(); };
   $('mRest').onclick = function () { document.querySelectorAll('[data-msg]').forEach(function (t) { t.value = MSG_DEF[t.getAttribute('data-msg')]; }); previas(); };
   previas();
   if ($('ePx')) $('ePx').onclick = function () { portada = ''; $('ePv').classList.add('oculto'); };
