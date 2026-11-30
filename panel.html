@@ -302,7 +302,7 @@ function lista() {
         return '<i class="' + (es === 'pend' ? '' : es) + '">' + esc(nc(i) || '(sin nombre)') + '</i>' + (i.menor ? '<span class="men">MENOR</span>' : '') + (i.fuera && !g.fuera ? ' <small>(fuera de la lista)</small>' : '') +
         (rr.length ? ' <span class="chip" style="font-size:11px;padding:1px 6px">' + esc(rr.join(', ') + (i.restriccion_otra ? ': ' + i.restriccion_otra : '')) + '</span>' : '') + (i.agregado ? ' <small>(lo sumó el invitado)</small>' : '') + (sillaTxt(i.silla) ? ' <span class="chip" style="font-size:11px;padding:1px 6px" title="' + esc(sillaTxt(i.silla)) + '">💺 ' + esc(sillaTxt(i.silla, null, true)) + '</span>' : ''); }).join(' · ') : '<i>Sin nombres: los completa el invitado</i>') + '</div>' +
       (g.nota ? '<div class="ayuda" style="margin-top:4px">💬 “' + esc(g.nota) + '”</div>' : '') + '</div>' +
-      (!S.ev.admin ? '' : '<div class="acc">' + (g.fuera ? '' : '<button class="btn sec peq" data-c="' + g.id + '">Copiar link</button><a class="btn sec peq" target="_blank" rel="noopener" href="' + esc(wa(g)) + '">WhatsApp</a>' + (st === 'pend' ? '<a class="btn sec peq" target="_blank" rel="noopener" href="' + esc(wa(g, 'rec')) + '" title="Mensaje de recordatorio">Recordar</a>' : '')) + '<button class="btn sec peq" data-ed="' + g.id + '">Editar</button></div>') + '</div>';
+      (!S.ev.admin ? '' : '<div class="acc">' + (g.fuera ? '' : '<button class="btn sec peq" data-c="' + g.id + '">Copiar link</button><a class="btn sec peq" target="fonziwa" href="' + esc(wa(g)) + '">WhatsApp</a>' + (st === 'pend' ? '<a class="btn sec peq" target="fonziwa" href="' + esc(wa(g, 'rec')) + '" title="Mensaje de recordatorio">Recordar</a>' : '')) + '<button class="btn sec peq" data-ed="' + g.id + '">Editar</button></div>') + '</div>';
   }).join('') || '<div class="card vacio">' + (S.ev.grupos.length ? 'No hay grupos con ese filtro.' : (S.ev.admin ? 'Todavía no hay invitados. Tocá <b>Pegar lista</b> para cargar todos de una vez.' : 'Todavía no hay invitados cargados.')) + '</div>';
   document.querySelectorAll('[data-c]').forEach(function (b) { b.onclick = function () { copiar(linkDe(grupo(b.getAttribute('data-c')))); }; });
   document.querySelectorAll('[data-ed]').forEach(function (b) { b.onclick = function () { modalGrupo(grupo(b.getAttribute('data-ed'))); }; });
@@ -354,6 +354,9 @@ function asistenciaDe(g) {
   if (vacios) ns.push(vacios === 1 ? 'tu acompañante' : 'tus acompañantes');
   return ns.length ? 'tu asistencia y la de ' + juntaY(ns) : 'tu asistencia';
 }
+/* WhatsApp: en la compu abre WhatsApp Web en el navegador (no la app instalada); en el celu, la app. Se puede cambiar en Personalizar. */
+function waModo() { try { var v = localStorage.getItem('fonzi_wa'); if (v === 'web' || v === 'app') return v; } catch (x) {} return /Android|iPhone|iPad|iPod/i.test(navigator.userAgent) ? 'app' : 'web'; }
+function waBase() { return waModo() === 'web' ? 'https://web.whatsapp.com/send?' : 'https://api.whatsapp.com/send?'; }
 function yoNombre() { try { return localStorage.getItem('fonzi_yo') || ''; } catch (x) { return ''; } }
 function yoGuardar(v) { try { localStorage.setItem('fonzi_yo', String(v || '').trim()); } catch (x) {} }
 function usaYo() { var e = S.ev && S.ev.evento || {}; return ['msg_sin_alias', 'msg_con_alias', 'msg_recordatorio'].some(function (k) { return /\{yo\}/.test(e[k] || MSG_DEF[k]); }); }
@@ -369,7 +372,7 @@ function plantillaDe(g, tipo) { var e = S.ev.evento, k = tipo === 'rec' ? 'msg_r
 function wa(g, tipo) {
   var e = S.ev.evento, t = armarMsg(plantillaDe(g, tipo), g, e);
   var tel = String(g.telefono || '').replace(/\D/g, ''); if (tel && tel.length <= 10) tel = '549' + tel.replace(/^0/, '').replace(/^15/, '');
-  return 'https://api.whatsapp.com/send?' + (tel ? 'phone=' + tel + '&' : '') + 'text=' + encodeURIComponent(t);
+  return waBase() + (tel ? 'phone=' + tel + '&' : '') + 'text=' + encodeURIComponent(t);
 }
 function modalGrupo(g) {
   var nuevo = !g; g = g ? JSON.parse(JSON.stringify(g)) : { nombre: '', cupo: 1, ver_alias: false, telefono: '', ubicacion: '', invitados: [{ nombre: '', apellido: '', menor: false }] };
@@ -486,6 +489,7 @@ function tabPersonalizar() {
     '<label class="f">Datos para transferencia<textarea id="eAl" rows="3" placeholder="Alias: emi.xv.mp&#10;CBU: …&#10;Titular: …">' + esc(e.alias_texto) + '</textarea></label></div>' +
     '<div class="card"><h2>Mensajes de WhatsApp</h2><p class="ayuda" style="margin:0">Se arman solos para cada grupo con su saludo y su link. Tocá una palabra entre llaves para sumarla donde está el cursor.</p>' +
     '<label class="f" style="max-width:320px">Tu nombre (para {yo})<input id="mYo" value="' + esc(yoNombre()) + '" placeholder="Ej: Gero"><small>Se guarda en esta compu: cada uno de Fonzi pone el suyo.</small></label>' +
+    '<label class="f" style="max-width:320px">Los botones de WhatsApp abren<select id="mWa"><option value="web">WhatsApp Web (en el navegador)</option><option value="app">La app de WhatsApp</option></select><small>Solo en esta compu.</small></label>' +
     '<div class="fila" id="mVars">' + VARS.map(function (v) { return '<button class="chip ac" type="button" data-var="' + v[0] + '" title="' + esc(v[1]) + '" style="border:0;cursor:pointer">' + v[0] + '</button>'; }).join('') + '</div>' +
     [['msg_sin_alias', 'Invitación · grupos SIN datos de regalo'], ['msg_con_alias', 'Invitación · grupos CON datos de regalo'], ['msg_recordatorio', 'Recordatorio · para los que no respondieron']].map(function (m) {
       return '<label class="f">' + m[1] + '<textarea data-msg="' + m[0] + '" rows="4">' + esc(e[m[0]] || MSG_DEF[m[0]]) + '</textarea></label><div class="prev" data-prev="' + m[0] + '" style="white-space:pre-line;background:#E7F6E7;border:0;max-height:none"></div>';
@@ -511,6 +515,7 @@ function tabPersonalizar() {
   $('mVars').onclick = function (ev) { var b = ev.target.closest('[data-var]'); if (!b) return; var t = ultimo || document.querySelector('[data-msg]'), i = t.selectionStart || t.value.length;
     t.value = t.value.slice(0, i) + b.getAttribute('data-var') + t.value.slice(t.selectionEnd || i); t.focus(); t.selectionStart = t.selectionEnd = i + b.getAttribute('data-var').length; previas(); };
   $('mYo').oninput = function () { yoGuardar(this.value); previas(); };
+  $('mWa').value = waModo(); $('mWa').onchange = function () { try { localStorage.setItem('fonzi_wa', this.value); } catch (x) {} toast('✓ Listo: WhatsApp se abre ' + (this.value === 'web' ? 'en el navegador' : 'en la app')); };
   $('mRest').onclick = function () { document.querySelectorAll('[data-msg]').forEach(function (t) { t.value = MSG_DEF[t.getAttribute('data-msg')]; }); previas(); };
   previas();
   if ($('ePx')) $('ePx').onclick = function () { portada = ''; $('ePv').classList.add('oculto'); };
@@ -539,7 +544,7 @@ function tabAdmin() {
     '<button class="btn" id="aOk" style="align-self:flex-start">Guardar datos</button></div>' +
     '<div class="card"><h2>Link para el cliente</h2>' + (e.cliente_token ? '<p class="ayuda" style="margin:0">Con este link el cliente ve quién viene, quién falta y las restricciones, y puede ubicar en la ceremonia. Sin usuario ni contraseña. No puede cambiar la invitación ni la lista. Mandáselo solo a ellos: quien lo tenga ve la lista.</p>' +
       '<input readonly id="aLk" value="' + esc(linkCliente(e)) + '" onclick="this.select()">' +
-      '<div class="fila"><button class="btn" id="aLkCp">Copiar link</button><a class="btn sec" target="_blank" rel="noopener" href="' + esc('https://api.whatsapp.com/send?text=' + encodeURIComponent('Acá podés ver las confirmaciones de ' + fraseEvento(e) + ' y armar la ubicación de la ceremonia: ' + linkCliente(e))) + '">WhatsApp</a>' +
+      '<div class="fila"><button class="btn" id="aLkCp">Copiar link</button><a class="btn sec" target="_blank" rel="noopener" href="' + esc(waBase() + 'text=' + encodeURIComponent('Acá podés ver las confirmaciones de ' + fraseEvento(e) + ' y armar la ubicación de la ceremonia: ' + linkCliente(e))) + '">WhatsApp</a>' +
       '<a class="btn sec" target="_blank" rel="noopener" href="' + esc(linkCliente(e)) + '">Probar ↗</a><button class="btn sec" id="aLkN">Generar link nuevo</button><button class="btn rojo" id="aLkX">Desactivar</button></div>' +
       '<p class="ayuda" style="margin:0">"Generar link nuevo" o "Desactivar" hace que el link anterior deje de funcionar.</p>'
       : '<p class="ayuda" style="margin:0">El link para el cliente está desactivado.</p><button class="btn" id="aLkN" style="align-self:flex-start">Crear link</button>') + '</div>' +
