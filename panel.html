@@ -51,7 +51,7 @@
   .ayuda { font-size: 13px; color: var(--sub); }
   .login { max-width: 400px; margin: 12vh auto 0; text-align: center; display: flex; flex-direction: column; gap: 12px; padding: 0 20px; }
   .login .marca { font-size: 34px; }
-  .pers { display: flex; flex-direction: column; gap: 8px; } .pers .p { display: grid; grid-template-columns: 1fr auto auto; gap: 8px; align-items: center; }
+  .pers { display: flex; flex-direction: column; gap: 8px; } .pers .p { display: grid; grid-template-columns: 1fr auto auto auto; gap: 8px; align-items: center; } @media (max-width: 560px) { .pers .p { grid-template-columns: 1fr auto; } .pers .p input[data-k] { grid-column: 1 / -1; } }
   .prev { border: 1px dashed var(--line); border-radius: 10px; padding: 10px; max-height: 240px; overflow: auto; font-size: 13px; }
   .portada { width: 100%; max-height: 180px; object-fit: cover; border-radius: 10px; }
   .spin { display: inline-block; width: 16px; height: 16px; border: 2px solid #D6D2CA; border-top-color: var(--txt); border-radius: 50%; animation: g .8s linear infinite; vertical-align: -3px; }
@@ -79,14 +79,16 @@
 <body>
 <section id="vLogin" class="login oculto">
   <img src="logo-fonzi.png" alt="Fonzi Event Planners" style="width:190px;margin:0 auto"><div class="marca" style="font-size:15px;letter-spacing:3px;color:var(--sub);font-family:Inter,sans-serif;font-weight:600">CONFIRMACIONES</div>
-  <p class="sub">Entrá con tu mail. Te mandamos un link para ingresar, sin contraseña.</p>
+  <p class="sub" id="lgSub">Entrá con tu mail y tu contraseña.</p>
   <input id="lgMail" type="email" placeholder="tu@mail.com" autocomplete="email">
-  <button class="btn" id="lgBtn">Mandarme el link</button>
+  <input id="lgClave" type="password" placeholder="Contraseña" autocomplete="current-password">
+  <button class="btn" id="lgBtn">Entrar</button>
+  <button class="btn sec peq" id="lgModo" type="button" style="align-self:center">¿Primera vez o te olvidaste la contraseña? Entrá con un link al mail</button>
   <div id="lgMsg"></div>
 </section>
 <div id="app" class="oculto">
-  <header class="top"><div class="hw"><a href="#" id="irInicio" style="text-decoration:none;color:inherit" class="marca" style="display:flex;align-items:center;gap:10px"><img src="logo-fonzi.png" alt="Fonzi" style="height:30px"><small>CONFIRMACIONES</small></a>
-    <div class="yo"><span id="yoMail"></span><button id="salir">Salir</button></div></div></header>
+  <header class="top"><div class="hw"><a href="#" id="irInicio" class="marca" style="text-decoration:none;color:inherit;display:flex;align-items:center;gap:10px"><img src="logo-fonzi.png" alt="Fonzi" style="height:30px"><small>CONFIRMACIONES</small></a>
+    <div class="yo"><span id="yoMail"></span><button id="miClave">Contraseña</button><button id="salir">Salir</button></div></div></header>
   <main id="vista"></main>
 </div>
 <div id="velo" class="velo oculto"><div class="modal" id="modal"></div></div>
@@ -98,8 +100,9 @@
 var $ = function (id) { return document.getElementById(id); };
 function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
 var tT; function toast(m, mal, ms) { var t = $('toast'); t.textContent = m; t.className = mal ? 'mal' : ''; clearTimeout(tT); tT = setTimeout(function () { t.className = 'oculto'; }, ms || (mal ? 6000 : 2600)); }
-function ocupado(b, t) { b.disabled = true; b.dataset.t = b.innerHTML; b.innerHTML = '<span class="spin"></span> ' + (t || 'Un momento…'); }
-function libre(b) { b.disabled = false; if (b.dataset.t) b.innerHTML = b.dataset.t; }
+function ocupado(b, t) { b.disabled = true; b.dataset.txt = b.innerHTML; b.innerHTML = '<span class="spin"></span> ' + (t || 'Un momento…'); }
+function libre(b) { b.disabled = false; if (b.dataset.txt) b.innerHTML = b.dataset.txt; }
+var VIA_LINK = /type=(magiclink|recovery|signup|invite)/.test(location.hash) || /[?&]code=/.test(location.search);   // vino del link del mail (antes de que Supabase limpie la dirección)
 var sb = window.supabase.createClient(FZ.url, FZ.key);
 var S = { yo: null, ev: null, tab: 'inv', filtro: 'todos', q: '' };
 function rpc(fn, a) { return sb.rpc(fn, a || {}).then(function (r) { if (r.error) throw new Error(r.error.message); return r.data; }); }
@@ -114,9 +117,25 @@ function copiar(t) { (navigator.clipboard ? navigator.clipboard.writeText(t) : P
 
 // ───────── sesión ─────────
 function verLogin(msg) { $('app').classList.add('oculto'); $('vLogin').classList.remove('oculto'); $('lgMsg').innerHTML = msg || ''; }
+var MODO_LINK = false;
+function pintarModo() {
+  $('lgClave').classList.toggle('oculto', MODO_LINK); $('lgBtn').textContent = MODO_LINK ? 'Mandarme el link' : 'Entrar'; $('lgMsg').innerHTML = '';
+  $('lgSub').textContent = MODO_LINK ? 'Te mandamos un link al mail para entrar. Adentro podés crear tu contraseña.' : 'Entrá con tu mail y tu contraseña.';
+  $('lgModo').textContent = MODO_LINK ? 'Tengo contraseña' : '¿Primera vez o te olvidaste la contraseña? Entrá con un link al mail';
+}
+$('lgModo').onclick = function () { MODO_LINK = !MODO_LINK; pintarModo(); };
+$('lgClave').onkeydown = function (e) { if (e.key === 'Enter') $('lgBtn').click(); };
 $('lgBtn').onclick = function () {
   var m = $('lgMail').value.trim(), b = this;
   if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(m)) { $('lgMsg').innerHTML = '<div class="aviso mal">Revisá el mail.</div>'; return; }
+  if (!MODO_LINK) {
+    if (!$('lgClave').value) { $('lgMsg').innerHTML = '<div class="aviso mal">Poné tu contraseña.</div>'; return; }
+    ocupado(b, 'Entrando…');
+    sb.auth.signInWithPassword({ email: m, password: $('lgClave').value }).then(function (r) {
+      libre(b); if (r.error) throw r.error; $('lgClave').value = ''; if (!S.yo && !S.entrando) entrar();
+    }).catch(function (e) { libre(b); $('lgMsg').innerHTML = '<div class="aviso mal">' + (/invalid/i.test(e.message) ? 'Mail o contraseña incorrectos. Si no tenés contraseña o te la olvidaste, tocá el botón de abajo y entrá con un link.' : esc(e.message)) + '</div>'; });
+    return;
+  }
   ocupado(b, 'Mandando…');
   sb.auth.signInWithOtp({ email: m, options: { emailRedirectTo: location.href.replace(/#.*$/, '') } }).then(function (r) {
     libre(b); if (r.error) throw r.error;
@@ -124,17 +143,36 @@ $('lgBtn').onclick = function () {
   }).catch(function (e) { libre(b); $('lgMsg').innerHTML = '<div class="aviso mal">' + esc(e.message) + '</div>'; });
 };
 $('lgMail').onkeydown = function (e) { if (e.key === 'Enter') $('lgBtn').click(); };
-$('salir').onclick = function () { sb.auth.signOut().then(function () { S.yo = null; verLogin(''); }); };
+$('miClave').onclick = function () { modalClave(false); };
+/** Crear o cambiar la contraseña (estando adentro). */
+function modalClave(primera) {
+  abrir('<div class="fila entre"><h2>' + (primera ? '¿Creás tu contraseña?' : 'Cambiar contraseña') + '</h2><button class="btn sec peq" id="mX">' + (primera ? 'Ahora no' : 'Cerrar') + '</button></div>' +
+    (primera ? '<p class="ayuda" style="margin:0">Así la próxima entrás con tu mail y contraseña, sin esperar el link.</p>' : '') +
+    '<label class="f">Contraseña nueva<input id="cC1" type="password" autocomplete="new-password"><small>Mínimo 8 caracteres.</small></label><label class="f">Repetila<input id="cC2" type="password" autocomplete="new-password"></label>' +
+    '<div id="cErr"></div><button class="btn" id="mOk">Guardar contraseña</button>');
+  $('mX').onclick = cerrar;
+  $('mOk').onclick = function () {
+    var b = this, c = $('cC1').value;
+    if (c.length < 8) { $('cErr').innerHTML = '<div class="aviso mal">Tiene que tener al menos 8 caracteres.</div>'; return; }
+    if (c !== $('cC2').value) { $('cErr').innerHTML = '<div class="aviso mal">Las dos no coinciden.</div>'; return; }
+    ocupado(b, 'Guardando…');
+    sb.auth.updateUser({ password: c }).then(function (r) { if (r.error) throw r.error; cerrar(); toast('✓ Contraseña guardada. La próxima entrás con tu mail y esta contraseña.', false, 5000); })
+      .catch(function (e) { libre(b); $('cErr').innerHTML = '<div class="aviso mal">' + esc(/different|same/i.test(e.message) ? 'Es igual a la que ya tenías.' : e.message) + '</div>'; });
+  };
+}
+$('salir').onclick = function () { sb.auth.signOut().then(function () { S.yo = null; S.ev = null; S.entrando = false; $('vista').innerHTML = ''; verLogin(''); }); };
 $('irInicio').onclick = function (e) { e.preventDefault(); inicio(); };
 function entrar() {
+  S.entrando = true;
   $('vLogin').classList.add('oculto'); $('app').classList.remove('oculto');
+  if (VIA_LINK) { VIA_LINK = false; setTimeout(function () { if ($('velo').classList.contains('oculto')) modalClave(true); }, 900); }
   rpc('panel_yo').then(function (y) {
     S.yo = y; $('yoMail').textContent = y.email + (y.admin ? ' · Fonzi' : '');
     var q = new URLSearchParams(location.search).get('e');
     if (q && y.eventos.some(function (e) { return e.id === q; })) return abrirEvento(q);
     if (y.eventos.length === 1 && !y.admin) return abrirEvento(y.eventos[0].id);
     inicio();
-  }).catch(falla);
+  }).catch(function (e) { S.entrando = false; falla(e); });
 }
 // ───────── lista de eventos ─────────
 function inicio() {
@@ -185,26 +223,26 @@ function pintarEvento() {
   var e = S.ev.evento, r = resumen();
   var h = '<div class="fila entre"><div>' + (S.yo.eventos.length > 1 || S.yo.admin ? '<a href="#" id="volver" style="font-weight:600;text-decoration:none;color:var(--acTx)">← Eventos</a>' : '') +
     '<h1 style="margin-top:6px">' + esc(e.nombre) + '</h1><p class="sub">' + fCorta(e.fecha) + (e.salon ? ' · ' + esc(e.salon) : '') + (e.cerrado ? ' · <span class="chip mal">Confirmaciones cerradas</span>' : '') + '</p></div>' +
-    '<div class="fila">' + (S.ev.grupos[0] ? '<a class="btn sec" target="_blank" rel="noopener" href="' + esc(linkDe(S.ev.grupos[0])) + '">Ver invitación ↗</a>' : '') + '<button class="btn sec" id="bExp">Descargar Excel</button></div></div>' +
+    '<div class="fila">' + (S.ev.admin && S.ev.grupos[0] ? '<a class="btn sec" target="_blank" rel="noopener" href="' + esc(linkDe(S.ev.grupos[0])) + '">Ver invitación ↗</a>' : '') + '<button class="btn sec" id="bExp">Descargar Excel</button></div></div>' +
     '<div class="nums"><div><b style="color:var(--ok)">' + r.si + '</b><span>confirmados' + (r.men ? ' (' + r.men + ' menores)' : '') + '</span></div><div><b>' + r.no + '</b><span>no van</span></div>' +
     '<div><b style="color:var(--av)">' + r.pend + '</b><span>lugares sin respuesta</span></div><div><b>' + r.gResp + '/' + S.ev.grupos.length + '</b><span>grupos respondieron</span></div></div>' +
     (Object.keys(r.restr).length ? '<div class="fila">' + Object.keys(r.restr).map(function (k) { return '<span class="chip">' + esc(k) + ': ' + r.restr[k] + '</span>'; }).join('') + '</div>' : '') +
-    '<div class="tabs"><button data-t="inv">Invitados</button><button data-t="cer">Ceremonia</button><button data-t="per">Personalizar</button>' + (r.notas.length ? '<button data-t="not">Mensajes (' + r.notas.length + ')</button>' : '') + (S.ev.admin ? '<button data-t="adm">Datos y accesos</button>' : '') + '</div><div id="tab"></div>';
+    '<div class="tabs"><button data-t="inv">Invitados</button><button data-t="cer">Ceremonia</button>' + (S.ev.admin ? '<button data-t="per">Personalizar</button>' : '') + (r.notas.length ? '<button data-t="not">Mensajes (' + r.notas.length + ')</button>' : '') + (S.ev.admin ? '<button data-t="adm">Datos y accesos</button>' : '') + '</div><div id="tab"></div>';
   $('vista').innerHTML = h;
   if ($('volver')) $('volver').onclick = function (x) { x.preventDefault(); inicio(); };
   $('bExp').onclick = exportar;
   document.querySelectorAll('[data-t]').forEach(function (b) { b.classList.toggle('on', b.getAttribute('data-t') === S.tab); b.onclick = function () { S.tab = b.getAttribute('data-t'); pintarEvento(); }; });
-  if (S.tab === 'per') tabPersonalizar(); else if (S.tab === 'cer') tabCeremonia(); else if (S.tab === 'adm' && S.ev.admin) tabAdmin(); else if (S.tab === 'not') tabNotas(); else { S.tab = 'inv'; tabInvitados(); }
+  if (S.tab === 'per' && S.ev.admin) tabPersonalizar(); else if (S.tab === 'cer') tabCeremonia(); else if (S.tab === 'adm' && S.ev.admin) tabAdmin(); else if (S.tab === 'not') tabNotas(); else { S.tab = 'inv'; tabInvitados(); }
   document.querySelectorAll('[data-t]').forEach(function (b) { b.classList.toggle('on', b.getAttribute('data-t') === S.tab); });
 }
 function estadoG(g) { return !g.respondido ? 'pend' : g.invitados.some(function (i) { return i.asiste; }) ? 'si' : 'no'; }
 function tabInvitados() {
   var h = '<div class="fila entre"><div class="fila"><input id="q" placeholder="Buscar grupo o persona" value="' + esc(S.q) + '" style="width:230px"><select id="fil">' +
     [['todos', 'Todos'], ['pend', 'Sin respuesta'], ['si', 'Vienen'], ['no', 'No vienen']].map(function (o) { return '<option value="' + o[0] + '"' + (S.filtro === o[0] ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') + '</select></div>' +
-    '<div class="fila"><button class="btn sec" id="bPegar">Pegar lista</button><button class="btn" id="bGrupo">+ Grupo</button></div></div><div id="lista" style="display:flex;flex-direction:column;gap:8px"></div>';
+    (S.ev.admin ? '<div class="fila"><button class="btn sec" id="bPegar">Pegar lista</button><button class="btn" id="bGrupo">+ Grupo</button></div>' : '') + '</div><div id="lista" style="display:flex;flex-direction:column;gap:8px"></div>';
   $('tab').innerHTML = h;
   $('q').oninput = function () { S.q = this.value; lista(); }; $('fil').onchange = function () { S.filtro = this.value; lista(); };
-  $('bPegar').onclick = modalPegar; $('bGrupo').onclick = function () { modalGrupo(null); };
+  if ($('bPegar')) { $('bPegar').onclick = modalPegar; $('bGrupo').onclick = function () { modalGrupo(null); }; }
   lista();
 }
 function lista() {
@@ -219,8 +257,8 @@ function lista() {
       '<div class="ps">' + (g.invitados.length ? g.invitados.map(function (i) { return '<i class="' + (i.asiste ? 'si' : i.asiste === false ? 'no' : '') + '">' + esc(i.nombre || '(sin nombre)') + '</i>' + (i.menor ? '<span class="men">MENOR</span>' : '') +
         (i.restricciones && i.restricciones.length ? ' <span class="chip" style="font-size:11px;padding:1px 6px">' + esc(i.restricciones.join(', ') + (i.restriccion_otra ? ': ' + i.restriccion_otra : '')) + '</span>' : '') + (i.agregado ? ' <small>(lo sumó el invitado)</small>' : '') + (sillaTxt(i.silla) ? ' <span class="chip" style="font-size:11px;padding:1px 6px" title="' + esc(sillaTxt(i.silla)) + '">💺 ' + esc(sillaTxt(i.silla, null, true)) + '</span>' : ''); }).join(' · ') : '<i>Sin nombres: los completa el invitado</i>') + '</div>' +
       (g.nota ? '<div class="ayuda" style="margin-top:4px">💬 “' + esc(g.nota) + '”</div>' : '') + '</div>' +
-      '<div class="acc"><button class="btn sec peq" data-c="' + g.id + '">Copiar link</button><a class="btn sec peq" target="_blank" rel="noopener" href="' + esc(wa(g)) + '">WhatsApp</a>' + (st === 'pend' ? '<a class="btn sec peq" target="_blank" rel="noopener" href="' + esc(wa(g, 'rec')) + '" title="Mensaje de recordatorio">Recordar</a>' : '') + '<button class="btn sec peq" data-ed="' + g.id + '">Editar</button></div></div>';
-  }).join('') || '<div class="card vacio">' + (S.ev.grupos.length ? 'No hay grupos con ese filtro.' : 'Todavía no hay invitados. Tocá <b>Pegar lista</b> para cargar todos de una vez.') + '</div>';
+      (!S.ev.admin ? '' : '<div class="acc"><button class="btn sec peq" data-c="' + g.id + '">Copiar link</button><a class="btn sec peq" target="_blank" rel="noopener" href="' + esc(wa(g)) + '">WhatsApp</a>' + (st === 'pend' ? '<a class="btn sec peq" target="_blank" rel="noopener" href="' + esc(wa(g, 'rec')) + '" title="Mensaje de recordatorio">Recordar</a>' : '') + '<button class="btn sec peq" data-ed="' + g.id + '">Editar</button></div>') + '</div>';
+  }).join('') || '<div class="card vacio">' + (S.ev.grupos.length ? 'No hay grupos con ese filtro.' : (S.ev.admin ? 'Todavía no hay invitados. Tocá <b>Pegar lista</b> para cargar todos de una vez.' : 'Todavía no hay invitados cargados.')) + '</div>';
   document.querySelectorAll('[data-c]').forEach(function (b) { b.onclick = function () { copiar(linkDe(grupo(b.getAttribute('data-c')))); }; });
   document.querySelectorAll('[data-ed]').forEach(function (b) { b.onclick = function () { modalGrupo(grupo(b.getAttribute('data-ed'))); }; });
 }
@@ -230,15 +268,23 @@ var MSG_DEF = {
   msg_con_alias: '¡Hola {saludo}!\nTe invitamos a {evento}, el {fecha}.\nConfirmá tu asistencia acá: {link}\nAhí también vas a encontrar los datos por si querés hacernos un regalo.\n{limite}',
   msg_recordatorio: '¡Hola {saludo}! Te recordamos confirmar si venís a {evento}. {limite}\nEs un minuto: {link}'
 };
-var VARS = [['{saludo}', 'cómo saludarlos'], ['{nombre}', 'nombre de la primera persona'], ['{evento}', 'título del evento'], ['{fecha}', 'fecha'], ['{limite}', '"Confirmá antes del …"'], ['{lugares}', 'lugares del grupo'], ['{link}', 'su link personal']];
+var TIPOS = [['', 'Elegí…'], ['boda', 'Boda'], ['xv', '15 / XV'], ['cumple', 'Cumpleaños'], ['bar', 'Bar Mitzvah'], ['bat', 'Bat Mitzvah'], ['corporativo', 'Corporativo'], ['otro', 'Otro (lo escribo yo)']];
+/** Cómo se nombra el evento en los mensajes: "la boda de Sofi y Fran", "los 15 de Emilia"… */
+function fraseEvento(e) {
+  if (e.tipo === 'otro' && e.frase_evento) return e.frase_evento;
+  var a = String(e.nombre1 || '').trim(), b = e.tipo === 'boda' ? String(e.nombre2 || '').trim() : '', n = [a, b].filter(Boolean).join(' y ');
+  if (n) { var x = { boda: 'la boda de ', xv: 'los 15 de ', cumple: 'el cumple de ', bar: 'el Bar Mitzvah de ', bat: 'el Bat Mitzvah de ' }[e.tipo]; if (x) return x + n; }
+  return e.frase_evento || e.titulo || e.nombre;
+}
+var VARS = [['{saludo}', 'cómo saludarlos'], ['{nombre}', 'nombre de la primera persona'], ['{evento}', 'el evento, ej. la boda de Sofi y Fran'], ['{fecha}', 'fecha'], ['{hora}', 'hora de inicio'], ['{fiesta}', 'horario de la fiesta'], ['{limite}', '"Confirmá antes del …"'], ['{lugares}', 'lugares del grupo'], ['{link}', 'su link personal']];
 var MESES_L = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'], DIAS_L = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'];
 function saludoDe(g) { if (g.saludo) return g.saludo; if (g.invitados && g.invitados.length === 1 && g.invitados[0].nombre) return g.invitados[0].nombre.split(' ')[0]; return g.nombre; }
 function armarMsg(plantilla, g, e) {
   var f = e.fecha ? fechaObj2(e.fecha) : null, lim = e.limite ? new Date(e.limite) : null;
-  var v = { saludo: saludoDe(g), nombre: (g.invitados && g.invitados[0] && g.invitados[0].nombre ? g.invitados[0].nombre.split(' ')[0] : saludoDe(g)), evento: e.titulo || e.nombre,
+  var v = { saludo: saludoDe(g), nombre: (g.invitados && g.invitados[0] && g.invitados[0].nombre ? g.invitados[0].nombre.split(' ')[0] : saludoDe(g)), evento: fraseEvento(e), hora: e.hora || '', fiesta: e.hora_fiesta || '',
     fecha: f ? DIAS_L[f.getDay()] + ' ' + f.getDate() + ' de ' + MESES_L[f.getMonth()] : 'la fecha del evento', limite: lim ? 'Confirmá antes del ' + lim.getDate() + ' de ' + MESES_L[lim.getMonth()] + '.' : '',
     lugares: String(g.cupo), link: linkDe(g) };
-  return String(plantilla || '').replace(/\{(\w+)\}/g, function (m, k) { return v.hasOwnProperty(k) ? v[k] : m; }).replace(/\n{3,}/g, '\n\n').trim();
+  return String(plantilla || '').replace(/\{(\w+)\}/g, function (m, k) { return v.hasOwnProperty(k) ? v[k] : m; }).replace(/\b([Aa]) el\b/g, '$1l').replace(/\b([Dd])e el\b/g, '$1el').replace(/\n{3,}/g, '\n\n').trim();
 }
 function fechaObj2(iso) { var p = String(iso).slice(0, 10).split('-'); return new Date(+p[0], +p[1] - 1, +p[2], 12); }
 function plantillaDe(g, tipo) { var e = S.ev.evento, k = tipo === 'rec' ? 'msg_recordatorio' : (g.ver_alias && e.alias_texto ? 'msg_con_alias' : 'msg_sin_alias'); return e[k] || MSG_DEF[k]; }
@@ -256,18 +302,20 @@ function modalGrupo(g) {
       '<label class="f">WhatsApp (opcional)<input id="gT" inputmode="tel" value="' + esc(g.telefono) + '" placeholder="11 2345 6789"></label><label class="f">Ubicación (opcional)<input id="gU" value="' + esc(g.ubicacion) + '" placeholder="Mesa 7 / Fila 3"></label></div>' +
       '<label class="chk"><input type="checkbox" id="gA"' + (g.ver_alias ? ' checked' : '') + '>Mostrarle regalos (urna y datos para transferencia)</label>' +
       '<div><b style="font-size:14px">Personas</b> <span class="ayuda">· "Menor" no lo ve el invitado</span></div><div class="pers" id="gP">' + g.invitados.map(function (i, k) {
-        return '<div class="p"><input data-k="' + k + '" value="' + esc(i.nombre) + '" placeholder="Nombre y apellido"><label class="chk"><input type="checkbox" data-m="' + k + '"' + (i.menor ? ' checked' : '') + '>Menor</label><button class="btn rojo peq" data-b="' + k + '">✕</button></div>'; }).join('') + '</div>' +
+        return '<div class="p"><input data-k="' + k + '" value="' + esc(i.nombre) + '" placeholder="Nombre y apellido"><label class="chk"><input type="checkbox" data-m="' + k + '"' + (i.menor ? ' checked' : '') + '>Menor</label><select data-as="' + k + '" aria-label="¿Viene?" style="' + (i.asiste === true ? 'color:var(--ok);font-weight:600' : i.asiste === false ? 'color:var(--mal);font-weight:600' : '') + '"><option value="">Sin respuesta</option><option value="si"' + (i.asiste === true ? ' selected' : '') + '>Viene</option><option value="no"' + (i.asiste === false ? ' selected' : '') + '>No viene</option></select><button class="btn rojo peq" data-b="' + k + '">✕</button></div>'; }).join('') + '</div>' +
+      '<div class="fila"><span class="ayuda">Marcar a mano:</span><button class="btn sec peq" type="button" data-todos="si">Vienen todos</button><button class="btn sec peq" type="button" data-todos="no">No viene nadie</button></div>' +
       '<button class="btn sec peq" id="gAdd" style="align-self:flex-start">+ Persona</button>' +
       (g.respondido ? '<div class="aviso">Este grupo ya respondió. Si cambiás nombres, mantené a las mismas personas para no perder su respuesta.</div>' : '') +
       '<div class="fila entre">' + (nuevo ? '<span></span>' : '<button class="btn rojo" id="gDel">Borrar grupo</button>') + '<button class="btn" id="gOk">Guardar</button></div>');
     $('mX').onclick = cerrar;
-    $('gP').oninput = $('gP').onchange = function (ev) { var t = ev.target; if (t.hasAttribute('data-k')) g.invitados[+t.getAttribute('data-k')].nombre = t.value; if (t.hasAttribute('data-m')) g.invitados[+t.getAttribute('data-m')].menor = t.checked; };
+    $('gP').oninput = $('gP').onchange = function (ev) { var t = ev.target; if (t.hasAttribute('data-k')) g.invitados[+t.getAttribute('data-k')].nombre = t.value; if (t.hasAttribute('data-m')) g.invitados[+t.getAttribute('data-m')].menor = t.checked; if (t.hasAttribute('data-as')) { g.invitados[+t.getAttribute('data-as')].asiste = t.value === 'si' ? true : t.value === 'no' ? false : null; if (ev.type === 'change') { leer(); pintar(); } } };
     $('gP').onclick = function (ev) { var b = ev.target.closest('[data-b]'); if (b) { leer(); g.invitados.splice(+b.getAttribute('data-b'), 1); pintar(); } };
+    Array.prototype.forEach.call(document.querySelectorAll('[data-todos]'), function (b) { b.onclick = function () { leer(); var v = b.getAttribute('data-todos') === 'si'; if (!v && !g.invitados.some(function (i) { return i.nombre.trim(); })) g.invitados = [{ nombre: g.nombre, menor: false }]; g.invitados.forEach(function (i) { i.asiste = v; }); pintar(); }; });
     $('gAdd').onclick = function () { leer(); g.invitados.push({ nombre: '', menor: false }); if (g.invitados.length > g.cupo) g.cupo = g.invitados.length; pintar(); };
     if ($('gDel')) $('gDel').onclick = function () { if (!confirm('¿Borrar el grupo "' + g.nombre + '" con sus respuestas? Su link deja de funcionar.')) return; rpc('panel_borrar_grupo', { p_evento: S.ev.evento.id, p_grupo: g.id }).then(function (r) { S.ev = r; cerrar(); pintarEvento(); toast('Grupo borrado'); }).catch(falla); };
     $('gOk').onclick = function () {
       leer(); var b = this; ocupado(b, 'Guardando…');
-      var p = { id: g.id || '', nombre: g.nombre, cupo: g.cupo, ver_alias: g.ver_alias, telefono: g.telefono, saludo: g.saludo || '', ubicacion: g.ubicacion, invitados: g.invitados.filter(function (i) { return i.nombre.trim() || i.id; }).map(function (i) { return { id: i.id || '', nombre: i.nombre, menor: !!i.menor }; }) };
+      var p = { id: g.id || '', nombre: g.nombre, cupo: g.cupo, ver_alias: g.ver_alias, telefono: g.telefono, saludo: g.saludo || '', ubicacion: g.ubicacion, invitados: g.invitados.filter(function (i) { return i.nombre.trim() || i.id; }).map(function (i) { return { id: i.id || '', nombre: i.nombre, menor: !!i.menor, asiste: i.asiste === true ? true : i.asiste === false ? false : null }; }) };
       rpc('panel_guardar_grupo', { p_evento: S.ev.evento.id, p: p }).then(function (r) { S.ev = r; cerrar(); pintarEvento(); toast('✓ Guardado'); }).catch(function (e) { libre(b); falla(e); });
     };
   }
@@ -317,7 +365,13 @@ function tabNotas() {
 function tabPersonalizar() {
   var e = S.ev.evento, lim = e.limite ? new Date(e.limite) : null;
   var limV = lim ? lim.getFullYear() + '-' + ('0' + (lim.getMonth() + 1)).slice(-2) + '-' + ('0' + lim.getDate()).slice(-2) : '';
-  $('tab').innerHTML = '<div class="card"><h2>Cómo se ve la invitación</h2><div class="grid">' +
+  $('tab').innerHTML = '<div class="card"><h2>El evento</h2><div class="grid">' +
+    '<label class="f">Tipo de evento<select id="eTi">' + TIPOS.map(function (t) { return '<option value="' + t[0] + '"' + (t[0] === (e.tipo || '') ? ' selected' : '') + '>' + t[1] + '</option>'; }).join('') + '</select></label>' +
+    '<label class="f" id="eN1L"><span id="eN1T">Nombre</span><input id="eN1" value="' + esc(e.nombre1 || '') + '"></label><label class="f" id="eN2L"><span>Novia / novio</span><input id="eN2" value="' + esc(e.nombre2 || '') + '" placeholder="Fran"></label>' +
+    '<label class="f" id="eFEL">Cómo se nombra<input id="eFE" value="' + esc(e.frase_evento || '') + '" placeholder="la fiesta de fin de año de Acme"></label>' +
+    '<label class="f">Horario de la fiesta<input id="eHF" value="' + esc(e.hora_fiesta || '') + '" placeholder="20:30 a 4 hs"><small>Sale en la invitación' + (e.hora ? ' junto al horario de inicio (' + esc(e.hora) + ')' : '') + ' y en los mensajes con {fiesta}.</small></label></div>' +
+    '<div class="aviso ok" id="eFP" style="margin:0"></div></div>' +
+    '<div class="card"><h2>Cómo se ve la invitación</h2><div class="grid">' +
     '<label class="f">Título<input id="eT" value="' + esc(e.titulo) + '" placeholder="Emilia"></label><label class="f">Subtítulo<input id="eS" value="' + esc(e.subtitulo) + '" placeholder="Mis 15"></label>' +
     '<label class="f">Dress code<input id="eDC" value="' + esc(e.dress_code) + '" placeholder="Elegante"></label>' +
     '<label class="f">Estilo de letra<select id="eFu"><option value="clasica">Clásica</option><option value="romantica">Romántica (manuscrita)</option><option value="moderna">Moderna</option></select></label></div>' +
@@ -330,7 +384,7 @@ function tabPersonalizar() {
     '<label class="chk"><input type="checkbox" id="eAb"' + (e.abierto ? ' checked' : '') + '>Confirmaciones abiertas</label>' +
     '<label class="chk"><input type="checkbox" id="eR"' + (e.restricciones_on ? ' checked' : '') + '>Preguntar restricciones alimentarias</label>' +
     '<label class="chk"><input type="checkbox" id="eNo"' + (e.nota_on ? ' checked' : '') + '>Dejar que escriban un mensaje</label>' +
-    '<label class="chk"><input type="checkbox" id="eQ"' + (e.usar_qr ? ' checked' : '') + '>Código QR de ingreso para los que confirman</label></div>' +
+    '<label class="chk"><input type="checkbox" id="eQ"' + (e.usar_qr ? ' checked' : '') + '>Código QR de ingreso para los que confirman</label><p class="ayuda" style="margin:-4px 0 0 27px">Al confirmar, cada grupo ve en su invitación un código para mostrar en la puerta: el equipo de Fonzi lo escanea y los encuentra en la lista al instante. Sirve para todo el grupo.</p></div>' +
     '<div class="card"><h2>Regalos</h2><p class="ayuda" style="margin:0">Toda esta parte (urna y datos) solo la ven los grupos que tengan tildado "Mostrarle regalos". Al resto no se les menciona.</p><label class="chk"><input type="checkbox" id="eU"' + (e.urna ? ' checked' : '') + '>Avisar que hay urna</label>' +
     '<label class="f">Texto de la urna<input id="eUT" value="' + esc(e.urna_texto) + '"></label>' +
     '<label class="f">Datos para transferencia<textarea id="eAl" rows="3" placeholder="Alias: emi.xv.mp&#10;CBU: …&#10;Titular: …">' + esc(e.alias_texto) + '</textarea></label></div>' +
@@ -341,10 +395,20 @@ function tabPersonalizar() {
     }).join('') + '<button class="btn sec peq" type="button" id="mRest" style="align-self:flex-start">Volver a los textos de ejemplo</button></div>' +
     '<div class="fila"><button class="btn" id="eOk">Guardar cambios</button>' + (S.ev.grupos[0] ? '<a class="btn sec" target="_blank" rel="noopener" href="' + esc(linkDe(S.ev.grupos[0])) + '">Ver cómo queda ↗</a>' : '') + '</div>';
   $('eFu').value = e.fuente || 'clasica';
+  function tipoUI() {
+    var t = $('eTi').value, boda = t === 'boda';
+    $('eN1T').textContent = boda ? 'Novia / novio' : t === 'xv' ? 'Quinceañera' : t === 'cumple' || t === 'bar' || t === 'bat' ? 'Cumpleañero/a' : 'Nombre';
+    $('eN1').placeholder = boda ? 'Sofi' : t === 'xv' ? 'Emilia' : 'Juan';
+    $('eN1L').classList.toggle('oculto', !t || t === 'otro' || t === 'corporativo'); $('eN2L').classList.toggle('oculto', !boda); $('eFEL').classList.toggle('oculto', t !== 'otro');
+    var x = Object.assign({}, e, { tipo: t, nombre1: $('eN1').value, nombre2: $('eN2').value, frase_evento: $('eFE').value });
+    $('eFP').innerHTML = 'En los mensajes se va a nombrar así: <b>Te invitamos ' + esc(('a ' + fraseEvento(x)).replace(/^a el\b/, 'al')) + '</b>';
+  }
+  ['eTi', 'eN1', 'eN2', 'eFE', 'eHF'].forEach(function (id) { $(id).addEventListener('input', function () { tipoUI(); if (typeof previas === 'function') previas(); }); $(id).addEventListener('change', tipoUI); });
+  tipoUI();
   var portada = null;
   $('eP').onchange = function () { var f = this.files[0]; if (!f) return; achicar(f).then(function (d) { portada = d; $('ePv').src = d; $('ePv').classList.remove('oculto'); }).catch(function () { toast('No pude leer la imagen', true); }); };
   var ultimo = null, ej = S.ev.grupos[0] || { nombre: 'Familia Pérez', cupo: 4, token: 'EJEMPLO', invitados: [{ nombre: 'Juan Pérez' }] };
-  function previas() { var ee = Object.assign({}, e, { alias_texto: $('eAl').value || e.alias_texto, limite: $('eL').value ? $('eL').value + 'T23:59:59-03:00' : '' });
+  function previas() { var ee = Object.assign({}, e, { tipo: $('eTi').value, nombre1: $('eN1').value, nombre2: $('eN2').value, frase_evento: $('eFE').value, hora_fiesta: $('eHF').value, alias_texto: $('eAl').value || e.alias_texto, limite: $('eL').value ? $('eL').value + 'T23:59:59-03:00' : '' });
     document.querySelectorAll('[data-msg]').forEach(function (t) { $('tab').querySelector('[data-prev="' + t.getAttribute('data-msg') + '"]').textContent = 'Así le llega a ' + saludoDe(ej) + ':\n\n' + armarMsg(t.value, ej, ee); }); }
   document.querySelectorAll('[data-msg]').forEach(function (t) { t.oninput = previas; t.onfocus = function () { ultimo = t; }; });
   $('mVars').onclick = function (ev) { var b = ev.target.closest('[data-var]'); if (!b) return; var t = ultimo || document.querySelector('[data-msg]'), i = t.selectionStart || t.value.length;
@@ -353,7 +417,7 @@ function tabPersonalizar() {
   previas();
   if ($('ePx')) $('ePx').onclick = function () { portada = ''; $('ePv').classList.add('oculto'); };
   $('eOk').onclick = function () {
-    var b = this, p = { titulo: $('eT').value, subtitulo: $('eS').value, frase: $('eFr').value, dress_code: $('eDC').value, fuente: $('eFu').value, mensaje: $('eM').value, color: $('eC').value, fondo: $('eB').value,
+    var b = this, p = { tipo: $('eTi').value, nombre1: $('eN1').value, nombre2: $('eN2').value, frase_evento: $('eFE').value, hora_fiesta: $('eHF').value, titulo: $('eT').value, subtitulo: $('eS').value, frase: $('eFr').value, dress_code: $('eDC').value, fuente: $('eFu').value, mensaje: $('eM').value, color: $('eC').value, fondo: $('eB').value,
       limite: $('eL').value ? $('eL').value + 'T23:59:59-03:00' : '', abierto: $('eAb').checked, restricciones_on: $('eR').checked, nota_on: $('eNo').checked, usar_qr: $('eQ').checked,
       urna: $('eU').checked, urna_texto: $('eUT').value, alias_texto: $('eAl').value };
     document.querySelectorAll('[data-msg]').forEach(function (t) { p[t.getAttribute('data-msg')] = t.value; });
@@ -376,10 +440,17 @@ function tabAdmin() {
     '<label class="f">Salón<input id="aS" value="' + esc(e.salon) + '"></label><label class="f">Dirección<input id="aD" value="' + esc(e.direccion) + '"></label><label class="f">Link de Google Maps<input id="aM" value="' + esc(e.mapa) + '"></label></div>' +
     '<button class="btn" id="aOk" style="align-self:flex-start">Guardar datos</button></div>' +
     '<div class="card"><h2>Quién entra a este evento</h2><label class="f">Mails del cliente (separados por coma)<input id="aA" value="' + esc((e.accesos || []).join(', ')) + '"></label>' +
-    '<p class="ayuda" style="margin:0">Entran en esta misma página con su mail. Mandales el link: <b>' + esc(location.href.replace(/[?#].*$/, '')) + '</b></p><button class="btn" id="aAcc" style="align-self:flex-start">Guardar accesos</button></div>' +
+    '<p class="ayuda" style="margin:0">Entran en esta misma página: <b>' + esc(location.href.replace(/[?#].*$/, '')) + '</b>. La primera vez pueden entrar con el link al mail y crear su contraseña adentro.</p>' +
+    '<details><summary class="ayuda" style="cursor:pointer;font-weight:600">Darles una contraseña nosotros</summary><div class="ayuda" style="margin-top:8px;line-height:1.6">' +
+    '1. Supabase → <b>Authentication → Users → Add user → Create new user</b>.<br>2. Mail del cliente, la contraseña de abajo y tildá <b>Auto Confirm User</b>.<br>3. Guardar accesos acá con ese mismo mail.<br>' +
+    'Sugerida: <b id="aSug" style="font-family:ui-monospace,Menlo,monospace;color:var(--txt)"></b> <a href="#" id="aOtra">otra</a> · <a href="#" id="aCp">copiar mensaje para mandarle</a></div></details><button class="btn" id="aAcc" style="align-self:flex-start">Guardar accesos</button></div>' +
     '<div class="card"><h2>Borrar evento</h2><p class="ayuda" style="margin:0">Borra el evento con todos sus invitados y respuestas. No se puede deshacer.</p><button class="btn rojo" id="aDel" style="align-self:flex-start">Borrar evento</button></div>';
   $('aOk').onclick = function () { var b = this; ocupado(b); rpc('panel_guardar_evento', { p_evento: e.id, p: { nombre: $('aN').value, fecha: $('aF').value, hora: $('aH').value, salon: $('aS').value, direccion: $('aD').value, mapa: $('aM').value } }).then(function (r) { S.ev = r; pintarEvento(); toast('✓ Guardado'); }).catch(function (er) { libre(b); falla(er); }); };
   $('aAcc').onclick = function () { var b = this; ocupado(b); rpc('admin_accesos', { p_evento: e.id, p_emails: $('aA').value.split(/[,;\s]+/).filter(Boolean) }).then(function (r) { S.ev = r; pintarEvento(); toast('✓ Accesos guardados'); }).catch(function (er) { libre(b); falla(er); }); };
+  var PAL = ['Luna', 'Sol', 'Mar', 'Roble', 'Jazmin', 'Brisa', 'Cielo', 'Rio', 'Nube', 'Faro', 'Selva', 'Coral'], sug = '';
+  function otra() { var a = new Uint32Array(3); crypto.getRandomValues(a); sug = PAL[a[0] % PAL.length] + '-' + PAL[a[1] % PAL.length].toLowerCase() + '-' + (1000 + a[2] % 9000); $('aSug').textContent = sug; }
+  otra(); $('aOtra').onclick = function (x) { x.preventDefault(); otra(); };
+  $('aCp').onclick = function (x) { x.preventDefault(); copiar('Para ver tus invitados y las confirmaciones entrá a ' + location.href.replace(/[?#].*$/, '') + '\nMail: ' + ((e.accesos || [])[0] || 'tu mail') + '\nContraseña: ' + sug + '\nAdentro la podés cambiar tocando "Contraseña", arriba a la derecha.'); };
   $('aDel').onclick = function () { if (prompt('Para borrar escribí BORRAR') !== 'BORRAR') return; rpc('admin_borrar_evento', { p_evento: e.id }).then(function () { toast('Evento borrado'); inicio(); }).catch(falla); };
 }
 // ───────── ceremonia: plano y sillas ─────────
@@ -396,7 +467,8 @@ function tabCeremonia() {
   ps.forEach(function (x) { if (sillaOk(c, x.i.silla)) ocup[x.i.silla] = x; });
   var fuera = ps.filter(function (x) { return x.i.silla && !sillaOk(c, x.i.silla); }), noVan = ps.filter(function (x) { return x.i.silla && x.i.asiste === false; });
   var total = c.lados.reduce(function (a, l) { return a + l.filas * l.sillas; }, 0), sent = Object.keys(ocup).length;
-  var h = '<div class="card noPrint"><div class="fila entre"><h2>Plano de la ceremonia</h2><label class="chk"><input type="checkbox" id="cOn"' + (c.on ? ' checked' : '') + '>Con lugares asignados</label></div>' +
+  var h = (S.ev.admin ? '' : (c.on ? '<p class="ayuda noPrint" style="margin:0">Elegí una persona o un grupo y tocá la silla. El plano (lados, filas y sillas) lo arma Fonzi.</p>' : '<div class="card vacio">Fonzi todavía no armó el plano de la ceremonia.</div>')) +
+    '<div class="card noPrint' + (S.ev.admin ? '' : ' oculto') + '"><div class="fila entre"><h2>Plano de la ceremonia</h2><label class="chk"><input type="checkbox" id="cOn"' + (c.on ? ' checked' : '') + '>Con lugares asignados</label></div>' +
     '<p class="ayuda" style="margin:0">Cargá cuántas filas y cuántas sillas por fila tiene cada lado. Se puede cambiar cuando quieras. La silla 1 es la que da al pasillo.</p>' +
     '<div id="cLados" style="display:flex;flex-direction:column;gap:8px">' + c.lados.map(function (l, k) {
       return '<div class="fila"><input data-ln="' + k + '" value="' + esc(l.nombre) + '" style="flex:1 1 170px" aria-label="Nombre del lado">' +
@@ -515,11 +587,11 @@ function guardarSillas(cambios, msg, aviso) {
     .catch(function (e) { repintar(); falla(e); });
 }
 function exportar() {
-  var filas = [['Grupo', 'Persona', 'Menor', 'Asiste', 'Restricciones', 'Detalle', 'Ubicación', 'Silla ceremonia', 'Respondió', 'Mensaje', 'Mail', 'Link']];
+  var filas = [['Grupo', 'Persona', 'Menor', 'Asiste', 'Restricciones', 'Detalle', 'Ubicación', 'Silla ceremonia', 'Respondió', 'Mensaje', 'Mail'].concat(S.ev.admin ? ['Link'] : [])];
   S.ev.grupos.forEach(function (g) {
     var ps = g.invitados.length ? g.invitados : [{ nombre: '', menor: false, asiste: null, restricciones: [] }];
     ps.forEach(function (i) { filas.push([g.nombre, i.nombre, i.menor ? 'Sí' : '', i.asiste === true ? 'Sí' : i.asiste === false ? 'No' : 'Sin respuesta', (i.restricciones || []).join(', '), i.restriccion_otra || '', i.ubicacion || g.ubicacion || '', sillaTxt(i.silla),
-      g.respondido ? new Date(g.respondido).toLocaleString('es-AR') : '', g.nota || '', g.email || '', linkDe(g)]); });
+      g.respondido ? new Date(g.respondido).toLocaleString('es-AR') : '', g.nota || '', g.email || ''].concat(S.ev.admin ? [linkDe(g)] : [])); });
   });
   var csv = '﻿' + filas.map(function (f) { return f.map(function (c) { c = String(c == null ? '' : c); return /[;"\n]/.test(c) ? '"' + c.replace(/"/g, '""') + '"' : c; }).join(';'); }).join('\r\n');
   var a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' })); a.download = 'Confirmaciones - ' + S.ev.evento.nombre + '.csv'; a.click();
@@ -528,7 +600,7 @@ function exportar() {
 if (!window.FZ || /PEGAR/.test(FZ.url)) verLogin('<div class="aviso mal">Falta configurar la conexión (config.js).</div>');
 else {
   sb.auth.getSession().then(function (r) { if (r.data && r.data.session) entrar(); else verLogin(''); });
-  sb.auth.onAuthStateChange(function (ev, ses) { if (ev === 'SIGNED_IN' && ses && !S.yo) entrar(); });
+  sb.auth.onAuthStateChange(function (ev, ses) { if (ev === 'SIGNED_IN' && ses && !S.yo && !S.entrando) entrar(); });
 }
 </script>
 </body>
