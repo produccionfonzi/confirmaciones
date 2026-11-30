@@ -264,7 +264,16 @@ function pintarEvento() {
   document.querySelectorAll('[data-t]').forEach(function (b) { b.classList.toggle('on', b.getAttribute('data-t') === S.tab); });
 }
 /* ¿Le falta el mensaje de confirmación / el QR? (los que quedaron fuera de la lista no cuentan; el QR, solo para los que vienen) */
-function filtroEnvio(g, f) { if (g.fuera) return false; return f === 'sinenv' ? !g.enviado : vieneAlguno(g) && !g.qr_enviado; }
+function filtroEnvio(g, f) { if (g.fuera) return false; if (f === 'sinmail') return vieneAlguno(g) && !RE_MAIL.test(g.email || ''); return f === 'sinenv' ? !g.enviado : vieneAlguno(g) && !g.qr_enviado; }
+var RE_MAIL = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
+function chipMail(g) {
+  var c = 'background:#EFE7F7;color:#5B2E86';
+  if (g.qr_mail_error) return ' <span class="chip mal" title="' + esc(g.qr_mail_error) + '">📧 Mail con error: revisá la dirección</span>';
+  if (g.qr_mail && String(g.qr_mail_a || '').toLowerCase() === String(g.email || '').toLowerCase()) return ' <span class="chip" style="' + c + '" title="QR mandado a ' + esc(g.qr_mail_a) + ' el ' + esc(fDia(g.qr_mail)) + '">📧 QR por mail ' + esc(fDia(g.qr_mail).split(' ')[0]) + '</span>';
+  if (!vieneAlguno(g)) return '';
+  if (!RE_MAIL.test(g.email || '')) return ' <span class="chip" style="background:#F0EEEA;color:#64646A" title="Confirmó pero no dejó mail: mandale el QR por WhatsApp">sin mail</span>';
+  return S.ev.evento.usar_qr ? ' <span class="chip" style="' + c + '" title="Sale en los próximos minutos a ' + esc(g.email) + '">📧 QR por mail en camino</span>' : '';
+}
 function vieneAlguno(g) { return !g.fuera && activos(g).some(function (i) { return i.asiste === true; }); }
 function fDia(iso) { var d = new Date(iso); return d.getDate() + '/' + (d.getMonth() + 1) + ' ' + ('0' + d.getHours()).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2); }
 /* Marca en la base que se mandó (o no) y actualiza la lista sin recargar todo. */
@@ -277,11 +286,12 @@ function estadoG(g) { return g.fuera ? 'no' : !g.respondido ? 'pend' : activos(g
 function tabInvitados() {
   var rev = S.ev.admin ? resumen().revisar : 0;
   if (S.filtro === 'rev' && !rev) S.filtro = 'todos';
-  if ((S.filtro === 'sinenv' && !S.ev.admin) || (S.filtro === 'sinqr' && !(S.ev.admin && S.ev.evento.usar_qr))) S.filtro = 'todos';
+  if ((S.filtro === 'sinenv' && !S.ev.admin) || (S.filtro === 'sinqr' && !(S.ev.admin && S.ev.evento.usar_qr)) || (S.filtro === 'sinmail' && !(S.ev.admin && S.ev.evento.mail_qr))) S.filtro = 'todos';
   var h = (S.ev.admin && usaYo() && !yoNombre() ? '<div class="aviso" style="display:flex;gap:10px;flex-wrap:wrap;align-items:center"><span>Los mensajes dicen <b>"Mi nombre es …"</b>. Tu nombre:</span><input id="yoIn" value="' + esc(yoNombre()) + '" placeholder="Ej: Gero" style="width:160px"><button class="btn sec peq" id="yoOk">Listo</button><span class="ayuda">Queda guardado en esta compu.</span></div>' : '') +
     (rev ? '<div class="aviso" style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:center"><span><b>' + rev + ' nombre' + (rev > 1 ? 's' : '') + ' para revisar:</b> puede que el apellido esté mal separado (por ej. apellidos compuestos). Abrí el grupo con <b>Editar</b> y corregilo; al guardar desaparece de esta lista.</span><button class="btn sec peq" id="bRev">Ver cuáles</button></div>' : '') +
     '<div class="fila entre"><div class="fila"><input id="q" placeholder="Buscar grupo o persona" value="' + esc(S.q) + '" style="width:230px"><select id="fil">' +
     [['todos', 'Todos'], ['pend', 'Sin respuesta'], ['si', 'Vienen'], ['no', 'No vienen']].concat(S.ev.admin ? [['sinenv', 'Falta mandar mensaje (' + S.ev.grupos.filter(function (g) { return filtroEnvio(g, 'sinenv'); }).length + ')']] : [])
+    .concat(S.ev.admin && S.ev.evento.mail_qr ? [['sinmail', 'Vienen y no tienen mail (' + S.ev.grupos.filter(function (g) { return filtroEnvio(g, 'sinmail'); }).length + ')']] : [])
     .concat(S.ev.admin && S.ev.evento.usar_qr ? [['sinqr', 'Falta mandar QR (' + S.ev.grupos.filter(function (g) { return filtroEnvio(g, 'sinqr'); }).length + ')']] : []).concat(rev ? [['rev', 'Para revisar']] : []).map(function (o) { return '<option value="' + o[0] + '"' + (S.filtro === o[0] ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') + '</select>' +
     '<div class="seg" role="group" aria-label="Ver"><button type="button" data-vw="g" class="' + (S.vista !== 'p' ? 'on' : '') + '">Por grupo</button><button type="button" data-vw="p" class="' + (S.vista === 'p' ? 'on' : '') + '">Por persona</button></div></div>' +
     (S.ev.admin ? '<div class="fila"><button class="btn sec" id="bPegar">Pegar lista</button><button class="btn" id="bGrupo">+ Grupo</button></div>' : '') + '</div><div id="lista" style="display:flex;flex-direction:column;gap:8px"></div>';
@@ -298,7 +308,7 @@ function lista() {
   if (S.vista === 'p') return listaPersonas(q);
   var gs = S.ev.grupos.filter(function (g) {
     if (S.filtro === 'rev') { if (!g.invitados.some(function (i) { return i.revisar && !i.fuera; })) return false; }
-    else if (S.filtro === 'sinenv' || S.filtro === 'sinqr') { if (!filtroEnvio(g, S.filtro)) return false; }
+    else if (S.filtro === 'sinenv' || S.filtro === 'sinqr' || S.filtro === 'sinmail') { if (!filtroEnvio(g, S.filtro)) return false; }
     else if (S.filtro !== 'todos' && estadoG(g) !== S.filtro) return false;
     return !q || (g.nombre + ' ' + g.invitados.map(nc).join(' ')).toLowerCase().indexOf(q) >= 0;
   }).sort(function (a, b) {
@@ -311,6 +321,7 @@ function lista() {
     return '<div class="gr ' + st + '"><div class="c"><b>' + esc(g.nombre) + '</b> <span class="chip ' + (g.fuera ? 'mal">Fuera de la lista' : st === 'si' ? 'ok">Vienen ' + van + ' de ' + g.cupo : st === 'no' ? 'mal">No vienen' : 'av">Sin respuesta · ' + g.cupo + ' lugar' + (g.cupo > 1 ? 'es' : '')) + '</span>' +
       (g.ver_alias ? ' <span class="chip ac" title="Ve la urna y los datos para transferencia">🎁 ve info de regalos</span>' : '') +
       (S.ev.admin && !g.fuera && g.enviado ? ' <span class="chip" style="background:#E3ECF8;color:#1F4A80" title="Mensaje de confirmación enviado el ' + esc(fDia(g.enviado)) + '">✉ Mensaje enviado ' + esc(fDia(g.enviado).split(' ')[0]) + '</span>' : '') +
+      (S.ev.admin && S.ev.evento.mail_qr && !g.fuera ? chipMail(g) : '') +
       (S.ev.admin && !g.fuera && g.qr_enviado ? ' <span class="chip" style="background:#E3ECF8;color:#1F4A80" title="QR enviado el ' + esc(fDia(g.qr_enviado)) + '">▣ QR enviado ' + esc(fDia(g.qr_enviado).split(' ')[0]) + '</span>' : '') +
       '<div class="ps">' + (g.invitados.length ? g.invitados.slice().sort(function (a, b) { return (a.fuera - b.fuera) || porApellido(a, b); }).map(function (i) { var es = estadoP(i, g);
         var rr = (i.restricciones || []).filter(function (x) { return x !== 'Ninguna'; });
@@ -330,7 +341,7 @@ function listaPersonas(q) {
   var ps = [];
   S.ev.grupos.forEach(function (g) { g.invitados.forEach(function (i) { if (String(i.nombre || '').trim()) ps.push({ i: i, g: g, st: estadoP(i, g) }); }); });
   ps = ps.filter(function (x) {
-    if (S.filtro === 'rev') { if (!x.i.revisar || x.i.fuera) return false; } else if (S.filtro === 'sinenv' || S.filtro === 'sinqr') { if (!filtroEnvio(x.g, S.filtro) || x.i.fuera) return false; } else if (S.filtro !== 'todos' && x.st !== S.filtro) return false;
+    if (S.filtro === 'rev') { if (!x.i.revisar || x.i.fuera) return false; } else if (S.filtro === 'sinenv' || S.filtro === 'sinqr' || S.filtro === 'sinmail') { if (!filtroEnvio(x.g, S.filtro) || x.i.fuera) return false; } else if (S.filtro !== 'todos' && x.st !== S.filtro) return false;
     return !q || (nc(x.i) + ' ' + x.g.nombre).toLowerCase().indexOf(q) >= 0;
   }).sort(function (a, b) { return porApellido(a.i, b.i); });
   var et = { si: ['ok', 'Viene'], no: ['mal', 'No viene'], pend: ['av', 'Sin respuesta'] };
@@ -401,7 +412,9 @@ function modalGrupo(g) {
     abrir('<div class="fila entre"><h2>' + (nuevo ? 'Nuevo grupo' : 'Editar grupo') + '</h2><button class="btn sec peq" id="mX">Cerrar</button></div>' +
       '<div class="grid"><label class="f">Nombre del grupo<input id="gN" value="' + esc(g.nombre) + '" placeholder="Familia Pérez"></label><label class="f">Lugares<input id="gC" type="number" min="1" max="30" value="' + g.cupo + '"><small>Máximo de personas que pueden confirmar.</small></label>' +
       '<label class="f">Cómo saludarlos<input id="gS" value="' + esc(g.saludo) + '" placeholder="' + esc(saludoDe(Object.assign({}, g, { saludo: '' })) || 'Flia. Pérez / Juan / Tía Marta') + '"><small>Sale en el mensaje y en la invitación: "¡Hola …!"</small></label>' +
-      '<label class="f">WhatsApp (opcional)<input id="gT" inputmode="tel" value="' + esc(g.telefono) + '" placeholder="11 2345 6789"></label><label class="f">Ubicación (opcional)<input id="gU" value="' + esc(g.ubicacion) + '" placeholder="Mesa 7 / Fila 3"></label></div>' +
+      '<label class="f">WhatsApp (opcional)<input id="gT" inputmode="tel" value="' + esc(g.telefono) + '" placeholder="11 2345 6789"></label><label class="f">Ubicación (opcional)<input id="gU" value="' + esc(g.ubicacion) + '" placeholder="Mesa 7 / Fila 3"></label>' +
+      '<label class="f">Mail (opcional)<input id="gM" type="email" value="' + esc(g.email || '') + '" placeholder="nombre@mail.com"><small>' + (S.ev.evento.mail_qr ? 'A este mail le llega la invitación con el QR.' : 'Lo deja el invitado al confirmar.') + '</small></label></div>' +
+      (!nuevo && S.ev.evento.mail_qr && (g.qr_mail || g.qr_mail_error) ? '<label class="chk"><input type="checkbox" id="gReM"' + (g.reenviar_mail ? ' checked' : '') + '>Volver a mandarle el mail con el QR' + (g.qr_mail_error ? ' <span class="chip mal">' + esc(g.qr_mail_error) + '</span>' : ' <span class="ayuda">(se mandó a ' + esc(g.qr_mail_a) + ' el ' + esc(fDia(g.qr_mail)) + ')</span>') + '</label>' : '') +
       '<label class="chk"><input type="checkbox" id="gA"' + (g.ver_alias ? ' checked' : '') + '>Mostrarle info de regalos (urna y datos para transferencia)</label>' +
       (nuevo ? '' : '<div class="fila" style="gap:18px"><label class="chk"><input type="checkbox" id="gEnv"' + (g.enviado ? ' checked' : '') + '>Ya le mandamos el mensaje de confirmación' + (g.enviado ? ' <span class="ayuda">(' + esc(fDia(g.enviado)) + ')</span>' : '') + '</label>' +
         (S.ev.evento.usar_qr ? '<label class="chk"><input type="checkbox" id="gEnvQ"' + (g.qr_enviado ? ' checked' : '') + '>Ya le mandamos el QR' + (g.qr_enviado ? ' <span class="ayuda">(' + esc(fDia(g.qr_enviado)) + ')</span>' : '') + '</label>' : '') + '</div>') +
@@ -429,11 +442,12 @@ function modalGrupo(g) {
       leer(); var b = this;
       if (g.invitados.some(function (i) { return !i.fuera && i.nombre.trim() && !i.apellido.trim() && g.invitados.length > 1; }) && !confirm('Hay personas sin apellido. ¿Guardar igual?')) return;
       ocupado(b, 'Guardando…');
-      var p = { id: g.id || '', nombre: g.nombre, cupo: g.cupo, enviado: !!g.enviado, qr_enviado: !!g.qr_enviado, ver_alias: g.ver_alias, telefono: g.telefono, saludo: g.saludo || '', ubicacion: g.ubicacion, invitados: g.invitados.filter(function (i) { return i.nombre.trim() || i.id; }).map(function (i) { return { id: i.id || '', nombre: i.nombre.trim(), apellido: String(i.apellido || '').trim(), menor: !!i.menor, fuera: !!i.fuera, titular: !!i.titular, asiste: i.asiste === true ? true : i.asiste === false ? false : null }; }) };
+      if (g.email && !RE_MAIL.test(g.email)) { libre(b); toast('Revisá el mail.', true); return; }
+      var p = { id: g.id || '', nombre: g.nombre, cupo: g.cupo, enviado: !!g.enviado, qr_enviado: !!g.qr_enviado, email: g.email || '', reenviar_mail: !!g.reenviar_mail, ver_alias: g.ver_alias, telefono: g.telefono, saludo: g.saludo || '', ubicacion: g.ubicacion, invitados: g.invitados.filter(function (i) { return i.nombre.trim() || i.id; }).map(function (i) { return { id: i.id || '', nombre: i.nombre.trim(), apellido: String(i.apellido || '').trim(), menor: !!i.menor, fuera: !!i.fuera, titular: !!i.titular, asiste: i.asiste === true ? true : i.asiste === false ? false : null }; }) };
       rpc('panel_guardar_grupo', { p_evento: S.ev.evento.id, p: p }).then(function (r) { S.ev = r; cerrar(); pintarEvento(); toast('✓ Guardado'); }).catch(function (e) { libre(b); falla(e); });
     };
   }
-  function leer() { if (!$('gN')) return; if ($('gEnv')) g.enviado = $('gEnv').checked ? (g.enviado || new Date().toISOString()) : null; if ($('gEnvQ')) g.qr_enviado = $('gEnvQ').checked ? (g.qr_enviado || new Date().toISOString()) : null; g.nombre = $('gN').value; g.saludo = $('gS').value; g.cupo = +$('gC').value || 1; g.telefono = $('gT').value; g.ubicacion = $('gU').value; g.ver_alias = $('gA').checked; }
+  function leer() { if (!$('gN')) return; if ($('gEnv')) g.enviado = $('gEnv').checked ? (g.enviado || new Date().toISOString()) : null; if ($('gEnvQ')) g.qr_enviado = $('gEnvQ').checked ? (g.qr_enviado || new Date().toISOString()) : null; g.nombre = $('gN').value; g.saludo = $('gS').value; g.email = $('gM').value.trim(); if ($('gReM')) g.reenviar_mail = $('gReM').checked; g.cupo = +$('gC').value || 1; g.telefono = $('gT').value; g.ubicacion = $('gU').value; g.ver_alias = $('gA').checked; }
   pintar();
 }
 /** "Familia Pérez: Juan Pérez, Ana López, Tomi (menor) +1"  ·  o columnas de Excel: Grupo | Nombre | Menor  ·  o un nombre por renglón. */
@@ -504,6 +518,7 @@ function tabPersonalizar() {
     '<label class="chk"><input type="checkbox" id="eAb"' + (e.abierto ? ' checked' : '') + '>Confirmaciones abiertas</label>' +
     '<label class="chk"><input type="checkbox" id="eR"' + (e.restricciones_on ? ' checked' : '') + '>Preguntar restricciones alimentarias</label>' +
     '<label class="chk"><input type="checkbox" id="eNo"' + (e.nota_on ? ' checked' : '') + '>Dejar que escriban un mensaje</label>' +
+    '<label class="chk"><input type="checkbox" id="eMQ"' + (e.mail_qr ? ' checked' : '') + '>Pedir mail (opcional) para mandarles el QR por mail</label><p class="ayuda" style="margin:-4px 0 0 27px">La invitación pide el mail y explica que por ahí les llega la invitación con el QR para la acreditación. Los mails salen solos desde produccion@fonzievents.com recién cuando también esté activado el QR de abajo.</p>' +
     '<label class="chk"><input type="checkbox" id="eQ"' + (e.usar_qr ? ' checked' : '') + '>Código QR de ingreso para los que confirman</label><p class="ayuda" style="margin:-4px 0 0 27px">Al confirmar, cada grupo ve en su invitación un código para mostrar en la puerta: el equipo de Fonzi lo escanea y los encuentra en la lista al instante. Sirve para todo el grupo.</p></div>' +
     '<div class="card"><h2>Regalos</h2><p class="ayuda" style="margin:0">Toda esta parte (urna y datos) solo la ven los grupos que tengan tildado "Mostrarle regalos". Al resto no se les menciona.</p><label class="chk"><input type="checkbox" id="eU"' + (e.urna ? ' checked' : '') + '>Avisar que hay urna</label>' +
     '<label class="f">Texto de la urna<input id="eUT" value="' + esc(e.urna_texto) + '"></label>' +
@@ -542,7 +557,7 @@ function tabPersonalizar() {
   if ($('ePx')) $('ePx').onclick = function () { portada = ''; $('ePv').classList.add('oculto'); };
   $('eOk').onclick = function () {
     var b = this, p = { tipo: $('eTi').value, nombre1: $('eN1').value, nombre2: $('eN2').value, frase_evento: $('eFE').value, hora_fiesta: $('eHF').value, titulo: $('eT').value, subtitulo: $('eS').value, frase: $('eFr').value, dress_code: $('eDC').value, fuente: $('eFu').value, mensaje: $('eM').value, color: $('eC').value, fondo: $('eB').value,
-      limite: $('eL').value ? $('eL').value + 'T23:59:59-03:00' : '', abierto: $('eAb').checked, restricciones_on: $('eR').checked, nota_on: $('eNo').checked, usar_qr: $('eQ').checked,
+      limite: $('eL').value ? $('eL').value + 'T23:59:59-03:00' : '', abierto: $('eAb').checked, restricciones_on: $('eR').checked, nota_on: $('eNo').checked, usar_qr: $('eQ').checked, mail_qr: $('eMQ').checked,
       urna: $('eU').checked, urna_texto: $('eUT').value, alias_texto: $('eAl').value };
     document.querySelectorAll('[data-msg]').forEach(function (t) { p[t.getAttribute('data-msg')] = t.value; });
     if (portada !== null) p.portada = portada;

@@ -192,7 +192,8 @@ function pintarForm() {
   var libres = g.cupo - F.per.length;
   if (libres > 0) h += '<button class="sumar" id="bSumar">+ Sumar a alguien más (' + libres + ' lugar' + (libres > 1 ? 'es' : '') + ' disponible' + (libres > 1 ? 's' : '') + ')</button>';
   if (e.nota_on) h += '<label class="l" for="fNota">Un mensaje para los anfitriones (opcional)</label><textarea class="campo" id="fNota" rows="2" maxlength="500">' + esc(F.nota) + '</textarea>';
-  if (e.usar_qr) h += '<label class="l" for="fMail">Tu mail (opcional)</label><input class="campo" id="fMail" type="email" inputmode="email" autocomplete="email" value="' + esc(F.email) + '" placeholder="nombre@mail.com">';
+  if (e.usar_qr || e.mail_qr) h += '<label class="l" for="fMail">Tu mail (opcional)</label><input class="campo" id="fMail" type="email" inputmode="email" autocomplete="email" value="' + esc(F.email) + '" placeholder="nombre@mail.com">' +
+    (e.mail_qr ? '<p style="font-size:13px;color:var(--sub);margin:6px 0 0;line-height:1.45">Si nos dejás tu mail, te mandamos por ahí la invitación con tu <b>código QR para la acreditación en el ingreso</b>.</p>' : '');
   h += '<div id="fErr"></div>';
   $('cForm').innerHTML = h;
   actualizarBoton();
@@ -249,6 +250,7 @@ function pintarHecho() {
     h += '<div class="tilde">' + (van.length ? '✓' : ic('corazon', 'blanco')) + '</div><h2>' + (van.length ? '¡Gracias por confirmar!' : 'Gracias por avisarnos') + '</h2>' +
       '<p class="lead">' + (van.length ? (van.length === 1 ? 'Te esperamos.' : 'Los esperamos: ' + van.length + ' personas.') : 'Vamos a extrañarlos.') + '</p>';
     h += '<div class="res">' + D.invitados.map(function (i) { var rr = (i.restricciones || []).filter(function (x) { return x !== 'Ninguna'; }); return '<div><span>' + esc(nc(i)) + (rr.length ? ' <small style="color:var(--sub)">· ' + esc(rr.join(', ')) + '</small>' : '') + '</span><span class="' + (i.asiste ? 'si">Va ✓' : i.asiste === false ? 'no">No va' : 'no">Sin respuesta') + '</span></div>'; }).join('') + '</div>';
+    if (e.mail_qr && g.email && van.length) h += '<p class="lead" style="font-size:14px">' + (g.codigo ? 'También te mandamos esta invitación con tu código QR a <b>' : 'Te vamos a mandar la invitación con tu código QR para la acreditación en el ingreso a <b>') + esc(g.email) + '</b>.</p>';
     if (g.codigo) h += '<div class="qr"><img alt="Código de ingreso" src="' + qrSrc(g.codigo) + '"></div><div class="cod">' + esc(g.codigo) + '</div><p class="lead" style="margin-top:6px"><b>Tu código de ingreso.</b> Mostralo en la puerta y entran más rápido: con este código te encontramos en la lista al instante. Sirve para todo el grupo y siempre queda en este mismo link.</p>' +
       '<div class="acc"><button id="bGuardaQR">Guardar en el celular</button></div>';
     if (!e.cerrado) h += '<div class="acc"><button id="bCambiar">Cambiar mi respuesta</button></div>' + (e.limite ? '<p class="lead" style="font-size:13px;margin-top:8px">Podés cambiarla hasta el ' + limiteTxt(e.limite) + '.</p>' : '');
