@@ -258,14 +258,19 @@ function porApellido(a, b) { return claveOrden(a).localeCompare(claveOrden(b), '
 /** Estado de una persona: si / no (dijo que no o quedó fuera de la lista) / pend */
 function estadoP(i, g) { return i.fuera || (g && g.fuera) ? 'no' : i.asiste === true ? 'si' : i.asiste === false ? 'no' : 'pend'; }
 function activos(g) { return g.invitados.filter(function (i) { return !i.fuera; }); }
+/* Solo ceremonia y after dinner no cenan: no cuentan para platos, restricciones ni mesas */
+function platoMoms() { var m = S.ev && S.ev.evento && S.ev.evento.momentos_plato; return Array.isArray(m) ? m : ['', 'recepcion']; }
+function comePlato(i) { return platoMoms().indexOf(i.momento || '') >= 0; }
 function resumen() {
-  var gs = S.ev.grupos, r = { inv: 0, si: 0, no: 0, pend: 0, gResp: 0, gTot: 0, men: 0, restr: {}, notas: [], revisar: 0, mom: {}, ing: 0 };
+  var gs = S.ev.grupos, r = { inv: 0, si: 0, no: 0, pend: 0, gResp: 0, gTot: 0, men: 0, restr: {}, notas: [], revisar: 0, mom: {}, ing: 0, platos: 0, platosMen: 0 };
   gs.forEach(function (g) {
     if (!g.fuera) { r.gTot++; if (g.respondido) { r.gResp++; if (g.nota) r.notas.push(g); } }
     g.invitados.forEach(function (i) {
       if (!String(i.nombre || '').trim()) return;
       r.inv++; var st = estadoP(i, g); if (i.ingreso) r.ing++;
-      if (st === 'si') { r.si++; if (i.menor) r.men++; if (i.momento) r.mom[i.momento] = (r.mom[i.momento] || 0) + 1; (i.restricciones || []).forEach(function (x) { if (x === 'Ninguna') return; (r.restr[x] = r.restr[x] || []).push({ i: i, g: g }); }); }
+      if (st === 'si') { r.si++; if (i.menor) r.men++; if (i.momento) r.mom[i.momento] = (r.mom[i.momento] || 0) + 1;
+        if (comePlato(i)) { r.platos++; if (i.menor) r.platosMen++; }
+        if (comePlato(i)) (i.restricciones || []).forEach(function (x) { if (x === 'Ninguna') return; (r.restr[x] = r.restr[x] || []).push({ i: i, g: g }); }); }
       else if (st === 'no') r.no++; else r.pend++;
       if (i.revisar && !i.fuera) r.revisar++;
     });
@@ -278,6 +283,7 @@ function pintarEvento() {
     '<h1 style="margin-top:6px">' + esc(e.nombre) + '</h1><p class="sub">' + fCorta(e.fecha) + (e.salon ? ' · ' + esc(e.salon) : '') + (e.cerrado ? ' · <span class="chip mal">Confirmaciones cerradas</span>' : '') + '</p></div>' +
     '<div class="fila">' + (S.ev.admin && S.ev.grupos[0] ? '<a class="btn sec" target="_blank" rel="noopener" href="' + esc(linkDe(S.ev.grupos[0])) + '">Ver invitación ↗</a>' : '') + (S.ev.admin ? '<a class="btn sec" href="acreditar.html?e=' + e.id + '">Acreditación ↗</a>' : '') + '<button class="btn sec" id="bExp">Descargar Excel</button></div></div>' +
     '<div class="nums"><div><b>' + r.inv + '</b><span>invitados</span></div><div class="nSi"><b>' + r.si + '</b><span>confirmados' + (r.men ? ' (' + r.men + ' menores)' : '') + '</span>' + (Object.keys(r.mom).length ? '<small style="display:block;font-size:12px;color:#2D4A7A;margin-top:3px">' + MOMENTOS.filter(function (o) { return r.mom[o[0]]; }).map(function (o) { return r.mom[o[0]] + ' ' + o[1].toLowerCase(); }).join(' · ') + '</small>' : '') + '</div>' +
+    (r.platos !== r.si ? '<div class="nSi" title="Confirmados que cuentan como plato (se configura en Personalizar)"><b>' + r.platos + '</b><span>platos (cena)' + (r.platosMen ? ' · ' + r.platosMen + ' menores' : '') + '</span></div>' : '') +
     '<div class="nNo"><b>' + r.no + '</b><span>no van</span></div><div class="nPe"><b>' + r.pend + '</b><span>sin respuesta</span></div>' + (r.ing ? '<div class="nSi"><b>' + r.ing + '</b><span>ingresaron</span></div>' : '') + '<div><b>' + r.gResp + '/' + r.gTot + '</b><span>grupos respondieron</span></div></div>' +
     (Object.keys(r.restr).length ? '<div class="fila">' + Object.keys(r.restr).map(function (k) { return '<button type="button" class="chip rsB' + (S.rs === k ? ' on' : '') + '" data-rs="' + esc(k) + '">' + esc(k) + ': ' + r.restr[k].length + ' ▾</button>'; }).join('') + '</div>' : '') +
     (S.rs && r.restr[S.rs] ? '<div class="card rsL"><div class="fila entre"><b>' + esc(S.rs) + ' · ' + r.restr[S.rs].length + '</b><button class="btn sec peq" data-rs="">Cerrar</button></div>' +
@@ -640,6 +646,7 @@ function tabPersonalizar() {
     '<label class="f" style="flex:1;min-width:220px">Foto de portada<input type="file" id="eP" accept="image/*"><small>Se achica sola. Mejor horizontal.</small></label></div>' +
     (e.portada ? '<img class="portada" id="ePv" src="' + esc(e.portada) + '" alt=""><button class="btn sec peq" id="ePx" style="align-self:flex-start">Quitar foto</button>' : '<img class="portada oculto" id="ePv" alt="">') + '</div>' +
     '<div class="card"><h2>Confirmaciones</h2><div class="grid"><label class="f">Confirmar hasta<input type="date" id="eL" value="' + limV + '"><small>Después de ese día no se puede confirmar ni cambiar.</small></label></div>' +
+    '<div class="f" style="gap:6px"><span style="font-size:13px;font-weight:600">Cuentan como plato (cena)</span><div class="fila" id="ePl" style="gap:16px">' + MOMENTOS.map(function (o) { return '<label class="chk"><input type="checkbox" value="' + o[0] + '"' + (platoMoms().indexOf(o[0]) >= 0 ? ' checked' : '') + '>' + o[1] + '</label>'; }).join('') + '</div><small class="ayuda">Sale en el resumen como "platos (cena)", en las restricciones y en la columna Plato del Excel.</small></div>' +
     '<label class="f" style="max-width:360px">Souvenirs (en la acreditación)<select id="eSv"><option value="no">No hay</option><option value="todos">Para todos</option><option value="marcados">Solo los marcados (en Editar)</option></select></label>' +
     '<label class="chk"><input type="checkbox" id="eAb"' + (e.abierto ? ' checked' : '') + '>Confirmaciones abiertas</label>' +
     '<label class="chk"><input type="checkbox" id="eR"' + (e.restricciones_on ? ' checked' : '') + '>Preguntar restricciones alimentarias</label>' +
@@ -684,7 +691,7 @@ function tabPersonalizar() {
   if ($('ePx')) $('ePx').onclick = function () { portada = ''; $('ePv').classList.add('oculto'); };
   $('eOk').onclick = function () {
     var b = this, p = { tipo: $('eTi').value, nombre1: $('eN1').value, nombre2: $('eN2').value, frase_evento: $('eFE').value, hora_fiesta: $('eHF').value, hora_ceremonia: $('eHC').value, titulo: $('eT').value, subtitulo: $('eS').value, frase: $('eFr').value, dress_code: $('eDC').value, fuente: $('eFu').value, mensaje: $('eM').value, color: $('eC').value, fondo: $('eB').value,
-      limite: $('eL').value ? $('eL').value + 'T23:59:59-03:00' : '', abierto: $('eAb').checked, restricciones_on: $('eR').checked, nota_on: $('eNo').checked, usar_qr: $('eQ').checked, mail_qr: $('eMQ').checked, firma_fonzi: $('eFz').checked, souvenir_modo: $('eSv').value,
+      limite: $('eL').value ? $('eL').value + 'T23:59:59-03:00' : '', abierto: $('eAb').checked, restricciones_on: $('eR').checked, nota_on: $('eNo').checked, usar_qr: $('eQ').checked, mail_qr: $('eMQ').checked, firma_fonzi: $('eFz').checked, momentos_plato: Array.prototype.filter.call(document.querySelectorAll('#ePl input'), function (c) { return c.checked; }).map(function (c) { return c.value; }), souvenir_modo: $('eSv').value,
       urna: $('eU').checked, urna_texto: $('eUT').value, alias_texto: $('eAl').value };
     document.querySelectorAll('[data-msg]').forEach(function (t) { p[t.getAttribute('data-msg')] = t.value; });
     if (portada !== null) p.portada = portada;
@@ -1222,11 +1229,11 @@ function guardarMesas(cambios, msg) {
     .catch(function (e) { if (cv) cv.style.opacity = ''; falla(e); });
 }
 function exportar() {
-  var filas = [['Apellido', 'Nombre', 'Grupo', 'Menor', 'Asiste', 'Restricciones', 'Detalle', 'Ubicación', 'Silla ceremonia', 'Mesa', 'Viene a', 'Ingresó', 'Souvenir', 'Respondió', 'Mensaje', 'Mail'].concat(S.ev.admin ? ['Link'] : [])], ps = [];
+  var filas = [['Apellido', 'Nombre', 'Grupo', 'Menor', 'Asiste', 'Restricciones', 'Detalle', 'Ubicación', 'Silla ceremonia', 'Mesa', 'Viene a', 'Plato', 'Ingresó', 'Souvenir', 'Respondió', 'Mensaje', 'Mail'].concat(S.ev.admin ? ['Link'] : [])], ps = [];
   S.ev.grupos.forEach(function (g) { (g.invitados.length ? g.invitados : [{ nombre: '', apellido: '', menor: false, asiste: null, restricciones: [] }]).forEach(function (i) { ps.push({ i: i, g: g }); }); });
   ps.sort(function (a, b) { return porApellido(a.i, b.i); }).forEach(function (x) { var i = x.i, g = x.g, st = estadoP(i, g);
     filas.push([i.apellido || '', i.nombre || '', g.nombre, i.menor ? 'Sí' : '', i.fuera || g.fuera ? 'No (fuera de la lista)' : st === 'si' ? 'Sí' : st === 'no' ? 'No' : 'Sin respuesta',
-      (i.restricciones || []).join(', '), i.restriccion_otra || '', i.ubicacion || g.ubicacion || '', sillaTxt(i.silla), mesaTxt(i.mesa), i.momento ? momTxt(i.momento) : (st === 'si' ? 'Todo el evento' : ''), i.ingreso ? horaC(i.ingreso) + (i.puerta ? ' (agregado en puerta)' : '') : '', i.souvenir_hora ? 'Entregado ' + horaC(i.souvenir_hora) : (S.ev.evento.souvenir_modo === 'todos' || i.souvenir ? (i.ingreso ? 'NO SE LO LLEVÓ' : 'Le corresponde') : ''),
+      (i.restricciones || []).join(', '), i.restriccion_otra || '', i.ubicacion || g.ubicacion || '', sillaTxt(i.silla), mesaTxt(i.mesa), i.momento ? momTxt(i.momento) : (st === 'si' ? 'Todo el evento' : ''), st === 'si' ? (comePlato(i) ? 'Sí' : 'No') : '', i.ingreso ? horaC(i.ingreso) + (i.puerta ? ' (agregado en puerta)' : '') : '', i.souvenir_hora ? 'Entregado ' + horaC(i.souvenir_hora) : (S.ev.evento.souvenir_modo === 'todos' || i.souvenir ? (i.ingreso ? 'NO SE LO LLEVÓ' : 'Le corresponde') : ''),
       g.respondido ? new Date(g.respondido).toLocaleString('es-AR') : '', g.nota || '', g.email || ''].concat(S.ev.admin ? [g.fuera ? '' : linkDe(g)] : [])); });
   var csv = '\ufeff' + filas.map(function (f) { return f.map(function (c) { c = String(c == null ? '' : c); return /[;"\n]/.test(c) ? '"' + c.replace(/"/g, '""') + '"' : c; }).join(';'); }).join('\r\n');
   var a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' })); a.download = 'Confirmaciones - ' + S.ev.evento.nombre + ' - ' + new Date().toISOString().slice(0, 10) + '.csv'; a.click();
