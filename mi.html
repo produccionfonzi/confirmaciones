@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8"><link rel="icon" type="image/png" href="favicon.png"><link rel="apple-touch-icon" href="icono.png">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#1C1C1E">
+<title>Mi Fonzi</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root { --bg: #F6F4F0; --line: #E5E1DA; --line2: #EFECE6; --txt: #1C1C1E; --sub: #64646A; --ok: #11663A; --okCl: #DDF3E5; --av: #6B4600; --avCl: #FFF1D6; --mal: #8C2116; --malCl: #FBE3E0; --az: #1F4A80; --azCl: #E3ECF8; }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  body { margin: 0; background: var(--bg); color: var(--txt); font-family: Inter, system-ui, sans-serif; font-size: 16px; }
+  .oculto { display: none !important; }
+  header { background: var(--txt); color: #fff; padding: max(12px, env(safe-area-inset-top)) 16px 12px; position: sticky; top: 0; z-index: 5; }
+  header .w { max-width: 680px; margin: 0 auto; display: flex; align-items: center; gap: 10px; } header b { font-size: 18px; flex: 1; } header button { background: none; border: 1px solid #55555A; color: #fff; border-radius: 9px; padding: 7px 10px; font: inherit; font-size: 13px; cursor: pointer; }
+  main { max-width: 680px; margin: 0 auto; padding: 14px 14px 80px; display: flex; flex-direction: column; gap: 12px; }
+  h2 { margin: 8px 0 0; font-size: 18px; }
+  .card { background: #fff; border: 1px solid var(--line); border-radius: 16px; padding: 14px; display: flex; flex-direction: column; gap: 8px; }
+  .btn { display: inline-flex; align-items: center; justify-content: center; padding: 11px 14px; border-radius: 12px; border: 1px solid var(--txt); background: var(--txt); color: #fff; font: inherit; font-weight: 700; cursor: pointer; min-height: 46px; text-decoration: none; }
+  .btn.sec { background: #fff; color: var(--txt); border-color: #D6D2CA; } .btn.ok { background: #1F8A4C; border-color: #1F8A4C; } .btn.peq { min-height: 36px; padding: 6px 11px; font-size: 14px; }
+  input, select { padding: 12px 13px; border: 1px solid #D6D2CA; border-radius: 12px; font: inherit; background: #fff; width: 100%; }
+  .chip { display: inline-block; padding: 3px 9px; border-radius: 99px; font-size: 12.5px; font-weight: 700; background: #F0EEEA; } .chip.ok { background: var(--okCl); color: var(--ok); } .chip.av { background: var(--avCl); color: var(--av); } .chip.mal { background: var(--malCl); color: var(--mal); } .chip.az { background: var(--azCl); color: var(--az); }
+  .ayuda { font-size: 14px; color: var(--sub); } .dato { display: flex; justify-content: space-between; gap: 10px; border-top: 1px solid var(--line2); padding-top: 6px; font-size: 15px; } .dato span:first-child { color: var(--sub); }
+  .dos { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .ops { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; } .ops button { border: 1px solid #D6D2CA; background: #fff; border-radius: 10px; padding: 10px 6px; font: inherit; font-size: 14px; cursor: pointer; } .ops button.on { background: var(--txt); color: #fff; border-color: var(--txt); font-weight: 700; }
+  .login { max-width: 380px; margin: 10vh auto 0; display: flex; flex-direction: column; gap: 12px; text-align: center; padding: 0 20px; }
+  .aviso { padding: 11px 13px; border-radius: 12px; background: var(--avCl); color: var(--av); font-size: 15px; text-align: left; } .aviso.mal { background: var(--malCl); color: var(--mal); }
+  #toast { position: fixed; left: 50%; bottom: 22px; transform: translateX(-50%); background: var(--txt); color: #fff; padding: 12px 18px; border-radius: 12px; font-weight: 600; z-index: 60; max-width: 92vw; text-align: center; } #toast.mal { background: var(--mal); }
+  .spin { display: inline-block; width: 16px; height: 16px; border: 2px solid #D6D2CA; border-top-color: var(--txt); border-radius: 50%; animation: g .8s linear infinite; vertical-align: -3px; } @keyframes g { to { transform: rotate(360deg); } }
+  .tabs { display: flex; gap: 6px; } .tabs button { flex: 1; border: 1px solid #D6D2CA; background: #fff; border-radius: 99px; padding: 9px 6px; font: inherit; font-size: 14px; cursor: pointer; } .tabs button.on { background: var(--txt); color: #fff; border-color: var(--txt); font-weight: 700; }
+</style>
+</head>
+<body>
+<section id="vLogin" class="login oculto">
+  <img src="logo-fonzi.png" alt="Fonzi" style="width:170px;margin:0 auto">
+  <div style="font-size:14px;letter-spacing:3px;color:var(--sub);font-weight:700">MI FONZI</div>
+  <p class="ayuda">Entrá con tu usuario y contraseña de Fonzi (los de siempre).</p>
+  <input id="lgU" type="text" placeholder="Usuario" autocomplete="username" autocapitalize="none" spellcheck="false">
+  <input id="lgCod" class="oculto" type="text" inputmode="numeric" maxlength="6" placeholder="Código de 6 números (te lo manda Fonzi)" autocomplete="one-time-code">
+  <input id="lgC" type="password" placeholder="Contraseña" autocomplete="current-password">
+  <button class="btn" id="lgBtn">Entrar</button>
+  <button class="btn sec peq" id="lgModo" type="button">¿Primera vez o te olvidaste la contraseña? Tengo un código</button>
+  <div id="lgMsg"></div>
+</section>
+<div id="app" class="oculto">
+  <header><div class="w"><b id="hN">Mi Fonzi</b><button id="hSal">Salir</button></div></header>
+  <main><div class="tabs" id="tabs"><button data-t="conv">Convocatorias</button><button data-t="dispo">Disponibilidad</button><button data-t="cobros">Cobros</button></div><div id="vista" style="display:flex;flex-direction:column;gap:12px"></div></main>
+</div>
+<div id="toast" class="oculto"></div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script src="config.js"></script>
+<script>
+var $ = function (id) { return document.getElementById(id); };
+function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+var tT; function toast(m, mal) { var t = $('toast'); t.textContent = m; t.className = mal ? 'mal' : ''; clearTimeout(tT); tT = setTimeout(function () { t.className = 'oculto'; }, mal ? 5000 : 2400); }
+function plata(n) { return '$ ' + Math.round(+n || 0).toLocaleString('es-AR'); }
+var DIAS = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'], MESES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
+function fecha(iso) { if (!iso) return 'fecha a confirmar'; var p = String(iso).slice(0, 10).split('-'), d = new Date(+p[0], +p[1] - 1, +p[2], 12); return DIAS[d.getDay()] + ' ' + d.getDate() + ' de ' + MESES[d.getMonth()]; }
+var sb = window.supabase.createClient(FZ.url, FZ.key);
+function rpc(fn, a) { return sb.rpc(fn, a || {}).then(function (r) { if (r.error) throw new Error(r.error.message); return r.data; }); }
+var Y = null, TAB = 'conv', MODO_COD = false;
+function mailDe(u) { u = String(u || '').trim().toLowerCase(); return u.indexOf('@') >= 0 ? u : u + '@staff.fonzievents.com'; }
+function funcionAcceso(d) { return fetch(FZ.url.replace(/\/+$/, '') + '/functions/v1/staff-acceso', { method: 'POST', headers: { 'Content-Type': 'application/json', apikey: FZ.key, Authorization: 'Bearer ' + FZ.key }, body: JSON.stringify(d) })
+  .then(function (r) { return r.json().catch(function () { return {}; }).then(function (j) { if (!r.ok || j.error) throw new Error(j.error || 'No pude entrar.'); return j; }); }); }
+function verLogin(m) { $('app').classList.add('oculto'); $('vLogin').classList.remove('oculto'); $('lgMsg').innerHTML = m || ''; try { if (!$('lgU').value) $('lgU').value = localStorage.getItem('acr_usuario') || ''; } catch (x) {} }
+$('lgModo').onclick = function () { MODO_COD = !MODO_COD; $('lgCod').classList.toggle('oculto', !MODO_COD); $('lgC').placeholder = MODO_COD ? 'Contraseña nueva (8 o más)' : 'Contraseña'; $('lgBtn').textContent = MODO_COD ? 'Crear contraseña y entrar' : 'Entrar';
+  $('lgModo').textContent = MODO_COD ? 'Ya tengo contraseña' : '¿Primera vez o te olvidaste la contraseña? Tengo un código'; };
+$('lgC').onkeydown = $('lgU').onkeydown = function (e) { if (e.key === 'Enter') $('lgBtn').click(); };
+$('lgBtn').onclick = function () {
+  var u = $('lgU').value.trim(), c = $('lgC').value, cod = $('lgCod').value.replace(/\D/g, ''), b = this;
+  if (!u || !c) { $('lgMsg').innerHTML = '<div class="aviso mal">Poné usuario y contraseña.</div>'; return; }
+  if (MODO_COD && (cod.length !== 6 || c.length < 8)) { $('lgMsg').innerHTML = '<div class="aviso mal">' + (cod.length !== 6 ? 'El código tiene 6 números.' : 'La contraseña nueva tiene que tener al menos 8 caracteres.') + '</div>'; return; }
+  b.disabled = true; try { localStorage.setItem('acr_usuario', u); } catch (x) {}
+  function con() { return sb.auth.signInWithPassword({ email: mailDe(u), password: c }).then(function (r) { if (r.error) throw r.error; }); }
+  (MODO_COD ? funcionAcceso({ usuario: u, codigo: cod, clave: c }).then(con) : con().catch(function (e) { if (u.indexOf('@') >= 0 || !/invalid/i.test(e.message)) throw e; return funcionAcceso({ usuario: u, clave: c }).then(con); }))
+    .then(function () { b.disabled = false; $('lgC').value = ''; entrar(); }).catch(function (e) { b.disabled = false; $('lgMsg').innerHTML = '<div class="aviso mal">' + (/invalid/i.test(e.message) ? 'Usuario o contraseña incorrectos.' : esc(e.message)) + '</div>'; });
+};
+$('hSal').onclick = function () { sb.auth.signOut().then(function () { location.reload(); }); };
+document.querySelectorAll('#tabs [data-t]').forEach(function (b) { b.onclick = function () { TAB = b.getAttribute('data-t'); pintar(); }; });
+function entrar() { $('vLogin').classList.add('oculto'); $('app').classList.remove('oculto'); $('vista').innerHTML = '<div class="ayuda" style="text-align:center;padding:20px"><span class="spin"></span></div>';
+  rpc('yo_inicio').then(function (y) { Y = y; $('hN').textContent = 'Hola, ' + y.nombre.split(' ')[0]; if (!y.convocatorias.length && y.proximos.some(function (e) { return !e.estado; })) TAB = 'dispo'; pintar(); })
+    .catch(function (e) { verLogin('<div class="aviso mal">' + esc(e.message) + '</div>'); sb.auth.signOut(); }); }
+function pintar() {
+  document.querySelectorAll('#tabs [data-t]').forEach(function (b) { b.classList.toggle('on', b.getAttribute('data-t') === TAB); });
+  if (TAB === 'dispo') return pDispo(); if (TAB === 'cobros') return pCobros();
+  var cs = Y.convocatorias;
+  $('vista').innerHTML = cs.length ? cs.map(function (c) {
+    var st = c.estado === 'confirmada' ? ['✓ Confirmaste', 'ok'] : c.estado === 'rechazada' ? ['Avisaste que no podés', 'mal'] : ['Falta tu respuesta', 'av'];
+    return '<div class="card"><div style="display:flex;justify-content:space-between;gap:8px;align-items:flex-start"><div><b style="font-size:18px">' + esc(c.evento) + '</b><div class="ayuda">' + esc(fecha(c.fecha)) + (c.salon ? ' · ' + esc(c.salon) : '') + '</div></div><span class="chip ' + st[1] + '">' + st[0] + '</span></div>' +
+      (c.puesto ? '<div class="dato"><span>Puesto</span><b>' + esc(c.puesto) + '</b></div>' : '') + (c.rol ? '<div class="dato"><span>Rol</span><b>' + esc(c.rol) + '</b></div>' : '') + (c.horario ? '<div class="dato"><span>Horario</span><b>' + esc(c.horario) + (c.horas ? ' (' + String(+c.horas).replace('.', ',') + ' hs)' : '') + '</b></div>' : '') +
+      (+c.honorarios ? '<div class="dato"><span>Honorarios</span><b>' + plata(c.honorarios) + '</b></div>' : '') + (c.movilidad ? '<div class="dato"><span>Movilidad</span><b>' + esc(c.movilidad) + '</b></div>' : '') +
+      (c.viaticos ? '<div class="dato"><span>Cómo llegar</span><span>' + esc(c.viaticos) + '</span></div>' : '') + (c.info ? '<div class="ayuda" style="white-space:pre-line">' + esc(c.info) + '</div>' : '') + (c.indicaciones ? '<div class="ayuda">📍 ' + esc(c.indicaciones) + '</div>' : '') +
+      '<div style="display:flex;gap:8px;flex-wrap:wrap">' + (c.mapa ? '<a class="btn sec peq" href="' + esc(c.mapa) + '" target="_blank" rel="noopener">Ver en el mapa</a>' : '') + (c.grupo ? '<a class="btn sec peq" href="' + esc(c.grupo) + '" target="_blank" rel="noopener">Grupo de WhatsApp</a>' : '') + '</div>' +
+      (c.estado === 'confirmada' ? '<button class="btn sec peq" data-no="' + esc(c.id) + '">Ya no puedo ir</button>' : '<div class="dos"><button class="btn ok" data-si="' + esc(c.id) + '">Confirmo</button><button class="btn sec" data-no="' + esc(c.id) + '">No puedo</button></div>') + '</div>';
+  }).join('') : '<div class="card"><b>No tenés convocatorias nuevas.</b><div class="ayuda">Cuando Fonzi te proponga para un evento te aparece acá para confirmar. Mientras, marcá tu disponibilidad.</div><button class="btn sec" id="irD">Marcar disponibilidad</button></div>';
+  if ($('irD')) $('irD').onclick = function () { TAB = 'dispo'; pintar(); };
+  document.querySelectorAll('[data-si],[data-no]').forEach(function (b) { b.onclick = function () { var si = b.hasAttribute('data-si'); if (!si && !confirm('¿Avisamos a Fonzi que no podés?')) return; b.disabled = true;
+    rpc('yo_responder', { p_id: b.getAttribute(si ? 'data-si' : 'data-no'), p_acepta: si }).then(function (y) { Y = y; pintar(); toast(si ? '✓ ¡Gracias! Quedó confirmado' : 'Listo, le avisamos a Fonzi'); }).catch(function (e) { b.disabled = false; toast(e.message, true); }); }; });
+}
+function pDispo() {
+  var ev = Y.proximos;
+  $('vista').innerHTML = '<p class="ayuda" style="margin:0">Marcá si podés en cada evento. Fonzi convoca primero a los que están disponibles.</p>' + (ev.length ? ev.map(function (e) {
+    return '<div class="card"><b style="font-size:17px">' + esc(e.nombre) + '</b><div class="ayuda">' + esc(fecha(e.fecha)) + (e.salon ? ' · ' + esc(e.salon) : '') + (e.horario ? ' · ' + esc(e.horario) : '') + '</div>' +
+      '<div class="ops">' + ['Disponible', 'No disponible', 'Solo un turno', 'No sabe'].map(function (o) { return '<button data-ev="' + e.id + '" data-o="' + o + '" class="' + (e.estado === o ? 'on' : '') + '">' + o + '</button>'; }).join('') + '</div>' +
+      '<input data-det="' + e.id + '" placeholder="Aclaración (opcional): ej. puedo desde las 18" value="' + esc(e.detalle || '') + '"></div>'; }).join('') : '<div class="card ayuda">No hay eventos próximos cargados.</div>');
+  document.querySelectorAll('[data-o]').forEach(function (b) { b.onclick = function () { var id = b.getAttribute('data-ev');
+    rpc('yo_dispo', { p_evento: id, p_estado: b.getAttribute('data-o'), p_detalle: document.querySelector('[data-det="' + id + '"]').value }).then(function (y) { Y = y; pDispo(); toast('✓ Guardado'); }).catch(function (e) { toast(e.message, true); }); }; });
+  document.querySelectorAll('[data-det]').forEach(function (i) { i.onchange = function () { var id = i.getAttribute('data-det'), e = Y.proximos.filter(function (x) { return x.id === id; })[0]; if (!e.estado) return;
+    rpc('yo_dispo', { p_evento: id, p_estado: e.estado, p_detalle: i.value }).then(function (y) { Y = y; toast('✓ Guardado'); }).catch(function (er) { toast(er.message, true); }); }; });
+}
+function pCobros() {
+  var debe = Y.cobros.reduce(function (a, c) { return a + Math.max(0, +c.saldo); }, 0) + Y.reintegros.filter(function (g) { return g.estado === 'Pendiente'; }).reduce(function (a, g) { return a + +g.monto; }, 0);
+  $('vista').innerHTML = '<div class="card"><span class="ayuda">Te falta cobrar</span><b style="font-size:26px">' + plata(debe) + '</b></div>' +
+    '<h2>Por evento</h2>' + (Y.cobros.length ? '<div class="card">' + Y.cobros.map(function (c) { return '<div class="dato"><span>' + esc(c.evento) + '<br><small>' + esc(fecha(c.fecha)) + '</small></span><span style="text-align:right">' + plata(c.total) + '<br>' + (+c.saldo > 0 ? '<span class="chip av">falta ' + plata(c.saldo) + '</span>' : '<span class="chip ok">cobrado</span>') + '</span></div>'; }).join('') + '</div>' : '<div class="card ayuda">Todavía nada.</div>') +
+    (Y.reintegros.length ? '<h2>Reintegros</h2><div class="card">' + Y.reintegros.map(function (g) { return '<div class="dato"><span>' + esc(g.concepto) + '<br><small>' + esc(g.evento) + '</small></span><span style="text-align:right">' + plata(g.monto) + '<br><span class="chip ' + (g.estado === 'Pendiente' ? 'av' : 'ok') + '">' + esc(g.estado) + '</span></span></div>'; }).join('') + '</div>' : '') +
+    (Y.pagos.length ? '<h2>Pagos recibidos</h2><div class="card">' + Y.pagos.map(function (p) { return '<div class="dato"><span>' + esc(p.evento) + ' · ' + esc(p.concepto) + '<br><small>' + esc(fecha(p.fecha)) + ' · ' + esc(p.medio) + '</small></span><span style="text-align:right"><b>' + plata(p.monto) + '</b>' + (p.comprobante ? '<br><a href="' + esc(p.comprobante) + '" target="_blank" rel="noopener">comprobante</a>' : '') + '</span></div>'; }).join('') + '</div>' : '');
+}
+if (!window.FZ || /PEGAR/.test(FZ.url)) verLogin('<div class="aviso mal">Falta configurar la conexión (config.js).</div>');
+else sb.auth.getSession().then(function (r) { if (r.data && r.data.session) entrar(); else verLogin(''); });
+</script>
+</body>
+</html>

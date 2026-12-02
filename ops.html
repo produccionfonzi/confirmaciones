@@ -1,0 +1,394 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8"><link rel="icon" type="image/png" href="favicon.png"><link rel="apple-touch-icon" href="icono.png">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Producción · Fonzi</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root { --bg: #F6F4F0; --card: #fff; --line: #E5E1DA; --line2: #EFECE6; --txt: #1C1C1E; --sub: #64646A; --ac: #B8935A; --acTx: #6E5430; --acCl: #F6EFE3;
+    --ok: #11663A; --okCl: #DDF3E5; --av: #6B4600; --avCl: #FFF1D6; --mal: #8C2116; --malCl: #FBE3E0; --az: #1F4A80; --azCl: #E3ECF8; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--txt); font-family: Inter, system-ui, sans-serif; font-size: 15px; }
+  .oculto { display: none !important; }
+  header.top { background: #fff; border-bottom: 1px solid var(--line); position: sticky; top: 0; z-index: 10; }
+  .hw { max-width: 1400px; margin: 0 auto; padding: 10px 20px; display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+  .nav { display: flex; gap: 4px; flex-wrap: wrap; } .nav button { border: 0; background: none; font: inherit; padding: 8px 12px; border-radius: 9px; cursor: pointer; color: var(--sub); font-weight: 600; }
+  .nav button.on { background: var(--txt); color: #fff; }
+  .yo { margin-left: auto; font-size: 13px; color: var(--sub); display: flex; gap: 10px; align-items: center; } .yo a, .yo button { color: var(--acTx); font-weight: 600; background: none; border: 0; font: inherit; cursor: pointer; text-decoration: underline; }
+  main { max-width: 1400px; margin: 0 auto; padding: 22px 20px 80px; display: flex; flex-direction: column; gap: 16px; }
+  h1 { margin: 0; font-size: 26px; } h2 { margin: 0; font-size: 17px; } .sub { color: var(--sub); margin: 4px 0 0; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 16px; display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+  .fila { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; } .entre { justify-content: space-between; }
+  .btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 10px 15px; border-radius: 10px; border: 1px solid var(--txt); background: var(--txt); color: #fff; font: inherit; font-weight: 600; cursor: pointer; text-decoration: none; min-height: 40px; white-space: nowrap; }
+  .btn.sec { background: #fff; color: var(--txt); border-color: #D6D2CA; } .btn.peq { padding: 5px 10px; min-height: 30px; font-size: 13px; } .btn.rojo { background: #fff; color: var(--mal); border-color: #E8B4AC; } .btn:disabled { opacity: .5; }
+  .chip { display: inline-block; padding: 3px 9px; border-radius: 99px; font-size: 12px; font-weight: 600; background: #F0EEEA; color: #3A3A3E; white-space: nowrap; }
+  .chip.ok { background: var(--okCl); color: var(--ok); } .chip.av { background: var(--avCl); color: var(--av); } .chip.mal { background: var(--malCl); color: var(--mal); } .chip.az { background: var(--azCl); color: var(--az); } .chip.ac { background: var(--acCl); color: var(--acTx); }
+  input, select, textarea { padding: 9px 11px; border: 1px solid #D6D2CA; border-radius: 9px; font: inherit; font-size: 14px; background: #fff; color: var(--txt); min-width: 0; }
+  label.f { display: flex; flex-direction: column; gap: 4px; font-size: 13px; font-weight: 600; color: #3A3A3E; } label.f small { font-weight: 400; color: var(--sub); }
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; }
+  .nums { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 10px; } .nums div { background: #FAF9F6; border-radius: 12px; padding: 12px 14px; } .nums b { font-size: 22px; display: block; } .nums span { font-size: 12.5px; color: var(--sub); }
+  .ayuda { font-size: 13px; color: var(--sub); }
+  .aviso { padding: 11px 13px; border-radius: 10px; background: var(--avCl); color: var(--av); font-size: 14px; } .aviso.ok { background: var(--okCl); color: var(--ok); } .aviso.mal { background: var(--malCl); color: var(--mal); } .aviso.az { background: var(--azCl); color: var(--az); }
+  .tabla { overflow-x: auto; border: 1px solid var(--line); border-radius: 12px; background: #fff; }
+  table { border-collapse: collapse; width: 100%; } th { text-align: left; font-size: 11.5px; text-transform: uppercase; letter-spacing: .4px; color: var(--sub); background: #FAF9F6; padding: 9px 8px; border-bottom: 1px solid var(--line); white-space: nowrap; position: sticky; top: 0; }
+  td { padding: 6px 8px; border-top: 1px solid var(--line2); vertical-align: middle; font-size: 14px; } tr.baja td { opacity: .45; } tr.click { cursor: pointer; } tr.click:hover td { background: #FBFAF7; }
+  .prev input, .prev select { padding: 6px 7px; font-size: 13.5px; width: 100%; } .prev td { padding: 4px 5px; }
+  .prev .w-per { min-width: 150px; } .prev .w-pu { min-width: 130px; } .prev .w-rol { min-width: 120px; } .prev .w-nota { min-width: 140px; } .prev .w-h { width: 70px; } .prev .w-num { width: 92px; text-align: right; }
+  .prev .auto { font-variant-numeric: tabular-nums; text-align: right; white-space: nowrap; } .prev .sug { color: var(--acTx); cursor: pointer; text-decoration: underline dotted; }
+  .prev tfoot td { font-weight: 700; background: #FAF9F6; }
+  .num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .velo { position: fixed; inset: 0; background: rgba(0,0,0,.35); z-index: 40; display: flex; align-items: flex-start; justify-content: center; padding: 6vh 14px; overflow-y: auto; }
+  .modal { background: #fff; border-radius: 16px; padding: 20px; width: 100%; max-width: 640px; display: flex; flex-direction: column; gap: 12px; }
+  #toast { position: fixed; left: 50%; bottom: 22px; transform: translateX(-50%); background: var(--txt); color: #fff; padding: 12px 18px; border-radius: 12px; font-weight: 600; z-index: 60; max-width: 92vw; text-align: center; } #toast.mal { background: var(--mal); }
+  .login { max-width: 380px; margin: 12vh auto 0; display: flex; flex-direction: column; gap: 12px; text-align: center; padding: 0 20px; }
+  .spin { display: inline-block; width: 16px; height: 16px; border: 2px solid #D6D2CA; border-top-color: var(--txt); border-radius: 50%; animation: g .8s linear infinite; vertical-align: -3px; } @keyframes g { to { transform: rotate(360deg); } }
+  .tabs { display: flex; gap: 6px; flex-wrap: wrap; } .tabs button { padding: 8px 14px; border-radius: 99px; border: 1px solid #D6D2CA; background: #fff; font: inherit; font-size: 14px; cursor: pointer; } .tabs button.on { background: var(--txt); color: #fff; border-color: var(--txt); font-weight: 600; }
+  .eq { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 8px; }
+  .eqp { border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; display: flex; flex-direction: column; gap: 6px; background: #fff; } .eqp.d-Disponible { border-color: #7CC495; background: #F3FBF5; } .eqp.d-No.disponible { opacity: .6; }
+  .eqp .fila { gap: 6px; } .eqp select { padding: 5px 8px; font-size: 13px; }
+  .vacio { text-align: center; color: var(--sub); padding: 22px; }
+  @media (max-width: 700px) { main { padding: 16px 12px 70px; } .hw { padding: 10px 12px; } }
+</style>
+</head>
+<body>
+<section id="vLogin" class="login oculto">
+  <img src="logo-fonzi.png" alt="Fonzi" style="width:170px;margin:0 auto">
+  <div style="font-size:14px;letter-spacing:3px;color:var(--sub);font-weight:700">PRODUCCIÓN</div>
+  <p class="ayuda">Solo para Fonzi (usuarios admin). Entrá con tu usuario y contraseña.</p>
+  <input id="lgU" type="text" placeholder="Usuario o mail" autocomplete="username" autocapitalize="none" spellcheck="false">
+  <input id="lgC" type="password" placeholder="Contraseña" autocomplete="current-password">
+  <button class="btn" id="lgBtn">Entrar</button>
+  <div id="lgMsg"></div>
+</section>
+<div id="app" class="oculto">
+  <header class="top"><div class="hw"><img src="logo-fonzi.png" alt="Fonzi" style="height:28px">
+    <div class="nav" id="nav"><button data-v="eventos">Eventos</button><button data-v="pagos">Pagos</button><button data-v="ajustes">Ajustes</button></div>
+    <div class="yo"><span id="yoN"></span><a href="panel.html">Confirmaciones</a><a href="acreditar.html">Acreditación</a><button id="salir">Salir</button></div></div></header>
+  <main id="vista"></main>
+</div>
+<div id="velo" class="velo oculto"><div class="modal" id="modal"></div></div>
+<div id="toast" class="oculto"></div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script src="config.js"></script>
+<script>
+var $ = function (id) { return document.getElementById(id); };
+function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+var tT; function toast(m, mal, ms) { var t = $('toast'); t.textContent = m; t.className = mal ? 'mal' : ''; clearTimeout(tT); tT = setTimeout(function () { t.className = 'oculto'; }, ms || (mal ? 6000 : 2600)); }
+function falla(e) { toast(e.message || String(e), true); }
+function ocupado(b, t) { b.disabled = true; b.dataset.txt = b.innerHTML; b.innerHTML = '<span class="spin"></span> ' + (t || '…'); }
+function libre(b) { b.disabled = false; if (b.dataset.txt) b.innerHTML = b.dataset.txt; }
+function abrir(h) { $('modal').innerHTML = h; $('velo').classList.remove('oculto'); }
+function cerrar() { $('velo').classList.add('oculto'); $('modal').innerHTML = ''; }
+$('velo').onclick = function (e) { if (e.target === $('velo')) cerrar(); };
+function plata(n) { n = Math.round(+n || 0); return '$ ' + n.toLocaleString('es-AR'); }
+function num(v) { if (v == null || v === '') return null; var t = String(v).replace(/[^\d,.\-]/g, ''); if (/,/.test(t)) t = t.replace(/\./g, '').replace(',', '.'); else if (/^\-?\d{1,3}(\.\d{3})+$/.test(t)) t = t.replace(/\./g, ''); var n = parseFloat(t); return isFinite(n) ? n : null; }
+var MESES = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'], DIAS = ['dom', 'lun', 'mar', 'mié', 'jue', 'vie', 'sáb'];
+var MESES_L = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'], DIAS_L = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'];
+function fObj(iso) { if (!iso) return null; var p = String(iso).slice(0, 10).split('-'); return new Date(+p[0], +p[1] - 1, +p[2], 12); }
+function fCorta(iso) { var d = fObj(iso); return d ? DIAS[d.getDay()] + ' ' + d.getDate() + ' ' + MESES[d.getMonth()] + ' ' + String(d.getFullYear()).slice(2) : 'sin fecha'; }
+function fLarga(iso) { var d = fObj(iso); return d ? DIAS_L[d.getDay()] + ' ' + d.getDate() + ' de ' + MESES_L[d.getMonth()] : 'la fecha del evento'; }
+function hoyIso() { var d = new Date(); return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); }
+var sb = window.supabase.createClient(FZ.url, FZ.key);
+function rpc(fn, a) { return sb.rpc(fn, a || {}).then(function (r) { if (r.error) throw new Error(r.error.message); return r.data; }); }
+var S = { v: 'eventos', ini: null, ev: null, tab: 'previa', fil: 'proximos' };
+
+// ───────── sesión (mismo usuario que la app de siempre) ─────────
+function mailDe(u) { u = String(u || '').trim().toLowerCase(); return u.indexOf('@') >= 0 ? u : u + '@staff.fonzievents.com'; }
+function funcionAcceso(d) { return fetch(FZ.url.replace(/\/+$/, '') + '/functions/v1/staff-acceso', { method: 'POST', headers: { 'Content-Type': 'application/json', apikey: FZ.key, Authorization: 'Bearer ' + FZ.key }, body: JSON.stringify(d) })
+  .then(function (r) { return r.json().catch(function () { return {}; }).then(function (j) { if (!r.ok || j.error) throw new Error(j.error || 'No pude entrar.'); return j; }); }); }
+function verLogin(m) { $('app').classList.add('oculto'); $('vLogin').classList.remove('oculto'); $('lgMsg').innerHTML = m || ''; }
+$('lgC').onkeydown = $('lgU').onkeydown = function (e) { if (e.key === 'Enter') $('lgBtn').click(); };
+$('lgBtn').onclick = function () {
+  var u = $('lgU').value.trim(), c = $('lgC').value, b = this; if (!u || !c) { $('lgMsg').innerHTML = '<div class="aviso mal">Poné usuario y contraseña.</div>'; return; }
+  ocupado(b, 'Entrando…');
+  function con() { return sb.auth.signInWithPassword({ email: mailDe(u), password: c }).then(function (r) { if (r.error) throw r.error; }); }
+  con().catch(function (e) { if (u.indexOf('@') >= 0 || !/invalid/i.test(e.message)) throw e; return funcionAcceso({ usuario: u, clave: c }).then(con); })
+    .then(function () { libre(b); $('lgC').value = ''; entrar(); }).catch(function (e) { libre(b); $('lgMsg').innerHTML = '<div class="aviso mal">' + (/invalid/i.test(e.message) ? 'Usuario o contraseña incorrectos.' : esc(e.message)) + '</div>'; });
+};
+$('salir').onclick = function () { sb.auth.signOut().then(function () { location.reload(); }); };
+var ENTRANDO = false;
+function entrar() {
+  if (ENTRANDO) return; ENTRANDO = true;
+  $('vLogin').classList.add('oculto'); $('app').classList.remove('oculto');
+  rpc('ops_inicio').then(function (r) { S.ini = r; sb.auth.getUser().then(function (u) { $('yoN').textContent = (u.data.user && u.data.user.email || '').replace('@staff.fonzievents.com', ''); });
+    var q = new URLSearchParams(location.search).get('e'); if (q) abrirEvento(q); else ir('eventos'); })
+    .catch(function (e) { ENTRANDO = false; verLogin('<div class="aviso mal">' + esc(e.message) + '</div>'); });
+}
+document.querySelectorAll('#nav [data-v]').forEach(function (b) { b.onclick = function () { ir(b.getAttribute('data-v')); }; });
+function ir(v) { S.v = v; S.ev = null; history.replaceState(null, '', location.pathname); document.querySelectorAll('#nav [data-v]').forEach(function (b) { b.classList.toggle('on', b.getAttribute('data-v') === v); });
+  if (v === 'pagos') vPagos(); else if (v === 'ajustes') vAjustes(); else vEventos(); }
+function cfg() { return (S.ini && S.ini.config) || {}; }
+function fuentePlanilla() { return !S.ini || S.ini.fuente !== 'plataforma'; }
+
+// ───────── EVENTOS ─────────
+function estadoEv(e) { if (e.cerrado) return ['🔒 Cerrado', '']; if (e.fecha && e.fecha < hoyIso()) return ['✅ Realizado', 'ok']; return ['⏳ Próximo', 'az']; }
+function vEventos() {
+  $('vista').innerHTML = '<div class="vacio"><span class="spin"></span></div>';
+  rpc('ops_inicio').then(function (r) {
+    S.ini = r; var hoy = hoyIso();
+    var evs = r.eventos.filter(function (e) { return S.fil === 'todos' || (S.fil === 'proximos' ? !e.cerrado && (!e.fecha || e.fecha >= hoy) : S.fil === 'abiertos' ? !e.cerrado && e.fecha && e.fecha < hoy : e.cerrado); });
+    if (S.fil === 'proximos') evs.sort(function (a, b) { return String(a.fecha || '9').localeCompare(String(b.fecha || '9')); });
+    $('vista').innerHTML = (fuentePlanilla() ? '<div class="aviso az">Convivencia con la planilla de Gastos: los datos se copian desde Gastos (botón "🔄 Sincronizar con la plataforma"). La previa y la disponibilidad ya se pueden armar acá; los pagos se siguen registrando en Gastos hasta que en Ajustes pases a "la plataforma es la fuente".</div>' : '') +
+      '<div class="fila entre"><div><h1>Eventos</h1><p class="sub">Previa, convocatorias, disponibilidad y números de cada evento.</p></div><button class="btn" id="bNuevo">+ Nuevo evento</button></div>' +
+      '<div class="nums"><div><b>' + r.eventos.filter(function (e) { return !e.cerrado && (!e.fecha || e.fecha >= hoy); }).length + '</b><span>próximos</span></div><div><b>' + plata(r.pendiente) + '</b><span>falta pagar (honorarios + reintegros)</span></div><div><b>' + r.eventos.length + '</b><span>eventos en total</span></div></div>' +
+      '<div class="tabs">' + [['proximos', 'Próximos'], ['abiertos', 'Realizados sin cerrar'], ['cerrados', 'Cerrados'], ['todos', 'Todos']].map(function (t) { return '<button data-f="' + t[0] + '" class="' + (S.fil === t[0] ? 'on' : '') + '">' + t[1] + '</button>'; }).join('') + '</div>' +
+      (evs.length ? '<div class="tabla"><table><thead><tr><th>Evento</th><th>Fecha</th><th>Salón</th><th>Staff</th><th>Disponibles</th><th class="num">Honorarios</th><th class="num">Gastos</th><th class="num">Falta pagar</th><th>Estado</th></tr></thead><tbody>' +
+        evs.map(function (e) { var st = estadoEv(e); return '<tr class="click" data-e="' + e.id + '"><td><b>' + esc(e.nombre) + '</b>' + (e.tipo ? ' <span class="chip">' + esc(e.tipo) + '</span>' : '') + '</td><td>' + fCorta(e.fecha) + '</td><td>' + esc(e.salon) + '</td>' +
+          '<td>' + e.staff + (e.staff ? ' <span class="ayuda">(' + e.confirmados + ' ✓)</span>' : '') + '</td><td>' + (e.dispo || '') + '</td><td class="num">' + plata(e.honorarios) + '</td><td class="num">' + plata(e.gastos) + '</td><td class="num">' + (+e.falta ? '<b>' + plata(e.falta) + '</b>' : '—') + '</td><td><span class="chip ' + st[1] + '">' + st[0] + '</span></td></tr>'; }).join('') + '</tbody></table></div>'
+        : '<div class="card vacio">No hay eventos con ese filtro.</div>');
+    document.querySelectorAll('[data-f]').forEach(function (b) { b.onclick = function () { S.fil = b.getAttribute('data-f'); vEventos(); }; });
+    document.querySelectorAll('[data-e]').forEach(function (t) { t.onclick = function () { abrirEvento(t.getAttribute('data-e')); }; });
+    $('bNuevo').onclick = function () { modalEvento(null); };
+  }).catch(falla);
+}
+function modalEvento(e) {
+  e = e || {}; var ss = (S.ini && S.ini.salones) || [];
+  abrir('<div class="fila entre"><h2>' + (e.id ? 'Datos del evento' : 'Nuevo evento') + '</h2><button class="btn sec peq" id="mX">Cerrar</button></div><div class="grid">' +
+    '<label class="f">Nombre<input id="eN" value="' + esc(e.nombre || '') + '" placeholder="Boda Cami & Marcos"></label><label class="f">Fecha<input id="eF" type="date" value="' + esc(e.fecha || '') + '"></label>' +
+    '<label class="f">Salón<input id="eS" list="lSal" value="' + esc(e.salon || '') + '"><datalist id="lSal">' + ss.map(function (s) { return '<option value="' + esc(s.nombre) + '">'; }).join('') + '</datalist></label>' +
+    '<label class="f">Tipo<select id="eT">' + ['', 'Boda', 'XV', 'Cumpleaños', 'Bar/Bat Mitzvah', 'Corporativo', 'Otro'].map(function (t) { return '<option' + ((e.tipo || '') === t ? ' selected' : '') + '>' + t + '</option>'; }).join('') + '</select></label>' +
+    '<label class="f">Horario general<input id="eH" value="' + esc(e.horario || '') + '" placeholder="16 a 4"></label><label class="f">Invitados (pax)<input id="eP" inputmode="numeric" value="' + esc(e.pax || '') + '"></label></div>' +
+    '<label class="f">Viáticos / cómo llegar (para todos)<input id="eV" value="' + esc(e.viaticos || '') + '" placeholder="Transporte desde Palermo…"></label>' +
+    '<label class="f">Link del grupo de WhatsApp del evento<input id="eG" value="' + esc(e.link_grupo || '') + '" placeholder="https://chat.whatsapp.com/…"><small>Creás el grupo una vez en WhatsApp (Invitar → Link del grupo) y lo pegás acá: va solo en el mensaje de cada convocatoria con {grupo}.</small></label>' +
+    '<label class="f">Notas internas<textarea id="eNo" rows="2">' + esc(e.notas || '') + '</textarea></label>' + (e.id ? '<label class="f" style="flex-direction:row;gap:8px;align-items:center"><input type="checkbox" id="eC"' + (e.cerrado ? ' checked' : '') + '> Evento cerrado (no aparece para cargar gastos ni disponibilidad)</label>' : '') +
+    '<button class="btn" id="mOk">Guardar</button>');
+  $('mX').onclick = cerrar;
+  $('mOk').onclick = function () { var b = this; ocupado(b);
+    rpc('ops_guardar_evento', { p: { id: e.id || '', nombre: $('eN').value, fecha: $('eF').value, salon: $('eS').value, tipo: $('eT').value, horario: $('eH').value, pax: $('eP').value, viaticos: $('eV').value, link_grupo: $('eG').value.trim(), notas: $('eNo').value, cerrado: $('eC') ? $('eC').checked : false } })
+      .then(function (r) { cerrar(); toast('✓ Guardado'); S.ev = r; history.replaceState(null, '', '?e=' + r.evento.id); pintarEvento(); }).catch(function (er) { libre(b); falla(er); }); };
+}
+function abrirEvento(id) {
+  $('vista').innerHTML = '<div class="vacio"><span class="spin"></span> Cargando…</div>';
+  rpc('ops_evento', { p_id: id }).then(function (r) { S.ev = r; history.replaceState(null, '', '?e=' + id); document.querySelectorAll('#nav [data-v]').forEach(function (b) { b.classList.toggle('on', b.getAttribute('data-v') === 'eventos'); }); pintarEvento(); }).catch(falla);
+}
+function pintarEvento() {
+  var e = S.ev.evento, st = estadoEv(e);
+  $('vista').innerHTML = '<div class="fila entre"><div><a href="#" id="volver" style="font-weight:600;color:var(--acTx);text-decoration:none">← Eventos</a><h1 style="margin-top:6px">' + esc(e.nombre) + '</h1>' +
+    '<p class="sub">' + fCorta(e.fecha) + (e.salon ? ' · ' + esc(e.salon) : '') + (e.horario ? ' · ' + esc(e.horario) : '') + ' · <span class="chip ' + st[1] + '">' + st[0] + '</span></p></div>' +
+    '<div class="fila">' + (e.rsvp ? '<a class="btn sec" href="panel.html?e=' + e.rsvp + '">Invitados ↗</a><a class="btn sec" href="acreditar.html?e=' + e.rsvp + '">Acreditación ↗</a>' : '') + '<button class="btn sec" id="bDat">Datos del evento</button></div></div>' +
+    '<div class="tabs">' + [['previa', 'Previa y convocatoria'], ['dispo', 'Disponibilidad del equipo'], ['gastos', 'Gastos (' + S.ev.gastos.length + ')']].map(function (t) { return '<button data-t="' + t[0] + '" class="' + (S.tab === t[0] ? 'on' : '') + '">' + t[1] + '</button>'; }).join('') + '</div><div id="tab"></div>';
+  $('volver').onclick = function (x) { x.preventDefault(); ir('eventos'); };
+  $('bDat').onclick = function () { modalEvento(e); };
+  document.querySelectorAll('[data-t]').forEach(function (b) { b.onclick = function () { if (S.sucio && !confirm('Hay cambios sin guardar en la previa. ¿Salir igual?')) return; S.sucio = false; S.tab = b.getAttribute('data-t'); pintarEvento(); }; });
+  if (S.tab === 'dispo') tabDispo(); else if (S.tab === 'gastos') tabGastos(); else tabPrevia();
+}
+
+// ───────── PREVIA: una fila por persona, con horas, valor hora y monto sugerido ─────────
+var MOVS = ['Por su cuenta', 'Uber (lo paga Fonzi)', 'Con Adri', 'Transporte Fonzi', 'Otro'];
+var EST = { propuesta: ['Sin mandar', ''], enviada: ['Propuesta enviada', 'az'], confirmada: ['✓ Confirmó', 'ok'], rechazada: ['No puede', 'mal'], baja: ['Baja', 'mal'] };
+function horaNum(t) { var m = /^\s*(\d{1,2})(?:[:.](\d{2}))?\s*(?:hs?)?\s*$/.exec(String(t || '')); if (!m || +m[1] > 24 || +(m[2] || 0) > 59) return null; return +m[1] + (+(m[2] || 0)) / 60; }
+function horas(a, b) { var x = horaNum(a), y = horaNum(b); if (x == null || y == null) return null; if (y <= x) y += 24; return Math.round((y - x) * 100) / 100; }
+function redondear(n) { var r = +cfg().redondeo || 5000; return Math.round(n / r) * r; }
+function puestoDe(n) { return (S.ev.puestos || []).filter(function (p) { return String(p.nombre).toLowerCase() === String(n || '').toLowerCase(); })[0]; }
+function valorHora(f) { if (num(f.valor_hora)) return num(f.valor_hora); var p = puestoDe(f.puesto); return (p && +p.valor_hora) || +cfg().valor_hora || 10000; }
+function sugerido(f) { if (f.solo_acred) return +cfg().acred_monto || 50000; var h = horas(f.ingreso, f.salida); return h ? redondear(h * valorHora(f)) : null; }
+function celdaSug(sg, i) { return sg ? '<span class="sug" data-sug="' + i + '" title="Usar este monto">' + plata(sg) + '</span>' : '—'; }
+function hs(n) { return n == null ? '—' : String(Math.round(n * 100) / 100).replace('.', ','); }
+function tabPrevia() {
+  var filas = S.ev.filas.map(function (f) { return Object.assign({}, f); }), eq = S.ev.equipo, e = S.ev.evento;
+  S.sucio = false;
+  function pintar() {
+    var act = filas.filter(function (f) { return !f.baja; }), totH = 0, totM = 0, totHM = 0;
+    act.forEach(function (f) { var h = horas(f.ingreso, f.salida) || +f.horas || 0, m = num(f.honorarios) || 0; totM += m; if (h) { totH += h; if (m) totHM += h; } });
+    $('tab').innerHTML = '<div class="card" style="padding:12px"><div class="fila entre"><div class="fila"><b>' + act.length + ' personas</b><span class="chip ok">' + act.filter(function (f) { return f.estado === 'confirmada'; }).length + ' confirmaron</span>' +
+      '<span class="chip az">' + act.filter(function (f) { return f.estado === 'enviada'; }).length + ' esperando respuesta</span><span class="chip">' + act.filter(function (f) { return f.estado === 'propuesta'; }).length + ' sin mandar</span></div>' +
+      '<div class="fila"><button class="btn sec peq" id="pSug">Usar el sugerido en los que están vacíos</button><button class="btn sec peq" id="pNums">📋 Copiar números de los confirmados</button><button class="btn" id="pOk">Guardar previa</button></div></div>' +
+      '<p class="ayuda" style="margin:0">Valor hora por defecto ' + plata(cfg().valor_hora || 10000) + ' · redondeo a ' + plata(cfg().redondeo || 5000) + ' · turno solo acreditación ' + plata(cfg().acred_monto || 50000) + ' (se cambia en Ajustes). Tocá el sugerido para usarlo.</p></div>' +
+      '<div class="tabla prev"><table><thead><tr><th>#</th><th>Persona</th><th>Puesto</th><th>Rol extra</th><th>Nota interna</th><th>Ingreso</th><th>Salida</th><th class="num">Horas</th><th class="num">$ / hora</th><th class="num">Sugerido</th><th class="num">Honorarios</th><th class="num">Real / hora</th><th>Movilidad</th><th title="Solo turno de acreditación">Solo acred.</th><th>Estado</th><th></th></tr></thead><tbody>' +
+      filas.map(function (f, i) {
+        var h = horas(f.ingreso, f.salida), sg = sugerido(f), m = num(f.honorarios), st = EST[f.baja ? 'baja' : f.estado] || EST.propuesta, d = eq.filter(function (x) { return x.nombre.toLowerCase() === String(f.persona).toLowerCase(); })[0];
+        return '<tr class="' + (f.baja ? 'baja' : '') + '" data-i="' + i + '"><td class="ayuda">' + (i + 1) + '</td>' +
+          '<td class="w-per"><input data-k="persona" list="lEq" value="' + esc(f.persona) + '"' + (f.baja ? ' disabled' : '') + '>' + (d && d.dispo ? '<div class="ayuda" style="font-size:11.5px">' + esc(d.dispo) + (d.dispo_det ? ' · ' + esc(d.dispo_det) : '') + '</div>' : '') + '</td>' +
+          '<td class="w-pu"><input data-k="puesto" list="lPu" value="' + esc(f.puesto) + '"></td><td class="w-rol"><input data-k="rol_extra" value="' + esc(f.rol_extra) + '" placeholder="ej. en la ceremonia"></td>' +
+          '<td class="w-nota"><input data-k="nota_interna" value="' + esc(f.nota_interna) + '" placeholder="solo Fonzi"></td>' +
+          '<td class="w-h"><input data-k="ingreso" value="' + esc(f.ingreso) + '" placeholder="15:00"></td><td class="w-h"><input data-k="salida" value="' + esc(f.salida) + '" placeholder="3:00"></td>' +
+          '<td class="auto c-h">' + hs(h) + '</td><td class="w-num"><input data-k="valor_hora" inputmode="numeric" value="' + esc(f.valor_hora == null ? '' : Math.round(f.valor_hora)) + '" placeholder="' + Math.round(valorHora(Object.assign({}, f, { valor_hora: null }))) + '"></td>' +
+          '<td class="auto c-sug">' + celdaSug(sg, i) + '</td>' +
+          '<td class="w-num"><input data-k="honorarios" inputmode="numeric" value="' + esc(m ? Math.round(m) : '') + '"></td>' +
+          '<td class="auto ayuda c-real">' + (h && m ? plata(m / h) : '—') + '</td>' +
+          '<td><select data-k="movilidad"><option value=""></option>' + MOVS.map(function (o) { return '<option' + (f.movilidad === o ? ' selected' : '') + '>' + o + '</option>'; }).join('') + (f.movilidad && MOVS.indexOf(f.movilidad) < 0 ? '<option selected>' + esc(f.movilidad) + '</option>' : '') + '</select></td>' +
+          '<td style="text-align:center"><input type="checkbox" data-k="solo_acred"' + (f.solo_acred ? ' checked' : '') + ' style="width:18px;height:18px"></td>' +
+          '<td><span class="chip ' + st[1] + '">' + st[0] + '</span>' + (+f.pagado ? '<div class="ayuda" style="font-size:11.5px">pagado ' + plata(f.pagado) + '</div>' : '') + '</td>' +
+          '<td style="white-space:nowrap">' + (f.baja ? '<button class="btn sec peq" data-vuelve="' + i + '">Volver a sumar</button>' : (f.id ? '<button class="btn sec peq" data-wa="' + i + '" title="Mandar la propuesta por WhatsApp">WhatsApp</button> <button class="btn sec peq" data-mas="' + i + '">⋯</button>' : '<span class="ayuda">guardá para mandar</span>') + ' <button class="btn rojo peq" data-quitar="' + i + '" title="Quitar">✕</button>') + '</td></tr>';
+      }).join('') + '</tbody><tfoot><tr><td></td><td colspan="6"><button class="btn sec peq" id="pAdd">+ Persona</button></td><td class="num" id="ftH">' + hs(totH) + '</td><td></td><td></td><td class="num" id="ftM">' + plata(totM) + '</td><td class="num ayuda" id="ftP">' + (totHM ? 'prom. ' + plata(totM / totHM) : '') + '</td><td colspan="4"></td></tr></tfoot></table></div>' +
+      '<datalist id="lEq">' + eq.map(function (x) { return '<option value="' + esc(x.nombre) + '">' + esc(x.dispo || '') + '</option>'; }).join('') + '</datalist><datalist id="lPu">' + (S.ev.puestos || []).map(function (p) { return '<option value="' + esc(p.nombre) + '">'; }).join('') + '</datalist>' +
+      (e.link_grupo ? '' : '<p class="ayuda">Tip: pegá el link del grupo de WhatsApp del evento en "Datos del evento" y va solo en cada propuesta.</p>');
+    var tb = document.querySelector('.prev tbody');
+    // se actualizan solo las cuentas de la fila y el total (sin redibujar: no se pierde lo que estás escribiendo)
+    function cuentas(i) {
+      var f = filas[i], tr = tb.querySelector('tr[data-i="' + i + '"]'), h = horas(f.ingreso, f.salida), m = num(f.honorarios), sg = sugerido(f);
+      tr.querySelector('.c-h').textContent = hs(h); var cs = celdaSug(sg, i), cel = tr.querySelector('.c-sug'); if (cel.innerHTML !== cs) cel.innerHTML = cs;   // si no cambió no se toca (así el clic en el sugerido no se pierde) tr.querySelector('.c-real').textContent = h && m ? plata(m / h) : '—';
+      tr.querySelector('[data-k=valor_hora]').placeholder = Math.round(valorHora(Object.assign({}, f, { valor_hora: null })));
+      var tH = 0, tM = 0, tHM = 0; filas.forEach(function (x) { if (x.baja) return; var hh = horas(x.ingreso, x.salida) || +x.horas || 0, mm = num(x.honorarios) || 0; tM += mm; if (hh) { tH += hh; if (mm) tHM += hh; } });
+      $('ftH').textContent = hs(tH); $('ftM').textContent = plata(tM); $('ftP').textContent = tHM ? 'prom. ' + plata(tM / tHM) : '';
+    }
+    tb.oninput = tb.onchange = function (ev) {
+      var t = ev.target, tr = t.closest('tr[data-i]'), k = t.getAttribute('data-k'); if (!tr || !k) return; var i = +tr.getAttribute('data-i'), f = filas[i];
+      f[k] = t.type === 'checkbox' ? t.checked : t.value; S.sucio = true;
+      if (k === 'persona' && ev.type === 'change') { var p = eq.filter(function (x) { return x.nombre.toLowerCase() === t.value.toLowerCase(); })[0]; if (p && !f.movilidad && p.movilidad) { f.movilidad = /auto|propi/i.test(p.movilidad) ? 'Por su cuenta' : ''; tr.querySelector('[data-k=movilidad]').value = f.movilidad; } }
+      if (k === 'puesto' && ev.type === 'change') { var pu = puestoDe(t.value); if (pu && pu.horario && !f.ingreso && !f.salida) { var m = /^(\d{1,2}(?:[:.]\d{2})?)\s*(?:a|-)\s*(\d{1,2}(?:[:.]\d{2})?)/.exec(pu.horario); if (m) { f.ingreso = m[1]; f.salida = m[2]; tr.querySelector('[data-k=ingreso]').value = m[1]; tr.querySelector('[data-k=salida]').value = m[2]; } } }
+      cuentas(i);
+    };
+    tb.onclick = function (ev) {
+      var b = ev.target.closest('[data-sug],[data-quitar],[data-vuelve],[data-wa],[data-mas]'); if (!b) return;
+      if (b.hasAttribute('data-sug')) { var si = +b.getAttribute('data-sug'), f = filas[si]; f.honorarios = sugerido(f); S.sucio = true; tb.querySelector('tr[data-i="' + si + '"] [data-k=honorarios]').value = f.honorarios; cuentas(si); }
+      if (b.hasAttribute('data-quitar')) { var i = +b.getAttribute('data-quitar'), g = filas[i]; if (g.id && (g.enviada || +g.pagado)) { if (!confirm('¿Dar de baja a ' + g.persona + '? Ya se le mandó la convocatoria (queda como baja).')) return; g.baja = true; } else filas.splice(i, 1); S.sucio = true; pintar(); }
+      if (b.hasAttribute('data-vuelve')) { filas[+b.getAttribute('data-vuelve')].baja = false; S.sucio = true; pintar(); }
+      if (b.hasAttribute('data-wa')) { if (S.sucio) { toast('Primero guardá la previa', true); return; } mandarWa(filas[+b.getAttribute('data-wa')]); }
+      if (b.hasAttribute('data-mas')) { if (S.sucio) { toast('Primero guardá la previa', true); return; } menuFila(filas[+b.getAttribute('data-mas')]); }
+    };
+    $('pAdd').onclick = function () { filas.push({ persona: '', puesto: '', estado: 'propuesta', ingreso: '', salida: '' }); S.sucio = true; pintar(); var ins = document.querySelectorAll('[data-k=persona]'); ins[ins.length - 1].focus(); };
+    $('pSug').onclick = function () { var n = 0; filas.forEach(function (f) { if (!f.baja && !num(f.honorarios) && sugerido(f)) { f.honorarios = sugerido(f); n++; } }); S.sucio = S.sucio || n > 0; pintar(); toast(n ? '✓ ' + n + ' con el sugerido (falta guardar)' : 'No hay filas vacías con horario'); };
+    $('pNums').onclick = function () { var ts = filas.filter(function (f) { return !f.baja && f.estado === 'confirmada'; }).map(function (f) { var d = eq.filter(function (x) { return x.nombre.toLowerCase() === f.persona.toLowerCase(); })[0]; return d && d.celular ? f.persona + ': ' + telWa(d.celular) : null; }).filter(Boolean);
+      if (!ts.length) return toast('No hay confirmados con celular cargado', true); copiar(ts.join('\n'), '✓ ' + ts.length + ' números copiados: en WhatsApp, Nuevo grupo y pegalos'); };
+    $('pOk').onclick = function () { var b = this; ocupado(b, 'Guardando…');
+      rpc('ops_guardar_previa', { p_evento: e.id, p: filas.map(function (f) { return { id: f.id || '', persona: f.persona, puesto: f.puesto, rol_extra: f.rol_extra, nota_interna: f.nota_interna, ingreso: f.ingreso, salida: f.salida,
+        valor_hora: f.valor_hora === '' ? null : f.valor_hora, honorarios: f.honorarios, movilidad: f.movilidad, solo_acred: !!f.solo_acred, info: f.info, viaticos: f.viaticos, baja: !!f.baja }; }) })
+        .then(function (r) { S.ev = r; S.sucio = false; toast('✓ Previa guardada'); tabPrevia(); }).catch(function (er) { libre(b); falla(er); }); };
+  }
+  pintar();
+}
+function telWa(t) { t = String(t || '').replace(/\D/g, ''); if (!t) return ''; if (t.indexOf('54') === 0) return t.indexOf('549') === 0 ? t : '549' + t.slice(2); t = t.replace(/^0/, '').replace(/^(\d{2,4})15/, '$1'); return '549' + t; }
+function copiar(t, msg) { (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(function () { toast(msg || '✓ Copiado'); }).catch(function () { prompt('Copiá:', t); }); }
+function linkMi() { return location.origin + location.pathname.replace(/[^\/]*$/, '') + 'mi.html'; }
+function mensajePropuesta(f) {
+  var e = S.ev.evento, h = horas(f.ingreso, f.salida) || +f.horas, si = e.salon_info || {};
+  var v = { nombre: String(f.persona).split(' ')[0], evento: e.nombre, fecha: fLarga(e.fecha), salon: e.salon || '', puesto: f.puesto || 'a definir', horario: f.ingreso && f.salida ? f.ingreso + ' a ' + f.salida + ' hs' : (f.horario || e.horario || 'a confirmar'),
+    horas: hs(h), monto: num(f.honorarios) ? plata(f.honorarios) : 'a confirmar', movilidad: f.movilidad || 'a coordinar', info: [f.rol_extra ? 'Rol: ' + f.rol_extra : '', f.info, si.indicaciones, si.mapa ? 'Cómo llegar: ' + si.mapa : ''].filter(Boolean).join('\n'),
+    link: linkMi(), grupo: e.link_grupo ? 'Grupo del evento: ' + e.link_grupo : '' };
+  return String(cfg().msg_propuesta || '').replace(/\{(\w+)\}/g, function (m, k) { return v.hasOwnProperty(k) ? v[k] : m; }).replace(/\n{3,}/g, '\n\n').replace(/\n\s*\n$/, '').trim() + (e.link_grupo && !/\{grupo\}/.test(cfg().msg_propuesta || '') ? '\n' + v.grupo : '');
+}
+function mandarWa(f) {
+  var d = S.ev.equipo.filter(function (x) { return x.nombre.toLowerCase() === f.persona.toLowerCase(); })[0] || {}, tel = telWa(d.celular), t = mensajePropuesta(f);
+  var web = !/Android|iPhone|iPad/i.test(navigator.userAgent);
+  window.open((web ? 'https://web.whatsapp.com/send?' : 'https://api.whatsapp.com/send?') + (tel ? 'phone=' + tel + '&' : '') + 'text=' + encodeURIComponent(t), 'fonziwa');
+  if (f.estado === 'propuesta') rpc('ops_marcar', { p_id: f.id, p_que: 'enviada' }).then(function (r) { S.ev = r; tabPrevia(); }).catch(falla);
+  if (!tel) toast('No tiene celular cargado: elegí el chat en WhatsApp', true);
+}
+function menuFila(f) {
+  var d = S.ev.equipo.filter(function (x) { return x.nombre.toLowerCase() === f.persona.toLowerCase(); })[0] || {}, t = mensajePropuesta(f);
+  abrir('<div class="fila entre"><h2>' + esc(f.persona) + '</h2><button class="btn sec peq" id="mX">Cerrar</button></div>' +
+    '<div class="ayuda">' + [d.celular ? '📱 ' + esc(d.celular) : 'sin celular', d.mail ? '✉ ' + esc(d.mail) : 'sin mail', d.barrio ? esc(d.barrio) : '', d.movilidad ? esc(d.movilidad) : '', d.eventos ? d.eventos + ' eventos con Fonzi' : '', d.valor_hora_prom ? 'promedio ' + plata(d.valor_hora_prom) + '/h' : ''].filter(Boolean).join(' · ') + '</div>' +
+    '<label class="f">Info para la persona (sale en el mensaje)<textarea id="fInfo" rows="2">' + esc(f.info || '') + '</textarea></label>' +
+    '<label class="f">Mensaje de la propuesta<textarea id="fMsg" rows="9">' + esc(t) + '</textarea><small>El texto modelo se cambia en Ajustes.</small></label>' +
+    '<div class="fila"><button class="btn" id="fWa">WhatsApp</button>' + (d.mail ? '<a class="btn sec" id="fMail" href="mailto:' + esc(d.mail) + '?subject=' + encodeURIComponent('Fonzi · ' + S.ev.evento.nombre + ' · propuesta') + '&body=' + encodeURIComponent(t) + '">Mail</a>' : '') + '<button class="btn sec" id="fCp">Copiar</button></div>' +
+    '<h2 style="margin-top:6px">Estado</h2><div class="fila">' + [['propuesta', 'Sin mandar'], ['enviada', 'Propuesta enviada'], ['confirmada', '✓ Confirmó'], ['rechazada', 'No puede']].map(function (o) { return '<button class="btn ' + (f.estado === o[0] ? '' : 'sec') + ' peq" data-est="' + o[0] + '">' + o[1] + '</button>'; }).join('') + '</div>' +
+    (f.confirmo ? '<div class="ayuda">' + esc(f.confirmo) + '</div>' : ''));
+  $('mX').onclick = cerrar;
+  $('fInfo').oninput = function () { f.info = this.value; $('fMsg').value = mensajePropuesta(f); };
+  $('fWa').onclick = function () { var tel = telWa(d.celular); window.open((!/Android|iPhone|iPad/i.test(navigator.userAgent) ? 'https://web.whatsapp.com/send?' : 'https://api.whatsapp.com/send?') + (tel ? 'phone=' + tel + '&' : '') + 'text=' + encodeURIComponent($('fMsg').value), 'fonziwa'); guardarInfo('enviada'); };
+  if ($('fMail')) $('fMail').onclick = function () { this.href = 'mailto:' + d.mail + '?subject=' + encodeURIComponent('Fonzi · ' + S.ev.evento.nombre + ' · propuesta') + '&body=' + encodeURIComponent($('fMsg').value); guardarInfo('enviada'); };
+  $('fCp').onclick = function () { copiar($('fMsg').value); };
+  document.querySelectorAll('[data-est]').forEach(function (b) { b.onclick = function () { guardarInfo(b.getAttribute('data-est'), true); }; });
+  function guardarInfo(est, cierra) {
+    var filas = S.ev.filas.map(function (x) { return x.id === f.id ? Object.assign({}, x, { info: f.info }) : x; });
+    rpc('ops_guardar_previa', { p_evento: S.ev.evento.id, p: filas.map(function (x) { return Object.assign({}, x, { id: x.id }); }) })
+      .then(function () { return est === f.estado && est !== 'enviada' ? rpc('ops_evento', { p_id: S.ev.evento.id }) : rpc('ops_marcar', { p_id: f.id, p_que: est === f.estado ? 'nada' : est }); })
+      .then(function (r) { S.ev = r; if (cierra) cerrar(); tabPrevia(); if (cierra) toast('✓ ' + (EST[est] || [''])[0]); }).catch(falla);
+  }
+}
+
+// ───────── DISPONIBILIDAD: todo el equipo, ordenado (primero los que pueden) ─────────
+function tabDispo() {
+  var eq = S.ev.equipo, en = {}; S.ev.filas.forEach(function (f) { if (!f.baja) en[f.persona.toLowerCase()] = f; });
+  var cuenta = {}; eq.forEach(function (x) { var k = x.dispo || 'Sin respuesta'; cuenta[k] = (cuenta[k] || 0) + 1; });
+  $('tab').innerHTML = '<div class="card" style="padding:12px"><div class="fila">' + ['Disponible', 'Solo un turno', 'No sabe', 'Sin respuesta', 'No disponible'].map(function (k) { return '<span class="chip ' + (k === 'Disponible' ? 'ok' : k === 'No disponible' ? 'mal' : k === 'Sin respuesta' ? '' : 'av') + '">' + k + ': ' + (cuenta[k] || 0) + '</span>'; }).join('') +
+    '<button class="btn sec peq" id="dPed" style="margin-left:auto">📋 Copiar pedido de disponibilidad</button></div><p class="ayuda" style="margin:0">Cada uno la marca desde su app (mi.html). Acá la podés cargar vos si te la dicen por mensaje. "+ A la previa" lo suma con su movilidad.</p></div>' +
+    '<div class="eq">' + eq.map(function (x) { var ya = en[x.nombre.toLowerCase()];
+      return '<div class="eqp d-' + esc(String(x.dispo || '').replace(' ', '.')) + '"><div class="fila entre"><b>' + esc(x.nombre) + '</b>' + (ya ? '<span class="chip ' + (EST[ya.estado] || EST.propuesta)[1] + '">En la previa · ' + (EST[ya.estado] || EST.propuesta)[0] + '</span>' : '') + '</div>' +
+        '<div class="ayuda">' + [x.eventos ? x.eventos + ' eventos' : 'sin eventos todavía', x.ultimo ? 'último ' + fCorta(x.ultimo) : '', x.barrio, x.movilidad, x.valor_hora_prom ? plata(x.valor_hora_prom) + '/h prom.' : ''].filter(Boolean).map(esc).join(' · ') + '</div>' +
+        '<div class="fila"><select data-dp="' + esc(x.nombre) + '">' + [['', 'Sin respuesta'], ['Disponible', 'Disponible'], ['Solo un turno', 'Solo un turno'], ['No sabe', 'No sabe'], ['No disponible', 'No disponible']].map(function (o) { return '<option value="' + o[0] + '"' + ((x.dispo || '') === o[0] ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') + '</select>' +
+        (x.dispo_det ? '<span class="ayuda">“' + esc(x.dispo_det) + '”</span>' : '') + (ya ? '' : '<button class="btn sec peq" data-add="' + esc(x.nombre) + '" style="margin-left:auto">+ A la previa</button>') + '</div></div>'; }).join('') + '</div>';
+  document.querySelectorAll('[data-dp]').forEach(function (s) { s.onchange = function () { rpc('ops_dispo', { p_evento: S.ev.evento.id, p_persona: s.getAttribute('data-dp'), p_estado: s.value, p_detalle: '' }).then(function (r) { S.ev = r; tabDispo(); toast('✓ Guardado'); }).catch(falla); }; });
+  document.querySelectorAll('[data-add]').forEach(function (b) { b.onclick = function () { var n = b.getAttribute('data-add'), x = eq.filter(function (y) { return y.nombre === n; })[0];
+    var filas = S.ev.filas.concat([{ persona: n, puesto: '', movilidad: /auto|propi/i.test(x.movilidad || '') ? 'Por su cuenta' : '' }]);
+    rpc('ops_guardar_previa', { p_evento: S.ev.evento.id, p: filas }).then(function (r) { S.ev = r; tabDispo(); toast('✓ ' + n + ' sumado a la previa'); }).catch(falla); }; });
+  $('dPed').onclick = function () { var e = S.ev.evento; copiar('¡Hola equipo! Tenemos ' + e.nombre + ' el ' + fLarga(e.fecha) + (e.salon ? ' en ' + e.salon : '') + (e.horario ? ' (' + e.horario + ')' : '') + '. ¿Quién puede? Marquen su disponibilidad acá: ' + linkMi(), '✓ Mensaje copiado: pegalo en el grupo del staff'); };
+}
+function tabGastos() {
+  var gs = S.ev.gastos, tot = gs.reduce(function (a, g) { return a + (+g.monto || 0); }, 0);
+  $('tab').innerHTML = gs.length ? '<div class="tabla"><table><thead><tr><th>Fecha</th><th>Concepto</th><th>Categoría</th><th>Pagó</th><th class="num">Monto</th><th>Estado</th><th>Ticket</th></tr></thead><tbody>' + gs.map(function (g) {
+    return '<tr><td>' + fCorta(g.fecha) + '</td><td>' + esc(g.concepto) + (g.obs ? '<div class="ayuda">' + esc(g.obs) + '</div>' : '') + '</td><td>' + esc(g.categoria) + '</td><td>' + esc(g.quien_pago) + '</td><td class="num">' + plata(g.monto) + '</td><td><span class="chip ' + (g.estado === 'Pendiente' ? 'av' : 'ok') + '">' + esc(g.estado) + '</span></td><td>' + (g.link ? '<a href="' + esc(g.link) + '" target="_blank" rel="noopener">ver ↗</a>' : '') + '</td></tr>'; }).join('') +
+    '</tbody><tfoot><tr><td colspan="4"><b>Total</b></td><td class="num"><b>' + plata(tot) + '</b></td><td colspan="2"></td></tr></tfoot></table></div>' : '<div class="card vacio">Todavía no hay gastos cargados para este evento.</div>';
+}
+
+// ───────── PAGOS (a varios a la vez) ─────────
+function vPagos() {
+  $('vista').innerHTML = '<div class="vacio"><span class="spin"></span></div>';
+  rpc('ops_pagos').then(function (ps) {
+    var medios = cfg().medios || ['Efectivo', 'Transferencia'], bloq = fuentePlanilla();
+    var deuda = function (p) { return p.honorarios.reduce(function (a, h) { return a + +h.saldo; }, 0) + p.gastos.reduce(function (a, g) { return a + +g.monto; }, 0); };
+    $('vista').innerHTML = '<div><h1>Pagos</h1><p class="sub">Tildá lo que pagás. Podés pagarle a todos juntos o a cada uno por separado.</p></div>' +
+      (bloq ? '<div class="aviso">Mientras convivan, los pagos se registran en la app de Gastos (la planilla es la fuente y se copia acá al sincronizar). Esta lista es para ver lo pendiente.</div>' : '') +
+      (ps.length ? '<div class="card" style="position:sticky;top:60px;z-index:5;flex-direction:row;flex-wrap:wrap;justify-content:space-between;align-items:center;padding:12px 14px;border-color:var(--ac)"><div class="fila"><button class="btn sec peq" id="gT">Tildar todo</button><button class="btn sec peq" id="gN">Destildar todo</button>' +
+        '<label class="f" style="flex-direction:row;align-items:center;gap:6px">Fecha <input type="date" id="gF" value="' + hoyIso() + '"></label></div><button class="btn" id="gPag"' + (bloq ? ' disabled' : '') + '>Pagar lo tildado</button></div>' +
+        '<div class="grid" style="grid-template-columns:repeat(auto-fill,minmax(320px,1fr))">' + ps.map(function (p, i) {
+          return '<section class="card" data-i="' + i + '"><div class="fila entre"><label class="fila" style="gap:8px"><input type="checkbox" data-pt="' + i + '" checked style="width:18px;height:18px"><h2>' + esc(p.persona) + '</h2></label><span class="ayuda">le debemos <b style="color:var(--txt)">' + plata(deuda(p)) + '</b></span></div>' +
+            (p.alias ? '<div class="ayuda">Alias / CBU: <b style="color:var(--txt)">' + esc(p.alias) + '</b> · <a href="#" data-cp="' + esc(p.alias) + '">copiar</a></div>' : '') +
+            p.honorarios.map(function (h, j) { return '<div class="fila entre" style="border-top:1px solid var(--line2);padding-top:6px"><label class="fila" style="gap:8px;flex:1"><input type="checkbox" data-h="' + i + '-' + j + '" checked><span><b>' + esc(h.evento) + '</b> · Honorarios <span class="ayuda">' + fCorta(h.fecha) + (+h.pagado ? ' · ya pagado ' + plata(h.pagado) : '') + '</span></span></label><input data-hm="' + i + '-' + j + '" inputmode="numeric" value="' + Math.round(h.saldo) + '" style="width:110px;text-align:right"></div>'; }).join('') +
+            p.gastos.map(function (g, j) { return '<div class="fila entre" style="border-top:1px solid var(--line2);padding-top:6px"><label class="fila" style="gap:8px;flex:1"><input type="checkbox" data-g="' + i + '-' + j + '" checked><span><b>' + esc(g.evento) + '</b> · Reintegro: ' + esc(g.concepto) + (g.link ? ' <a href="' + esc(g.link) + '" target="_blank" rel="noopener">ticket ↗</a>' : '') + '</span></label><b>' + plata(g.monto) + '</b></div>'; }).join('') +
+            '<label class="f">Medio<select data-me="' + i + '">' + medios.map(function (m) { return '<option>' + esc(m) + '</option>'; }).join('') + '</select></label></section>'; }).join('') + '</div>'
+        : '<div class="card vacio">✓ No hay nada pendiente.</div>');
+    if (!ps.length) return;
+    function elegido(i) { var p = ps[i], hon = [], gas = [], tot = 0;
+      p.honorarios.forEach(function (h, j) { if (document.querySelector('[data-h="' + i + '-' + j + '"]').checked) { var m = num(document.querySelector('[data-hm="' + i + '-' + j + '"]').value); if (m > 0) { hon.push({ id: h.id, monto: m }); tot += m; } } });
+      p.gastos.forEach(function (g, j) { if (document.querySelector('[data-g="' + i + '-' + j + '"]').checked) { gas.push(g.id); tot += +g.monto; } }); return { hon: hon, gas: gas, tot: tot }; }
+    function barra() { var n = 0, t = 0; ps.forEach(function (p, i) { var e = elegido(i); if (e.tot) { n++; t += e.tot; }
+      var cs = document.querySelectorAll('section[data-i="' + i + '"] [data-h], section[data-i="' + i + '"] [data-g]'), on = 0; cs.forEach(function (c) { if (c.checked) on++; }); var pt = document.querySelector('[data-pt="' + i + '"]'); pt.checked = on > 0; pt.indeterminate = on > 0 && on < cs.length; });
+      $('gPag').textContent = n ? 'Pagar lo tildado: ' + n + (n > 1 ? ' personas · ' : ' persona · ') + plata(t) : 'No hay nada tildado'; if (!bloq) $('gPag').disabled = !n; }
+    barra();
+    $('vista').onchange = $('vista').oninput = function (ev) { var t = ev.target; if (t.hasAttribute && t.hasAttribute('data-pt')) document.querySelectorAll('section[data-i="' + t.getAttribute('data-pt') + '"] [data-h], section[data-i="' + t.getAttribute('data-pt') + '"] [data-g]').forEach(function (c) { c.checked = t.checked; }); barra(); };
+    $('gT').onclick = function () { document.querySelectorAll('[data-h],[data-g]').forEach(function (c) { c.checked = true; }); barra(); };
+    $('gN').onclick = function () { document.querySelectorAll('[data-h],[data-g]').forEach(function (c) { c.checked = false; }); barra(); };
+    document.querySelectorAll('[data-cp]').forEach(function (a) { a.onclick = function (e) { e.preventDefault(); copiar(a.getAttribute('data-cp')); }; });
+    $('gPag').onclick = function () { var b = this, xs = [];
+      ps.forEach(function (p, i) { var e = elegido(i); if (e.tot) xs.push({ persona: p.persona, medio: document.querySelector('[data-me="' + i + '"]').value, hon: e.hon, gas: e.gas, tot: e.tot }); });
+      if (!xs.length || !confirm('¿Registrar ' + xs.length + ' pago' + (xs.length > 1 ? 's' : '') + '?\n\n' + xs.map(function (x) { return '· ' + x.persona + ': ' + plata(x.tot) + ' (' + x.medio + ')'; }).join('\n'))) return;
+      ocupado(b, 'Registrando…');
+      rpc('ops_pagar', { p_fecha: $('gF').value, p: xs }).then(function (r) { toast('✓ ' + r.personas + ' pagos registrados · ' + plata(r.total), false, 6000); vPagos(); }).catch(function (e) { libre(b); falla(e); }); };
+  }).catch(falla);
+}
+
+// ───────── AJUSTES ─────────
+function vAjustes() {
+  var c = cfg(), pu = (S.ini && S.ini.puestos) || [];
+  $('vista').innerHTML = '<div><h1>Ajustes</h1><p class="sub">Montos sugeridos de la previa, mensaje de la propuesta y puestos.</p></div>' +
+    '<div class="card"><h2>Montos sugeridos</h2><div class="grid"><label class="f">Valor hora por defecto<input id="cVh" inputmode="numeric" value="' + esc(c.valor_hora || 10000) + '"><small>Si el puesto tiene su valor, usa ese.</small></label>' +
+    '<label class="f">Redondear a múltiplos de<input id="cRe" inputmode="numeric" value="' + esc(c.redondeo || 5000) + '"></label>' +
+    '<label class="f">Turno solo acreditación: monto<input id="cAm" inputmode="numeric" value="' + esc(c.acred_monto || 50000) + '"></label><label class="f">Turno solo acreditación: horas<input id="cAh" inputmode="numeric" value="' + esc(c.acred_horas || 4) + '"></label></div>' +
+    '<label class="f">Mensaje de la propuesta (WhatsApp y mail)<textarea id="cMsg" rows="8">' + esc(c.msg_propuesta || '') + '</textarea><small>Palabras que se completan solas: {nombre} {evento} {fecha} {salon} {puesto} {horario} {horas} {monto} {movilidad} {info} {link} {grupo}</small></label>' +
+    '<button class="btn" id="cOk" style="align-self:flex-start">Guardar</button></div>' +
+    '<div class="card"><h2>Puestos</h2><p class="ayuda" style="margin:0">El horario se completa solo en la previa al elegir el puesto. El valor hora del puesto pisa el general.</p><div class="tabla"><table><thead><tr><th>Puesto</th><th>Horario</th><th class="num">Valor hora</th><th>Info</th><th></th></tr></thead><tbody>' +
+      pu.map(function (p) { return '<tr><td><b>' + esc(p.nombre) + '</b></td><td>' + esc(p.horario) + '</td><td class="num">' + (p.valor_hora ? plata(p.valor_hora) : '<span class="ayuda">general</span>') + '</td><td class="ayuda">' + esc(p.info) + '</td><td><button class="btn sec peq" data-pu="' + esc(p.nombre) + '">Editar</button></td></tr>'; }).join('') +
+      '</tbody></table></div><button class="btn sec peq" id="puN" style="align-self:flex-start">+ Puesto</button></div>' +
+    '<div class="card"><h2>Fuente de los datos</h2><p class="ayuda" style="margin:0">Hoy: <b>' + (fuentePlanilla() ? 'la planilla de Gastos (convivencia)' : 'la plataforma') + '</b>. Cuando pases a la plataforma, la planilla deja de pisar los datos y los pagos se registran acá. Hacelo después de sincronizar por última vez y revisar que esté todo.</p>' +
+      '<button class="btn ' + (fuentePlanilla() ? '' : 'sec') + '" id="fSw" style="align-self:flex-start">' + (fuentePlanilla() ? 'Pasar a la plataforma' : 'Volver a la planilla') + '</button></div>';
+  $('cOk').onclick = function () { var b = this; ocupado(b);
+    rpc('ops_config_guardar', { p: { valor_hora: num($('cVh').value) || 10000, redondeo: num($('cRe').value) || 5000, acred_monto: num($('cAm').value) || 50000, acred_horas: num($('cAh').value) || 4, msg_propuesta: $('cMsg').value } })
+      .then(function (r) { S.ini.config = r; libre(b); toast('✓ Guardado'); }).catch(function (e) { libre(b); falla(e); }); };
+  function editarPuesto(p) { p = p || {};
+    abrir('<div class="fila entre"><h2>' + (p.nombre ? esc(p.nombre) : 'Nuevo puesto') + '</h2><button class="btn sec peq" id="mX">Cerrar</button></div><div class="grid"><label class="f">Nombre<input id="pN" value="' + esc(p.nombre || '') + '"' + (p.nombre ? ' disabled' : '') + '></label>' +
+      '<label class="f">Horario<input id="pH" value="' + esc(p.horario || '') + '" placeholder="18 a 4"></label><label class="f">Valor hora (vacío = general)<input id="pV" inputmode="numeric" value="' + esc(p.valor_hora || '') + '"></label></div><label class="f">Info para la convocatoria<textarea id="pI" rows="2">' + esc(p.info || '') + '</textarea></label>' +
+      '<div class="fila entre">' + (p.nombre ? '<button class="btn rojo" id="pB">Borrar</button>' : '<span></span>') + '<button class="btn" id="pOk">Guardar</button></div>');
+    $('mX').onclick = cerrar;
+    $('pOk').onclick = function () { rpc('ops_puesto_guardar', { p: { nombre: $('pN').value, horario: $('pH').value, valor_hora: $('pV').value, info: $('pI').value } }).then(function (r) { S.ini.puestos = r; cerrar(); vAjustes(); }).catch(falla); };
+    if ($('pB')) $('pB').onclick = function () { if (confirm('¿Borrar el puesto?')) rpc('ops_puesto_guardar', { p: { nombre: p.nombre, borrar: true } }).then(function (r) { S.ini.puestos = r; cerrar(); vAjustes(); }).catch(falla); };
+  }
+  document.querySelectorAll('[data-pu]').forEach(function (b) { b.onclick = function () { editarPuesto(pu.filter(function (p) { return p.nombre === b.getAttribute('data-pu'); })[0]); }; });
+  $('puN').onclick = function () { editarPuesto(null); };
+  $('fSw').onclick = function () { var a = fuentePlanilla() ? 'plataforma' : 'sheets';
+    if (prompt(a === 'plataforma' ? 'Desde ahora la planilla de Gastos deja de copiar datos acá y los pagos se registran en la plataforma.\nSincronizá por última vez antes.\n\nPara seguir escribí PLATAFORMA' : 'La planilla vuelve a ser la fuente (al sincronizar pisa lo de acá). Para seguir escribí PLANILLA') !== (a === 'plataforma' ? 'PLATAFORMA' : 'PLANILLA')) return;
+    rpc('ops_fuente', { p_valor: a }).then(function (v) { S.ini.fuente = v; vAjustes(); toast('✓ Listo'); }).catch(falla); };
+}
+
+// ───────── arranque ─────────
+if (!window.FZ || /PEGAR/.test(FZ.url)) verLogin('<div class="aviso mal">Falta configurar la conexión (config.js).</div>');
+else sb.auth.getSession().then(function (r) { if (r.data && r.data.session) entrar(); else verLogin(''); });
+window.addEventListener('beforeunload', function (e) { if (S.sucio) { e.preventDefault(); e.returnValue = ''; } });
+</script>
+</body>
+</html>
