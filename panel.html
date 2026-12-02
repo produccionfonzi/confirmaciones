@@ -93,7 +93,7 @@
   .salonEd label.f input, .salonEd label.f select { width: 100% !important; } .salonEd .dos { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; } .salonEd .btns { display: flex; flex-wrap: wrap; gap: 6px; } .salonEd h3 { margin: 0; font-size: 15px; }
   @media (max-width: 760px) { .salonEdit { grid-template-columns: minmax(0, 1fr); } .salonEd { order: -1; position: static; border-left: 0; padding-left: 0; max-height: none; } } .salon { position: relative; width: 100%; border: 2px solid #CFC9BE; border-radius: 10px; background-color: #FBFAF7; background-image: linear-gradient(#EEEAE2 1px, transparent 1px), linear-gradient(90deg, #EEEAE2 1px, transparent 1px); user-select: none; -webkit-user-select: none; }
   .mesa { position: absolute; box-sizing: border-box; border-radius: 50%; background: #fff; border: 2px solid #BDB6A9; display: flex; flex-direction: column; align-items: center; justify-content: center; cursor: pointer; line-height: 1.05; text-align: center; overflow: hidden; color: var(--txt); }
-  .mesa.rect { border-radius: 5px; flex-direction: row; gap: .35em; } .mesa b { font-size: 1.15em; font-weight: 800; } .mesa small { font-size: .78em; font-weight: 600; color: #4A453E; } .zona b { font-size: .9em; }
+  .mesa.rect { border-radius: 5px; flex-direction: row; gap: .35em; } .mesa.rect.col { flex-direction: column; gap: 0; } .mesa.sinN small { display: none; } .mesa.encima, .zona.encima { overflow: visible; z-index: 3; } .zona.vert b { writing-mode: vertical-rl; transform: rotate(180deg); } .mesa, .zona { padding: 0 2px; white-space: nowrap; } .zona { white-space: normal; } .mesa b { font-size: 1.15em; font-weight: 800; } .mesa small { font-size: .78em; font-weight: 600; color: #4A453E; } .zona b { font-size: .9em; }
   .mesa.media { background: #FFF6E2; border-color: #E9B949; } .mesa.llena { background: #DDF2E3; border-color: #1F8A4C; } .mesa.mas { background: #FCEDEB; border-color: #B4362A; }
   .zona { position: absolute; box-sizing: border-box; display: flex; align-items: center; justify-content: center; border: 2px dashed #A79F92; border-radius: 4px; color: #5A544B; font-size: 1.05em; text-align: center; overflow: hidden; z-index: 0; background: rgba(230, 225, 215, .55); }
   .zona.z-pista { background: repeating-linear-gradient(45deg, #EDE7F6, #EDE7F6 8px, #E4DCF1 8px, #E4DCF1 16px); border-color: #9C8BC4; color: #4B3A78; }
@@ -867,7 +867,21 @@ function lienzo(c, ocup, editar) {
 function ajustarLienzo() {
   var cv = $('sCan'); if (!cv) return; var c = SS.plano, z = cv.parentNode, wr = z.parentNode;
   var alto = Math.max(240, window.innerHeight - (window.innerWidth < 760 ? 140 : 190)), base = Math.min(wr.clientWidth, alto * c.ancho / c.alto), w = Math.round(base * SS.zoom / 100);
-  z.style.width = w + 'px'; cv.style.fontSize = Math.max(11, Math.min(30, w / c.ancho * 0.6)) + 'px';
+  var fs = Math.max(11, Math.min(30, w / c.ancho * 0.6));
+  z.style.width = w + 'px'; cv.style.fontSize = fs + 'px';
+  // cada mesa (y pista, barra…) achica su letra hasta que el texto entre en su tamaño
+  // si es muy chica: primero achica la letra, después deja solo el número, y si igual no entra lo muestra encima (nunca cortado)
+  cv.querySelectorAll('.mesa, .zona').forEach(function (el) {
+    el.classList.remove('sinN', 'encima');
+    if (el.classList.contains('rect')) el.classList.toggle('col', el.clientHeight > el.clientWidth * 0.9);
+    if (el.classList.contains('zona')) el.classList.toggle('vert', el.clientHeight > el.clientWidth * 1.4);
+    function entra() { return el.scrollWidth <= el.clientWidth + 1 && el.scrollHeight <= el.clientHeight + 1; }
+    function achicar(min) { var f = parseFloat(el.style.fontSize) || fs; while (f > min && !entra()) { f = Math.max(min, f * 0.9); el.style.fontSize = f + 'px'; } }
+    el.style.fontSize = fs + 'px'; achicar(9);
+    if (!entra() && el.querySelector('small')) { el.classList.add('sinN'); el.style.fontSize = fs + 'px'; achicar(9); }
+    if (!entra()) achicar(6);
+    if (!entra()) el.classList.add('encima');
+  });
 }
 window.addEventListener('resize', ajustarLienzo);
 function editarPlano(c) {
