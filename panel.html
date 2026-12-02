@@ -85,7 +85,10 @@
   .soloPrint { display: none; }
   .cerWrap > * { min-width: 0; }
   @media (max-width: 760px) { .cerWrap { grid-template-columns: minmax(0, 1fr); } #cLados input[data-ln] { flex-basis: 100% !important; } .cerLista { position: static; max-height: 300px; } .cerBarra { top: 56px; } }
-  .salonWrap { overflow: auto; max-height: 80vh; } .salonZ { min-width: 100%; } .salon { position: relative; width: 100%; border: 2px solid #CFC9BE; border-radius: 10px; background-color: #FBFAF7; background-image: linear-gradient(#EEEAE2 1px, transparent 1px), linear-gradient(90deg, #EEEAE2 1px, transparent 1px); user-select: none; -webkit-user-select: none; }
+  .salonWrap { overflow: auto; max-height: calc(100vh - 120px); } .salonZ { margin: 0 auto; }
+  .salonEdit { display: grid; grid-template-columns: minmax(0, 1fr) 270px; gap: 16px; align-items: start; } .salonEd { position: sticky; top: 70px; display: flex; flex-direction: column; gap: 10px; border-left: 1px solid var(--line2); padding-left: 16px; max-height: calc(100vh - 90px); overflow-y: auto; }
+  .salonEd label.f input, .salonEd label.f select { width: 100% !important; } .salonEd .dos { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; } .salonEd .btns { display: flex; flex-wrap: wrap; gap: 6px; } .salonEd h3 { margin: 0; font-size: 15px; }
+  @media (max-width: 760px) { .salonEdit { grid-template-columns: minmax(0, 1fr); } .salonEd { order: -1; position: static; border-left: 0; padding-left: 0; max-height: none; } } .salon { position: relative; width: 100%; border: 2px solid #CFC9BE; border-radius: 10px; background-color: #FBFAF7; background-image: linear-gradient(#EEEAE2 1px, transparent 1px), linear-gradient(90deg, #EEEAE2 1px, transparent 1px); user-select: none; -webkit-user-select: none; }
   .mesa { position: absolute; box-sizing: border-box; border-radius: 50%; background: #fff; border: 2px solid #BDB6A9; display: flex; flex-direction: column; align-items: center; justify-content: center; cursor: pointer; line-height: 1.05; text-align: center; overflow: hidden; color: var(--txt); }
   .mesa.rect { border-radius: 5px; } .mesa b { font-size: 1em; } .mesa small { font-size: .72em; color: var(--sub); }
   .mesa.media { background: #FFF6E2; border-color: #E9B949; } .mesa.llena { background: #DDF2E3; border-color: #1F8A4C; } .mesa.mas { background: #FCEDEB; border-color: #B4362A; }
@@ -794,17 +797,10 @@ function tabSalon() {
     h += '<div class="card noPrint"><div class="fila entre"><h2>Plano del salón</h2><div class="seg" role="group"><button type="button" data-sm="ubicar" class="' + (SS.modo === 'ubicar' ? 'on' : '') + '">Ubicar invitados</button><button type="button" data-sm="editar" class="' + (SS.modo === 'editar' ? 'on' : '') + '">Armar el plano</button></div></div>' +
       '<div class="fila" style="gap:18px"><label class="chk"><input type="checkbox" id="sOn"' + (c.on ? ' checked' : '') + '>Usar plano de mesas en este evento</label>' +
       '<label class="chk"><input type="checkbox" id="sMo"' + (c.mostrar ? ' checked' : '') + '>Mostrarle la mesa al invitado (en la invitación y en el mail del QR)</label></div>' +
-      (SS.modo === 'editar' ? '<div class="fila"><label class="f" style="flex-direction:row;align-items:center">Ancho del salón <input id="sAn" type="number" min="2" max="300" step="0.5" value="' + c.ancho + '" style="width:90px"> m</label>' +
-        '<label class="f" style="flex-direction:row;align-items:center">Largo <input id="sAl" type="number" min="2" max="300" step="0.5" value="' + c.alto + '" style="width:90px"> m</label>' +
-        '<span class="ayuda">Si no tenés las medidas, poné la proporción (por ej. 16 × 9).</span></div>' +
-        '<div class="fila"><button class="btn sec peq" id="sAddR">+ Mesa redonda</button><button class="btn sec peq" id="sAddC">+ Mesa rectangular</button>' +
-        Object.keys(ZONAS).map(function (k) { return '<button class="btn sec peq" data-zn="' + k + '">+ ' + ZONAS[k][0] + '</button>'; }).join('') + '</div>' +
-        '<p class="ayuda" style="margin:0">Arrastrá las mesas, la pista, el escenario o la barra para ubicarlos. Tocá uno para cambiarle nombre, tamaño, lugares o forma.</p>' +
-        '<div class="fila"><select id="sPl" style="max-width:240px"><option value="">Planos guardados…</option></select><button class="btn sec peq" id="sPlU">Usar este plano</button><button class="btn sec peq" id="sPlG">Guardar como plano del salón…</button><button class="btn rojo peq" id="sPlB">Borrar guardado</button></div>' : '') +
       '<div class="fila entre"><span class="ayuda">' + c.mesas.length + ' mesas · ' + lug + ' lugares' + (SS.sucio ? ' · <b style="color:var(--mal)">Hay cambios sin guardar</b>' : '') + '</span><button class="btn" id="sOk"' + (SS.sucio ? '' : ' style="opacity:.6"') + '>Guardar plano</button></div></div>';
   } else if (!c.on) { $('tab').innerHTML = '<div class="card vacio">Fonzi todavía no armó el plano del salón.</div>'; return; }
   if (SS.modo === 'editar') {
-    h += '<div class="card">' + zoomBar() + '<div class="salonWrap"><div class="salonZ" style="width:' + SS.zoom + '%">' + lienzo(c, ocup, true) + '</div></div><div id="sEd"></div></div>';
+    h += '<div class="card"><div class="salonEdit"><div style="min-width:0">' + zoomBar() + '<div class="salonWrap"><div class="salonZ">' + lienzo(c, ocup, true) + '</div></div></div><div class="salonEd" id="sEd"></div></div></div>';
   } else {
     h += (adm && !c.on ? '<div class="aviso noPrint">El plano está apagado: tildá "Usar plano de mesas" y guardá para que lo vea el cliente.</div>' : '') +
       (adm && SS.sucio ? '<div class="aviso noPrint">Guardá el plano antes de ubicar gente en las mesas nuevas.</div>' : '') +
@@ -812,14 +808,14 @@ function tabSalon() {
       (noVan.length ? '<button class="btn sec peq" id="sLib">Sacar de las mesas a ' + noVan.length + ' que no vienen</button>' : '') + '<button class="btn sec peq" id="sPrn">Imprimir</button></div></div><div class="cerBarra" id="sSel"></div></div>' +
       '<h2 class="soloPrint">' + esc(S.ev.evento.nombre) + ' · Mesas</h2><div class="cerWrap"><div class="card cerLista noPrint"><input id="sQ" placeholder="Buscar persona o grupo" value="' + esc(SS.q) + '"><select id="sFil">' +
       [['sin', 'Sin mesa'], ['todos', 'Todos'], ['con', 'Con mesa']].map(function (o) { return '<option value="' + o[0] + '"' + (SS.fil === o[0] ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') + '</select><div id="sPs"></div></div>' +
-      '<div class="card">' + zoomBar() + '<div class="salonWrap"><div class="salonZ" style="width:' + SS.zoom + '%">' + lienzo(c, ocup, false) + '</div></div><div class="fila ayuda" style="gap:14px"><span><i class="lg" style="background:#fff;border:1px solid #CFC9BE"></i>Libre</span><span><i class="lg" style="background:#FFF6E2;border:1px solid #E9B949"></i>Con lugar</span><span><i class="lg" style="background:#DDF2E3;border:1px solid #1F8A4C"></i>Completa</span><span><i class="lg" style="background:#FCEDEB;border:1px solid #B4362A"></i>Pasada</span></div></div></div>' +
+      '<div class="card">' + zoomBar() + '<div class="salonWrap"><div class="salonZ">' + lienzo(c, ocup, false) + '</div></div><div class="fila ayuda" style="gap:14px"><span><i class="lg" style="background:#fff;border:1px solid #CFC9BE"></i>Libre</span><span><i class="lg" style="background:#FFF6E2;border:1px solid #E9B949"></i>Con lugar</span><span><i class="lg" style="background:#DDF2E3;border:1px solid #1F8A4C"></i>Completa</span><span><i class="lg" style="background:#FCEDEB;border:1px solid #B4362A"></i>Pasada</span></div></div></div>' +
       '<div class="soloPrint" style="margin-top:18px">' + c.mesas.slice().sort(function (a, b) { return String(a.nombre).localeCompare(String(b.nombre), 'es', { numeric: true }); }).map(function (m) {
         var xs = (ocup[m.id] || []).slice().sort(function (a, b) { return porApellido(a.i, b.i); }); return xs.length ? '<h3>Mesa ' + esc(m.nombre) + ' (' + xs.length + '/' + m.lugares + ')</h3><p>' + xs.map(function (x) { return esc(nc(x.i)) + (x.i.asiste === false ? ' (no viene)' : x.i.asiste ? '' : ' (sin respuesta)'); }).join(' · ') + '</p>' : ''; }).join('') + '</div>';
   }
   $('tab').innerHTML = h;
   ajustarLienzo();
-  document.querySelectorAll('[data-zm]').forEach(function (b) { b.onclick = function () { var z = [100, 150, 200, 300, 400], k = z.indexOf(SS.zoom) + (+b.getAttribute('data-zm'));
-    SS.zoom = z[Math.max(0, Math.min(z.length - 1, k))]; document.querySelectorAll('.salonZ').forEach(function (d) { d.style.width = SS.zoom + '%'; }); $('zTx').textContent = SS.zoom + '%'; ajustarLienzo(); }; });
+  document.querySelectorAll('[data-zm]').forEach(function (b) { b.onclick = function () { var z = [50, 75, 100, 150, 200, 300, 400], k = z.indexOf(SS.zoom) + (+b.getAttribute('data-zm'));
+    SS.zoom = z[Math.max(0, Math.min(z.length - 1, k))]; $('zTx').textContent = SS.zoom + '%'; ajustarLienzo(); }; });
   if (adm) {
     document.querySelectorAll('[data-sm]').forEach(function (b) { b.onclick = function () { SS.modo = b.getAttribute('data-sm'); SS.mesa = null; SS.sel = null; SS.ver = null; tabSalon(); }; });
     $('sOn').onchange = function () { c.on = this.checked; SS.sucio = true; tabSalon(); };
@@ -849,7 +845,11 @@ function lienzo(c, ocup, editar) {
     return '<div class="mesa' + (m.forma === 'rect' ? ' rect' : '') + (editar ? '' : cl) + (SS.mesa === m.id ? ' sel' : '') + '" data-mesa="' + m.id + '" title="' + esc('Mesa ' + m.nombre + ' · ' + n + ' de ' + m.lugares + ' lugares') + '" style="left:' + pc(m.x - m.w / 2, c.ancho) + ';top:' + pc(m.y - m.h / 2, c.alto) + ';width:' + pc(m.w, c.ancho) + ';height:' + pc(m.h, c.alto) + '">' +
       '<b>' + esc(m.nombre) + '</b><small>' + (editar ? m.lugares : n + '/' + m.lugares) + '</small></div>'; }).join('') + '</div>';
 }
-function ajustarLienzo() { var cv = $('sCan'); if (!cv) return; var c = SS.plano; cv.style.fontSize = Math.max(8, Math.min(16, cv.clientWidth / c.ancho * 0.34)) + 'px'; }
+function ajustarLienzo() {
+  var cv = $('sCan'); if (!cv) return; var c = SS.plano, z = cv.parentNode, wr = z.parentNode;
+  var alto = Math.max(240, window.innerHeight - (window.innerWidth < 760 ? 140 : 190)), base = Math.min(wr.clientWidth, alto * c.ancho / c.alto), w = Math.round(base * SS.zoom / 100);
+  z.style.width = w + 'px'; cv.style.fontSize = Math.max(8, Math.min(16, w / c.ancho * 0.34)) + 'px';
+}
 window.addEventListener('resize', ajustarLienzo);
 function editarPlano(c) {
   function sucio() { SS.sucio = true; c.mesas.concat(c.zonas || []).forEach(function (m) { m.x = Math.max(m.w / 2, Math.min(c.ancho - m.w / 2, m.x)); m.y = Math.max(m.h / 2, Math.min(c.alto - m.h / 2, m.y)); }); }   // nada queda afuera del salón
@@ -857,14 +857,15 @@ function editarPlano(c) {
   function editor() {
     var m = mesaDe(c, SS.mesa), z = zonaDe(c, SS.mesa);
     if (z) return editorZona(z);
-    if (!m) { $('sEd').innerHTML = '<p class="ayuda" style="margin:8px 0 0">Tocá una mesa, la pista o el escenario para editarlo.</p>'; return; }
+    if (!m) return general();
     var red = m.forma === 'redonda';
-    $('sEd').innerHTML = '<div class="fila" style="margin-top:10px;align-items:flex-end"><label class="f">Nombre / número<input id="mN" value="' + esc(m.nombre) + '" style="width:110px"></label>' +
+    $('sEd').innerHTML = agregarHtml() + '<div class="fila entre"><h3>Mesa ' + esc(m.nombre) + '</h3><button class="btn sec peq" id="eLis">← Listo</button></div><label class="f">Nombre / número<input id="mN" value="' + esc(m.nombre) + '" style="width:110px"></label>' +
       '<label class="f">Lugares<input id="mL" type="number" min="1" max="60" value="' + m.lugares + '" style="width:80px"></label>' +
       '<label class="f">Forma<select id="mF"><option value="redonda"' + (red ? ' selected' : '') + '>Redonda</option><option value="rect"' + (red ? '' : ' selected') + '>Rectangular</option></select></label>' +
       (red ? '<label class="f">Diámetro (m)<input id="mW" type="number" min="0.4" max="30" step="0.1" value="' + m.w + '" style="width:90px"></label>'
-        : '<label class="f">Largo (m)<input id="mW" type="number" min="0.4" max="30" step="0.1" value="' + m.w + '" style="width:90px"></label><label class="f">Ancho (m)<input id="mH" type="number" min="0.4" max="30" step="0.1" value="' + m.h + '" style="width:90px"></label><button class="btn sec peq" id="mRot" title="Girar 90°">↻ Girar</button>') +
-      '<button class="btn sec peq" id="mDup">Duplicar</button><button class="btn rojo peq" id="mDel">Borrar mesa</button></div>';
+        : '<div class="dos"><label class="f">Largo (m)<input id="mW" type="number" min="0.4" max="30" step="0.1" value="' + m.w + '"></label><label class="f">Ancho (m)<input id="mH" type="number" min="0.4" max="30" step="0.1" value="' + m.h + '"></label></div><button class="btn sec peq" id="mRot" title="Girar 90°" style="align-self:flex-start">↻ Girar 90°</button>') +
+      '<div class="btns"><button class="btn sec peq" id="mDup">Duplicar</button><button class="btn rojo peq" id="mDel">Borrar mesa</button></div>';
+    $('eLis').onclick = listo; bindAgregar();
     function num(id, d) { var v = parseFloat(String($(id).value).replace(',', '.')); return isFinite(v) ? v : d; }
     $('mN').oninput = function () { m.nombre = this.value.slice(0, 20); sucio(); repintarLienzo(); };
     $('mL').oninput = function () { m.lugares = Math.max(1, Math.min(60, Math.round(num('mL', m.lugares)))); sucio(); repintarLienzo(); };
@@ -876,15 +877,27 @@ function editarPlano(c) {
     $('mDel').onclick = function () { c.mesas = c.mesas.filter(function (x) { return x !== m; }); SS.mesa = null; sucio(); tabSalon(); };
   }
   function editorZona(z) {
-    $('sEd').innerHTML = '<div class="fila" style="margin-top:10px;align-items:flex-end"><label class="f">Nombre<input id="zN" value="' + esc(z.nombre) + '" style="width:150px"></label>' +
-      '<label class="f">Largo (m)<input id="zW" type="number" min="0.4" max="300" step="0.1" value="' + z.w + '" style="width:90px"></label><label class="f">Ancho (m)<input id="zH" type="number" min="0.4" max="300" step="0.1" value="' + z.h + '" style="width:90px"></label>' +
-      '<button class="btn sec peq" id="zRot" title="Girar 90°">↻ Girar</button><button class="btn rojo peq" id="zDel">Borrar</button></div>';
+    $('sEd').innerHTML = agregarHtml() + '<div class="fila entre"><h3>' + esc(z.nombre) + '</h3><button class="btn sec peq" id="eLis">← Listo</button></div><label class="f">Nombre<input id="zN" value="' + esc(z.nombre) + '"></label>' +
+      '<div class="dos"><label class="f">Largo (m)<input id="zW" type="number" min="0.4" max="300" step="0.1" value="' + z.w + '"></label><label class="f">Ancho (m)<input id="zH" type="number" min="0.4" max="300" step="0.1" value="' + z.h + '"></label></div>' +
+      '<div class="btns"><button class="btn sec peq" id="zRot" title="Girar 90°">↻ Girar 90°</button><button class="btn rojo peq" id="zDel">Borrar</button></div>';
+    $('eLis').onclick = listo; bindAgregar();
     function num(id, d) { var v = parseFloat(String($(id).value).replace(',', '.')); return isFinite(v) ? v : d; }
     $('zN').oninput = function () { z.nombre = this.value.slice(0, 30); sucio(); repintarLienzo(); };
     $('zW').oninput = function () { z.w = Math.max(0.4, Math.min(c.ancho, num('zW', z.w))); sucio(); repintarLienzo(); };
     $('zH').oninput = function () { z.h = Math.max(0.4, Math.min(c.alto, num('zH', z.h))); sucio(); repintarLienzo(); };
     $('zRot').onclick = function () { var t = z.w; z.w = z.h; z.h = t; sucio(); repintarLienzo(); editorZona(z); };
     $('zDel').onclick = function () { c.zonas = c.zonas.filter(function (x) { return x !== z; }); SS.mesa = null; sucio(); tabSalon(); };
+  }
+  function agregarHtml() { return '<h3>Agregar</h3><div class="btns"><button class="btn sec peq" id="sAddR">+ Mesa redonda</button><button class="btn sec peq" id="sAddC">+ Mesa rectangular</button>' +
+    Object.keys(ZONAS).map(function (k) { return '<button class="btn sec peq" data-zn="' + k + '">+ ' + ZONAS[k][0] + '</button>'; }).join('') + '</div><hr style="border:0;border-top:1px solid var(--line2);margin:4px 0;width:100%">'; }
+  function listo() { SS.mesa = null; repintarLienzo(); editor(); }
+  function general() {
+    $('sEd').innerHTML = '<h3>El salón</h3><div class="dos"><label class="f">Ancho (m)<input id="sAn" type="number" min="2" max="300" step="0.5" value="' + c.ancho + '"></label><label class="f">Largo (m)<input id="sAl" type="number" min="2" max="300" step="0.5" value="' + c.alto + '"></label></div>' +
+      '<p class="ayuda" style="margin:0">El plano se arma con estas medidas. Si no las tenés, poné la proporción (por ej. 16 y 9).</p>' +
+      agregarHtml() + '<p class="ayuda" style="margin:0">Arrastrá cada cosa a su lugar. Tocala para cambiarle nombre, medidas, lugares o forma.</p>' +
+      '<h3>Planos guardados</h3><select id="sPl"><option value="">Cargando…</option></select><div class="btns"><button class="btn sec peq" id="sPlU">Usar este plano</button><button class="btn rojo peq" id="sPlB">Borrar</button></div>' +
+      '<button class="btn sec peq" id="sPlG" style="align-self:flex-start">Guardar este plano para el salón…</button>';
+    bindGeneral();
   }
   function enganchar() {
     var cv = $('sCan');
@@ -915,13 +928,21 @@ function editarPlano(c) {
     n.x = c.ancho / 2; n.y = c.alto / 2;
     busca: for (var y = n.h / 2 + 0.5; y <= c.alto - n.h / 2; y += 0.5) for (var x = n.w / 2 + 0.5; x <= c.ancho - n.w / 2; x += 0.5) if (lib(x, y)) { n.x = x; n.y = y; break busca; }
   }
+  function bindAgregar() {
   document.querySelectorAll('[data-zn]').forEach(function (b) { b.onclick = function () { var t = b.getAttribute('data-zn'), d = ZONAS[t];
     var z = { id: 'z' + nuevoIdMesa().slice(1), tipo: t, nombre: d[0], w: Math.min(d[1], c.ancho), h: Math.min(d[2], c.alto) }; ubicarLibre(z);
     c.zonas.push(z); SS.mesa = z.id; sucio(); tabSalon(); }; });
   $('sAddR').onclick = function () { nueva('redonda'); }; $('sAddC').onclick = function () { nueva('rect'); };
-  function medidas() { var a = parseFloat(String($('sAn').value).replace(',', '.')), l = parseFloat(String($('sAl').value).replace(',', '.')); if (!(a >= 2 && a <= 300 && l >= 2 && l <= 300)) return;
-    c.ancho = a; c.alto = l; c.mesas.concat(c.zonas || []).forEach(function (m) { m.x = Math.max(m.w / 2, Math.min(a - m.w / 2, m.x)); m.y = Math.max(m.h / 2, Math.min(l - m.h / 2, m.y)); }); sucio(); repintarLienzo(); }
-  $('sAn').onchange = medidas; $('sAl').onchange = medidas;
+  }
+  function bindGeneral() {
+  bindAgregar();
+
+  // mientras escribís, el plano se va rearmando con las medidas nuevas (las mesas se acomodan adentro recién al terminar de escribir)
+  var tMed;
+  function medidas(final) { var a = parseFloat(String($('sAn').value).replace(',', '.')), l = parseFloat(String($('sAl').value).replace(',', '.')); if (!(a >= 2 && a <= 300 && l >= 2 && l <= 300)) return;
+    c.ancho = a; c.alto = l; if (final) sucio(); else SS.sucio = true; repintarLienzo(); }
+  $('sAn').oninput = $('sAl').oninput = function () { clearTimeout(tMed); tMed = setTimeout(function () { medidas(false); }, 500); };
+  $('sAn').onchange = $('sAl').onchange = function () { clearTimeout(tMed); medidas(true); };
   // planos guardados por salón
   function cargarPlanos() { rpc('admin_planos').then(function (ls) { SS.planos = ls; $('sPl').innerHTML = '<option value="">Planos guardados (' + ls.length + ')…</option>' + ls.map(function (p) { return '<option value="' + p.id + '">' + esc(p.nombre) + ' · ' + p.plano.mesas.length + ' mesas</option>'; }).join(''); }).catch(function () {}); }
   cargarPlanos();
@@ -932,6 +953,7 @@ function editarPlano(c) {
     rpc('admin_guardar_plano', { p_nombre: n.trim(), p_plano: c }).then(function () { toast('✓ Plano guardado como "' + n.trim() + '"'); cargarPlanos(); }).catch(falla); };
   $('sPlB').onclick = function () { var p = (SS.planos || []).filter(function (x) { return x.id === $('sPl').value; })[0]; if (!p) return toast('Elegí un plano guardado', true);
     if (!confirm('¿Borrar el plano guardado "' + p.nombre + '"? Los eventos que ya lo usan no cambian.')) return; rpc('admin_borrar_plano', { p_id: p.id }).then(function () { toast('Plano borrado'); cargarPlanos(); }).catch(falla); };
+  }
   enganchar(); editor();
 }
 function siguienteNombre(c) { var mx = 0; c.mesas.forEach(function (m) { var n = parseInt(m.nombre, 10); if (String(n) === String(m.nombre).trim() && n > mx) mx = n; }); return String(mx + 1); }
