@@ -22,14 +22,14 @@
   .btn.sec { background: #fff; color: var(--txt); border-color: #D6D2CA; } .btn.ok { background: #1F8A4C; border-color: #1F8A4C; } .btn.peq { min-height: 36px; padding: 6px 11px; font-size: 14px; }
   input, select { padding: 12px 13px; border: 1px solid #D6D2CA; border-radius: 12px; font: inherit; background: #fff; width: 100%; }
   .chip { display: inline-block; padding: 3px 9px; border-radius: 99px; font-size: 12.5px; font-weight: 700; background: #F0EEEA; } .chip.ok { background: var(--okCl); color: var(--ok); } .chip.av { background: var(--avCl); color: var(--av); } .chip.mal { background: var(--malCl); color: var(--mal); } .chip.az { background: var(--azCl); color: var(--az); }
-  .ayuda { font-size: 14px; color: var(--sub); } .dato { display: flex; justify-content: space-between; gap: 10px; border-top: 1px solid var(--line2); padding-top: 6px; font-size: 15px; } .dato span:first-child { color: var(--sub); }
+  .ayuda { font-size: 14px; color: var(--sub); } .card label.ayuda { display: flex; flex-direction: column; gap: 4px; } .card label.ayuda input, .card label.ayuda select { color: var(--txt); } .dato { display: flex; justify-content: space-between; gap: 10px; border-top: 1px solid var(--line2); padding-top: 6px; font-size: 15px; } .dato span:first-child { color: var(--sub); }
   .dos { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
   .ops { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; } .ops button { border: 1px solid #D6D2CA; background: #fff; border-radius: 10px; padding: 10px 6px; font: inherit; font-size: 14px; cursor: pointer; } .ops button.on { background: var(--txt); color: #fff; border-color: var(--txt); font-weight: 700; }
   .login { max-width: 380px; margin: 10vh auto 0; display: flex; flex-direction: column; gap: 12px; text-align: center; padding: 0 20px; }
   .aviso { padding: 11px 13px; border-radius: 12px; background: var(--avCl); color: var(--av); font-size: 15px; text-align: left; } .aviso.mal { background: var(--malCl); color: var(--mal); }
   #toast { position: fixed; left: 50%; bottom: 22px; transform: translateX(-50%); background: var(--txt); color: #fff; padding: 12px 18px; border-radius: 12px; font-weight: 600; z-index: 60; max-width: 92vw; text-align: center; } #toast.mal { background: var(--mal); }
   .spin { display: inline-block; width: 16px; height: 16px; border: 2px solid #D6D2CA; border-top-color: var(--txt); border-radius: 50%; animation: g .8s linear infinite; vertical-align: -3px; } @keyframes g { to { transform: rotate(360deg); } }
-  .tabs { display: flex; gap: 6px; } .tabs button { flex: 1; border: 1px solid #D6D2CA; background: #fff; border-radius: 99px; padding: 9px 6px; font: inherit; font-size: 14px; cursor: pointer; } .tabs button.on { background: var(--txt); color: #fff; border-color: var(--txt); font-weight: 700; }
+  .tabs { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; } @media (max-width: 460px) { .tabs { grid-template-columns: 1fr 1fr; } } .tabs button { flex: 1; min-width: 0; border: 1px solid #D6D2CA; background: #fff; border-radius: 99px; padding: 9px 6px; font: inherit; font-size: 14px; cursor: pointer; } .tabs button.on { background: var(--txt); color: #fff; border-color: var(--txt); font-weight: 700; }
 </style>
 </head>
 <body>
@@ -45,8 +45,8 @@
   <div id="lgMsg"></div>
 </section>
 <div id="app" class="oculto">
-  <header><div class="w"><b id="hN">Mi Fonzi</b><button id="hSal">Salir</button></div></header>
-  <main><div class="tabs" id="tabs"><button data-t="conv">Convocatorias</button><button data-t="dispo">Disponibilidad</button><button data-t="cobros">Cobros</button></div><div id="vista" style="display:flex;flex-direction:column;gap:12px"></div></main>
+  <header><div class="w"><b id="hN">Mi Fonzi</b><button id="hDat">Mis datos</button><button id="hSal">Salir</button></div></header>
+  <main><div class="tabs" id="tabs"><button data-t="conv">Convocatorias</button><button data-t="dispo">Disponibilidad</button><button data-t="gasto">Gastos</button><button data-t="cobros">Cobros</button></div><div id="vista" style="display:flex;flex-direction:column;gap:12px"></div></main>
 </div>
 <div id="toast" class="oculto"></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
@@ -77,6 +77,7 @@ $('lgBtn').onclick = function () {
   (MODO_COD ? funcionAcceso({ usuario: u, codigo: cod, clave: c }).then(con) : con().catch(function (e) { if (u.indexOf('@') >= 0 || !/invalid/i.test(e.message)) throw e; return funcionAcceso({ usuario: u, clave: c }).then(con); }))
     .then(function () { b.disabled = false; $('lgC').value = ''; entrar(); }).catch(function (e) { b.disabled = false; $('lgMsg').innerHTML = '<div class="aviso mal">' + (/invalid/i.test(e.message) ? 'Usuario o contraseña incorrectos.' : esc(e.message)) + '</div>'; });
 };
+$('hDat').onclick = function () { TAB = 'datos'; pintar(); };
 $('hSal').onclick = function () { sb.auth.signOut().then(function () { location.reload(); }); };
 document.querySelectorAll('#tabs [data-t]').forEach(function (b) { b.onclick = function () { TAB = b.getAttribute('data-t'); pintar(); }; });
 function entrar() { $('vLogin').classList.add('oculto'); $('app').classList.remove('oculto'); $('vista').innerHTML = '<div class="ayuda" style="text-align:center;padding:20px"><span class="spin"></span></div>';
@@ -84,7 +85,7 @@ function entrar() { $('vLogin').classList.add('oculto'); $('app').classList.remo
     .catch(function (e) { verLogin('<div class="aviso mal">' + esc(e.message) + '</div>'); sb.auth.signOut(); }); }
 function pintar() {
   document.querySelectorAll('#tabs [data-t]').forEach(function (b) { b.classList.toggle('on', b.getAttribute('data-t') === TAB); });
-  if (TAB === 'dispo') return pDispo(); if (TAB === 'cobros') return pCobros();
+  if (TAB === 'dispo') return pDispo(); if (TAB === 'cobros') return pCobros(); if (TAB === 'gasto') return pGasto(); if (TAB === 'datos') return pDatos();
   var cs = Y.convocatorias;
   $('vista').innerHTML = cs.length ? cs.map(function (c) {
     var st = c.estado === 'confirmada' ? ['✓ Confirmaste', 'ok'] : c.estado === 'rechazada' ? ['Avisaste que no podés', 'mal'] : ['Falta tu respuesta', 'av'];
@@ -116,6 +117,91 @@ function pCobros() {
     '<h2>Por evento</h2>' + (Y.cobros.length ? '<div class="card">' + Y.cobros.map(function (c) { return '<div class="dato"><span>' + esc(c.evento) + '<br><small>' + esc(fecha(c.fecha)) + '</small></span><span style="text-align:right">' + plata(c.total) + '<br>' + (+c.saldo > 0 ? '<span class="chip av">falta ' + plata(c.saldo) + '</span>' : '<span class="chip ok">cobrado</span>') + '</span></div>'; }).join('') + '</div>' : '<div class="card ayuda">Todavía nada.</div>') +
     (Y.reintegros.length ? '<h2>Reintegros</h2><div class="card">' + Y.reintegros.map(function (g) { return '<div class="dato"><span>' + esc(g.concepto) + '<br><small>' + esc(g.evento) + '</small></span><span style="text-align:right">' + plata(g.monto) + '<br><span class="chip ' + (g.estado === 'Pendiente' ? 'av' : 'ok') + '">' + esc(g.estado) + '</span></span></div>'; }).join('') + '</div>' : '') +
     (Y.pagos.length ? '<h2>Pagos recibidos</h2><div class="card">' + Y.pagos.map(function (p) { return '<div class="dato"><span>' + esc(p.evento) + ' · ' + esc(p.concepto) + '<br><small>' + esc(fecha(p.fecha)) + ' · ' + esc(p.medio) + '</small></span><span style="text-align:right"><b>' + plata(p.monto) + '</b>' + (p.comprobante ? '<br><a href="' + esc(p.comprobante) + '" target="_blank" rel="noopener">comprobante</a>' : '') + '</span></div>'; }).join('') + '</div>' : '');
+  pFacturas();
+}
+/* ───────── facturas de honorarios (se suben al Drive de Fonzi) ───────── */
+function pFacturas() {
+  var cont = document.createElement('div'); cont.id = 'facts'; cont.style.cssText = 'display:flex;flex-direction:column;gap:12px'; $('vista').appendChild(cont);
+  rpc('yo_facturas').then(function (r) {
+    if (!r.filas.length) return;
+    var faltan = r.filas.filter(function (f) { return f.factura.estado === 'Falta' || f.factura.estado === 'Rechazada'; }), dt = r.datos || {};
+    var CH = { Aprobada: ['✓ Aprobada', 'ok'], Subida: ['En revisión', 'az'], Rechazada: ['Rechazada', 'mal'], Falta: ['Falta', 'av'] };
+    cont.innerHTML = '<h2>Facturas</h2><div class="card">' + r.filas.map(function (f) { var c = CH[f.factura.estado] || ['', ''];
+        return '<div class="dato"><span>' + esc(f.evento) + '<br><small>' + esc(fecha(f.fecha)) + ' · a facturar ' + plata(f.monto) + '</small>' + (f.factura.motivo && f.factura.estado === 'Rechazada' ? '<br><small style="color:var(--mal)">' + esc(f.factura.motivo) + '</small>' : '') + '</span><span class="chip ' + c[1] + '">' + c[0] + '</span></div>'; }).join('') + '</div>' +
+      (faltan.length ? '<div class="card"><b style="font-size:17px">Subir factura</b>' + (dt.razon ? '<div class="ayuda" style="background:#F6F4F0;border-radius:10px;padding:10px">A nombre de <b>' + esc(dt.razon) + '</b>' + (dt.cuit ? ' · CUIT ' + esc(dt.cuit) : '') + (dt.iva ? ' · ' + esc(dt.iva) : '') + (dt.concepto ? '<br>Concepto: ' + esc(dt.concepto) + ' (+ nombre del evento)' : '') + '<br>Se factura: honorarios + horas extra + bono Fonzi.</div>' : '') +
+        '<div class="ayuda">Podés subir una sola para varios eventos. Tildá cuáles incluye:</div>' + faltan.map(function (f) { return '<label style="display:flex;gap:10px;align-items:center"><input type="checkbox" data-fi="' + esc(f.id) + '" data-m="' + f.monto + '" style="width:22px;height:22px;flex:0 0 auto" checked><span>' + esc(f.evento) + ' · ' + plata(f.monto) + '</span></label>'; }).join('') +
+        '<div class="dos"><label class="ayuda">Monto de la factura<input id="fMo" inputmode="decimal"></label><label class="ayuda">N° de factura<input id="fNu" placeholder="0001-00000001"></label></div>' +
+        '<label class="ayuda">Archivo (PDF o foto)<input id="fAr" type="file" accept="application/pdf,image/*"></label><div id="fErr"></div><button class="btn" id="fOk"' + (r.url ? '' : ' disabled') + '>Subir factura</button></div>' : '');
+    function total() { var t = 0; cont.querySelectorAll('[data-fi]').forEach(function (c) { if (c.checked) t += +c.getAttribute('data-m'); }); if ($('fMo')) $('fMo').value = t ? Math.round(t) : ''; }
+    cont.querySelectorAll('[data-fi]').forEach(function (c) { c.onchange = total; }); total();
+    if ($('fOk')) $('fOk').onclick = function () {
+      var b = this, ids = Array.prototype.filter.call(cont.querySelectorAll('[data-fi]'), function (c) { return c.checked; }).map(function (c) { return c.getAttribute('data-fi'); }), f = $('fAr').files[0];
+      function mal(t) { $('fErr').innerHTML = '<div class="aviso mal">' + esc(t) + '</div>'; }
+      if (!ids.length) return mal('Tildá al menos un evento.'); if (!f) return mal('Elegí el archivo de la factura.'); if (f.size > 10 * 1024 * 1024) return mal('El archivo pesa más de 10 MB.');
+      b.disabled = true; b.innerHTML = '<span class="spin"></span> Subiendo…';
+      Promise.all([rpc('subida_pedir', { p_tipo: 'factura' }), leerArchivo(f)]).then(function (x) {
+        return fetch(x[0].url || r.url, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ plat: 1, token: x[0].token, archivo: x[1], d: { ids: ids, monto: $('fMo').value, numero: $('fNu').value.trim() } }) }).then(function (rr) { return rr.json(); });
+      }).then(function (j) { if (!j.ok) throw new Error(j.error || 'No se pudo subir.'); toast('✓ Factura subida. Fonzi la revisa.'); pintar(); })
+        .catch(function (e) { b.disabled = false; b.textContent = 'Subir factura'; mal(/fetch|network/i.test(e.message) ? 'Sin conexión: probá de nuevo.' : e.message); });
+    };
+  }).catch(function () {});
+}
+/* ───────── mis datos ───────── */
+function pDatos() {
+  document.querySelectorAll('#tabs [data-t]').forEach(function (b) { b.classList.remove('on'); });
+  $('vista').innerHTML = '<div class="ayuda" style="text-align:center;padding:20px"><span class="spin"></span></div>';
+  rpc('yo_perfil').then(function (p) {
+    function c(k, t, ph, im) { return '<label class="ayuda">' + t + '<input data-pf="' + k + '" value="' + esc(p[k] || '') + '" placeholder="' + (ph || '') + '"' + (im ? ' inputmode="' + im + '"' : '') + '></label>'; }
+    $('vista').innerHTML = '<div class="card"><b style="font-size:18px">Mis datos</b><div class="ayuda">Usuario: <b>' + esc(p.usuario) + '</b> · ' + esc(p.nombre) + '</div>' +
+      c('alias', 'Alias o CBU (para pagarte)', 'tu.alias.mp') + c('celular', 'Celular', '11 2345 6789', 'tel') + c('mail', 'Mail', 'nombre@mail.com', 'email') + c('dni', 'DNI', '', 'numeric') + c('barrio', 'Barrio', '') + c('movilidad', 'Movilidad', 'Auto / transporte público') +
+      '<div id="dErr"></div><button class="btn" id="dOk">Guardar</button></div>';
+    $('dOk').onclick = function () { var b = this, d = {}; document.querySelectorAll('[data-pf]').forEach(function (i) { d[i.getAttribute('data-pf')] = i.value.trim(); });
+      if (d.alias !== (p.alias || '') && p.alias && !confirm('¿Cambiar tu alias? Le avisamos a Fonzi para que lo confirme antes de pagarte.')) return;
+      b.disabled = true; rpc('yo_perfil_guardar', { p: d }).then(function (r) { p = r; b.disabled = false; toast('✓ Guardado'); }).catch(function (e) { b.disabled = false; $('dErr').innerHTML = '<div class="aviso mal">' + esc(e.message) + '</div>'; }); };
+  }).catch(function (e) { $('vista').innerHTML = '<div class="aviso mal">' + esc(e.message) + '</div>'; });
+}
+/* ───────── cargar un gasto con la foto del ticket (se guarda en el Drive de Fonzi) ───────── */
+var G = null;
+function pGasto() {
+  $('vista').innerHTML = '<div class="ayuda" style="text-align:center;padding:20px"><span class="spin"></span></div>';
+  (G ? Promise.resolve(G) : rpc('yo_para_gasto')).then(function (g) { G = g;
+    var hoy = new Date(), iso = hoy.getFullYear() + '-' + ('0' + (hoy.getMonth() + 1)).slice(-2) + '-' + ('0' + hoy.getDate()).slice(-2);
+    $('vista').innerHTML = '<div class="card"><b style="font-size:18px">Cargar un gasto</b><div class="ayuda">Lo que pagaste de tu bolsillo para un evento (Uber, comida, compras…). Fonzi te lo reintegra.</div>' +
+      (g.url ? '' : '<div class="aviso">Todavía no está activada la carga de gastos acá. Por ahora usá la app de siempre.</div>') +
+      '<label class="ayuda">Evento<select id="gEv">' + g.eventos.map(function (e) { return '<option>' + esc(e) + '</option>'; }).join('') + '</select></label>' +
+      '<label class="ayuda">Qué fue<input id="gCo" placeholder="Ej: Uber ida al salón" maxlength="120"></label>' +
+      '<div class="dos"><label class="ayuda">Monto<input id="gMo" inputmode="decimal" placeholder="$"></label><label class="ayuda">Fecha<input id="gFe" type="date" value="' + iso + '"></label></div>' +
+      '<div class="dos"><label class="ayuda">Categoría<select id="gCa">' + g.categorias.map(function (c) { return '<option>' + esc(c) + '</option>'; }).join('') + '</select></label>' +
+      '<label class="ayuda">Cómo pagaste<select id="gMe">' + g.medios.map(function (c) { return '<option>' + esc(c) + '</option>'; }).join('') + '</select></label></div>' +
+      '<label class="ayuda">Foto del ticket o comprobante<input id="gFo" type="file" accept="image/*,application/pdf"></label>' +
+      '<label class="ayuda">Aclaración (opcional)<input id="gOb" maxlength="300"></label><div id="gErr"></div>' +
+      '<button class="btn" id="gOk"' + (g.url ? '' : ' disabled') + '>Cargar gasto</button></div>' +
+      (Y.reintegros.length ? '<h2>Mis gastos</h2><div class="card">' + Y.reintegros.map(function (x) { return '<div class="dato"><span>' + esc(x.concepto) + '<br><small>' + esc(x.evento) + ' · ' + esc(fecha(x.fecha)) + '</small></span><span style="text-align:right">' + plata(x.monto) + '<br><span class="chip ' + (x.estado === 'Pendiente' ? 'av' : 'ok') + '">' + esc(x.estado === 'Pendiente' ? 'Falta reintegrar' : x.estado) + '</span></span></div>'; }).join('') + '</div>' : '');
+    $('gOk').onclick = function () {
+      var b = this, mo = String($('gMo').value).replace(/[^\d,.]/g, ''), f = $('gFo').files[0];
+      function mal(t) { $('gErr').innerHTML = '<div class="aviso mal">' + esc(t) + '</div>'; }
+      if (!$('gCo').value.trim()) return mal('Contá qué fue.'); if (!(parseFloat(mo.replace(/\./g, '').replace(',', '.')) > 0)) return mal('Poné el monto.');
+      if (!f) return mal('Sacale una foto al ticket (o subí el comprobante).'); if (f.size > 10 * 1024 * 1024) return mal('El archivo pesa más de 10 MB.');
+      b.disabled = true; b.innerHTML = '<span class="spin"></span> Subiendo…'; $('gErr').innerHTML = '';
+      Promise.all([rpc('subida_pedir', { p_tipo: 'gasto' }), leerArchivo(f)]).then(function (x) {
+        return fetch(x[0].url || G.url, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ plat: 1, token: x[0].token, archivo: x[1],
+          d: { evento: $('gEv').value, concepto: $('gCo').value.trim(), monto: mo, fecha: $('gFe').value, categoria: $('gCa').value, medio: $('gMe').value, obs: $('gOb').value.trim() } }) }).then(function (r) { return r.json(); });
+      }).then(function (j) { if (!j.ok) throw new Error(j.error || 'No se pudo cargar.'); return rpc('yo_inicio'); })
+        .then(function (y) { Y = y; toast('✓ Gasto cargado. Fonzi te lo reintegra.'); pGasto(); })
+        .catch(function (e) { b.disabled = false; b.textContent = 'Cargar gasto'; mal(/fetch|network/i.test(e.message) ? 'Sin conexión: probá de nuevo.' : e.message); });
+    };
+  }).catch(function (e) { $('vista').innerHTML = '<div class="aviso mal">' + esc(e.message) + '</div>'; });
+}
+/* Las fotos se achican (1600 px) antes de subir; los PDF van como están */
+function leerArchivo(f) {
+  return new Promise(function (ok, mal) {
+    if (!/^image\//.test(f.type) || /gif/.test(f.type)) { var r = new FileReader(); r.onload = function () { ok(r.result); }; r.onerror = mal; r.readAsDataURL(f); return; }
+    var img = new Image(), u = URL.createObjectURL(f);
+    img.onload = function () { var k = Math.min(1, 1600 / Math.max(img.width, img.height)), c = document.createElement('canvas'); c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
+      c.getContext('2d').drawImage(img, 0, 0, c.width, c.height); URL.revokeObjectURL(u); ok(c.toDataURL('image/jpeg', .82)); };
+    img.onerror = function () { var r = new FileReader(); r.onload = function () { ok(r.result); }; r.onerror = mal; r.readAsDataURL(f); };
+    img.src = u;
+  });
 }
 if (!window.FZ || /PEGAR/.test(FZ.url)) verLogin('<div class="aviso mal">Falta configurar la conexión (config.js).</div>');
 else sb.auth.getSession().then(function (r) { if (r.data && r.data.session) entrar(); else verLogin(''); });

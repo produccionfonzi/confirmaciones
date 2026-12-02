@@ -65,7 +65,7 @@
 </section>
 <div id="app" class="oculto">
   <header class="top"><div class="hw"><img src="logo-fonzi.png" alt="Fonzi" style="height:28px">
-    <div class="nav" id="nav"><button data-v="eventos">Eventos</button><button data-v="pagos">Pagos</button><button data-v="ajustes">Ajustes</button></div>
+    <div class="nav" id="nav"><button data-v="eventos">Eventos</button><button data-v="pagos">Pagos</button><button data-v="equipo">Equipo</button><button data-v="facturas">Facturas</button><button data-v="ajustes">Ajustes</button></div>
     <div class="yo"><span id="yoN"></span><a href="panel.html">Confirmaciones</a><a href="acreditar.html">Acreditación</a><button id="salir">Salir</button></div></div></header>
   <main id="vista"></main>
 </div>
@@ -120,7 +120,7 @@ function entrar() {
 }
 document.querySelectorAll('#nav [data-v]').forEach(function (b) { b.onclick = function () { ir(b.getAttribute('data-v')); }; });
 function ir(v) { S.v = v; S.ev = null; history.replaceState(null, '', location.pathname); document.querySelectorAll('#nav [data-v]').forEach(function (b) { b.classList.toggle('on', b.getAttribute('data-v') === v); });
-  if (v === 'pagos') vPagos(); else if (v === 'ajustes') vAjustes(); else vEventos(); }
+  if (v === 'pagos') vPagos(); else if (v === 'ajustes') vAjustes(); else if (v === 'equipo') vEquipo(); else if (v === 'facturas') vFacturas(); else vEventos(); }
 function cfg() { return (S.ini && S.ini.config) || {}; }
 function fuentePlanilla() { return !S.ini || S.ini.fuente !== 'plataforma'; }
 
@@ -277,8 +277,16 @@ function menuFila(f) {
     '<label class="f">Mensaje de la propuesta<textarea id="fMsg" rows="9">' + esc(t) + '</textarea><small>El texto modelo se cambia en Ajustes.</small></label>' +
     '<div class="fila"><button class="btn" id="fWa">WhatsApp</button>' + (d.mail ? '<a class="btn sec" id="fMail" href="mailto:' + esc(d.mail) + '?subject=' + encodeURIComponent('Fonzi · ' + S.ev.evento.nombre + ' · propuesta') + '&body=' + encodeURIComponent(t) + '">Mail</a>' : '') + '<button class="btn sec" id="fCp">Copiar</button></div>' +
     '<h2 style="margin-top:6px">Estado</h2><div class="fila">' + [['propuesta', 'Sin mandar'], ['enviada', 'Propuesta enviada'], ['confirmada', '✓ Confirmó'], ['rechazada', 'No puede']].map(function (o) { return '<button class="btn ' + (f.estado === o[0] ? '' : 'sec') + ' peq" data-est="' + o[0] + '">' + o[1] + '</button>'; }).join('') + '</div>' +
-    (f.confirmo ? '<div class="ayuda">' + esc(f.confirmo) + '</div>' : ''));
+    (f.confirmo ? '<div class="ayuda">' + esc(f.confirmo) + '</div>' : '') +
+    '<h2 style="margin-top:6px">Extras y adelanto</h2><p class="ayuda" style="margin:0">Se suman a los honorarios (el adelanto se descuenta). Se factura: honorarios + horas extra + bono Fonzi.</p><div class="grid" style="grid-template-columns:repeat(3,1fr)">' +
+    [['hextra', 'Horas extra'], ['propina', 'Propina'], ['bonof', 'Bono Fonzi'], ['bonoc', 'Bono cliente'], ['otro', 'Otro extra'], ['adelanto', 'Adelanto / descuento']].map(function (k) {
+      return '<label class="f">' + k[1] + '<input data-x="' + k[0] + '" inputmode="numeric" value="' + (+f[k[0]] ? Math.round(f[k[0]]) : '') + '"></label>'; }).join('') + '</div>' +
+    '<label class="f">Detalle del otro extra<input data-x="otro_det" value="' + esc(f.otro_det || '') + '"></label><div class="fila entre"><b id="xTot"></b><button class="btn sec" id="xOk">Guardar extras</button></div>');
   $('mX').onclick = cerrar;
+  function totX() { var t = (num(f.honorarios) || 0); ['hextra', 'propina', 'bonof', 'bonoc', 'otro'].forEach(function (k) { t += num(document.querySelector('[data-x=' + k + ']').value) || 0; }); t -= num(document.querySelector('[data-x=adelanto]').value) || 0; $('xTot').textContent = 'Total a cobrar: ' + plata(t); }
+  document.querySelectorAll('[data-x]').forEach(function (i) { i.oninput = totX; }); totX();
+  $('xOk').onclick = function () { var b = this, ex = {}; document.querySelectorAll('[data-x]').forEach(function (i) { ex[i.getAttribute('data-x')] = i.getAttribute('data-x') === 'otro_det' ? i.value : (num(i.value) || 0); });
+    ocupado(b); rpc('ops_guardar_previa', { p_evento: S.ev.evento.id, p: S.ev.filas.map(function (x) { return x.id === f.id ? Object.assign({}, x, ex) : x; }) }).then(function (r) { S.ev = r; cerrar(); tabPrevia(); toast('✓ Extras guardados'); }).catch(function (e) { libre(b); falla(e); }); };
   $('fInfo').oninput = function () { f.info = this.value; $('fMsg').value = mensajePropuesta(f); };
   $('fWa').onclick = function () { var tel = telWa(d.celular); window.open((!/Android|iPhone|iPad/i.test(navigator.userAgent) ? 'https://web.whatsapp.com/send?' : 'https://api.whatsapp.com/send?') + (tel ? 'phone=' + tel + '&' : '') + 'text=' + encodeURIComponent($('fMsg').value), 'fonziwa'); guardarInfo('enviada'); };
   if ($('fMail')) $('fMail').onclick = function () { this.href = 'mailto:' + d.mail + '?subject=' + encodeURIComponent('Fonzi · ' + S.ev.evento.nombre + ' · propuesta') + '&body=' + encodeURIComponent($('fMsg').value); guardarInfo('enviada'); };
@@ -310,10 +318,32 @@ function tabDispo() {
   $('dPed').onclick = function () { var e = S.ev.evento; copiar('¡Hola equipo! Tenemos ' + e.nombre + ' el ' + fLarga(e.fecha) + (e.salon ? ' en ' + e.salon : '') + (e.horario ? ' (' + e.horario + ')' : '') + '. ¿Quién puede? Marquen su disponibilidad acá: ' + linkMi(), '✓ Mensaje copiado: pegalo en el grupo del staff'); };
 }
 function tabGastos() {
-  var gs = S.ev.gastos, tot = gs.reduce(function (a, g) { return a + (+g.monto || 0); }, 0);
-  $('tab').innerHTML = gs.length ? '<div class="tabla"><table><thead><tr><th>Fecha</th><th>Concepto</th><th>Categoría</th><th>Pagó</th><th class="num">Monto</th><th>Estado</th><th>Ticket</th></tr></thead><tbody>' + gs.map(function (g) {
-    return '<tr><td>' + fCorta(g.fecha) + '</td><td>' + esc(g.concepto) + (g.obs ? '<div class="ayuda">' + esc(g.obs) + '</div>' : '') + '</td><td>' + esc(g.categoria) + '</td><td>' + esc(g.quien_pago) + '</td><td class="num">' + plata(g.monto) + '</td><td><span class="chip ' + (g.estado === 'Pendiente' ? 'av' : 'ok') + '">' + esc(g.estado) + '</span></td><td>' + (g.link ? '<a href="' + esc(g.link) + '" target="_blank" rel="noopener">ver ↗</a>' : '') + '</td></tr>'; }).join('') +
-    '</tbody><tfoot><tr><td colspan="4"><b>Total</b></td><td class="num"><b>' + plata(tot) + '</b></td><td colspan="2"></td></tr></tfoot></table></div>' : '<div class="card vacio">Todavía no hay gastos cargados para este evento.</div>';
+  var gs = S.ev.gastos, tot = gs.reduce(function (a, g) { return a + (+g.monto || 0); }, 0), bloq = fuentePlanilla(), EG = { Pendiente: 'av', Pagado: 'ok', 'Pago directo': 'az' };
+  $('tab').innerHTML = '<div class="fila entre"><span class="ayuda">' + (bloq ? 'Mientras convivan, los gastos se cargan en la app de Gastos (o el staff desde Mi Fonzi).' : 'Pendiente = hay que reintegrarlo · Pago directo = lo pagó la caja de Fonzi.') + '</span><button class="btn" id="gNu"' + (bloq ? ' disabled' : '') + '>+ Gasto</button></div>' +
+    (gs.length ? '<div class="tabla"><table><thead><tr><th>Fecha</th><th>Concepto</th><th>Categoría</th><th>Pagó</th><th class="num">Monto</th><th>Estado</th><th>Ticket</th></tr></thead><tbody>' + gs.map(function (g, i) {
+    return '<tr class="' + (bloq ? '' : 'click') + '" data-gi="' + i + '"><td>' + fCorta(g.fecha) + '</td><td>' + esc(g.concepto) + (g.obs ? '<div class="ayuda">' + esc(g.obs) + '</div>' : '') + '</td><td>' + esc(g.categoria) + '</td><td>' + esc(g.quien_pago) + '</td><td class="num">' + plata(g.monto) + '</td><td><span class="chip ' + (EG[g.estado] || '') + '">' + esc(g.estado) + '</span></td><td>' + (g.link ? '<a href="' + esc(g.link) + '" target="_blank" rel="noopener">ver ↗</a>' : '') + '</td></tr>'; }).join('') +
+    '</tbody><tfoot><tr><td colspan="4"><b>Total</b></td><td class="num"><b>' + plata(tot) + '</b></td><td colspan="2"></td></tr></tfoot></table></div>' : '<div class="card vacio">Todavía no hay gastos cargados para este evento.</div>');
+  if (bloq) return;
+  $('gNu').onclick = function () { gastoModal({ fecha: hoyIso(), estado: 'Pago directo', evento: S.ev.evento.nombre }); };
+  document.querySelectorAll('[data-gi]').forEach(function (t) { t.onclick = function (e) { if (e.target.closest('a')) return; gastoModal(gs[+t.getAttribute('data-gi')]); }; });
+}
+function gastoModal(g) {
+  var c = cfg(), eq = S.ev.equipo || [];
+  abrir('<div class="fila entre"><h2>' + (g.id ? 'Gasto' : 'Nuevo gasto') + '</h2><button class="btn sec peq" id="mX">Cerrar</button></div><div class="grid">' +
+    '<label class="f">Concepto<input id="gC" value="' + esc(g.concepto || '') + '"></label><label class="f">Monto<input id="gM" inputmode="decimal" value="' + esc(g.monto ? Math.round(g.monto) : '') + '"></label><label class="f">Fecha<input id="gF2" type="date" value="' + esc(g.fecha || hoyIso()) + '"></label>' +
+    '<label class="f">Categoría<select id="gCa">' + (c.categorias || []).map(function (x) { return '<option' + (x === g.categoria ? ' selected' : '') + '>' + esc(x) + '</option>'; }).join('') + '</select></label>' +
+    '<label class="f">Quién pagó<input id="gQ" list="lEqG" value="' + esc(g.quien_pago || '') + '" placeholder="Caja Fonzi / nombre"><datalist id="lEqG">' + eq.map(function (x) { return '<option value="' + esc(x.nombre) + '">'; }).join('') + '</datalist></label>' +
+    '<label class="f">Medio<select id="gMe">' + (c.medios || []).map(function (x) { return '<option' + (x === g.medio ? ' selected' : '') + '>' + esc(x) + '</option>'; }).join('') + '</select></label>' +
+    '<label class="f">Estado<select id="gE">' + ['Pendiente', 'Pagado', 'Pago directo'].map(function (x) { return '<option' + (x === g.estado ? ' selected' : '') + '>' + x + '</option>'; }).join('') + '</select><small>Pendiente = hay que reintegrárselo a quien pagó.</small></label>' +
+    '<label class="f">Ticket (opcional)<input id="gT" type="file" accept="image/*,application/pdf"></label></div><label class="f">Observaciones<input id="gO" value="' + esc(g.obs || '') + '"></label>' +
+    (g.link ? '<a href="' + esc(g.link) + '" target="_blank" rel="noopener">Ver ticket cargado ↗</a>' : '') +
+    '<div class="fila entre">' + (g.id ? '<button class="btn rojo" id="gB">Borrar</button>' : '<span></span>') + '<button class="btn" id="gOk">Guardar</button></div>');
+  $('mX').onclick = cerrar;
+  $('gOk').onclick = function () { var b = this, f = $('gT').files[0]; ocupado(b);
+    (f ? subirArchivo('comprobante', f, 'Gasto ' + $('gC').value) : Promise.resolve({ link: '' })).then(function (up) {
+      return rpc('ops_gasto_guardar', { p: { id: g.id || '', evento: g.evento || S.ev.evento.nombre, concepto: $('gC').value, monto: $('gM').value, fecha: $('gF2').value, categoria: $('gCa').value, quien_pago: $('gQ').value, medio: $('gMe').value, estado: $('gE').value, obs: $('gO').value, link: up.link || '' } });
+    }).then(function () { cerrar(); toast('✓ Guardado'); abrirEvento(S.ev.evento.id); }).catch(function (e) { libre(b); falla(e); }); };
+  if ($('gB')) $('gB').onclick = function () { if (!confirm('¿Borrar este gasto?')) return; rpc('ops_gasto_guardar', { p: { id: g.id, borrar: true } }).then(function () { cerrar(); toast('Gasto borrado'); abrirEvento(S.ev.evento.id); }).catch(falla); };
 }
 
 // ───────── PAGOS (a varios a la vez) ─────────
@@ -325,13 +355,15 @@ function vPagos() {
     $('vista').innerHTML = '<div><h1>Pagos</h1><p class="sub">Tildá lo que pagás. Podés pagarle a todos juntos o a cada uno por separado.</p></div>' +
       (bloq ? '<div class="aviso">Mientras convivan, los pagos se registran en la app de Gastos (la planilla es la fuente y se copia acá al sincronizar). Esta lista es para ver lo pendiente.</div>' : '') +
       (ps.length ? '<div class="card" style="position:sticky;top:60px;z-index:5;flex-direction:row;flex-wrap:wrap;justify-content:space-between;align-items:center;padding:12px 14px;border-color:var(--ac)"><div class="fila"><button class="btn sec peq" id="gT">Tildar todo</button><button class="btn sec peq" id="gN">Destildar todo</button>' +
-        '<label class="f" style="flex-direction:row;align-items:center;gap:6px">Fecha <input type="date" id="gF" value="' + hoyIso() + '"></label></div><button class="btn" id="gPag"' + (bloq ? ' disabled' : '') + '>Pagar lo tildado</button></div>' +
+        '<label class="f" style="flex-direction:row;align-items:center;gap:6px">Fecha <input type="date" id="gF" value="' + hoyIso() + '"></label><label class="fila" style="gap:6px;font-size:14px"><input type="checkbox" id="gAv" checked>Avisar por mail</label><label class="fila" style="gap:6px;font-size:14px"><input type="checkbox" id="gRe" checked>Recibo PDF si no hay comprobante</label></div><button class="btn" id="gPag"' + (bloq ? ' disabled' : '') + '>Pagar lo tildado</button></div>' +
         '<div class="grid" style="grid-template-columns:repeat(auto-fill,minmax(320px,1fr))">' + ps.map(function (p, i) {
           return '<section class="card" data-i="' + i + '"><div class="fila entre"><label class="fila" style="gap:8px"><input type="checkbox" data-pt="' + i + '" checked style="width:18px;height:18px"><h2>' + esc(p.persona) + '</h2></label><span class="ayuda">le debemos <b style="color:var(--txt)">' + plata(deuda(p)) + '</b></span></div>' +
+            (p.alias_cambio ? '<div class="aviso mal" style="padding:7px 10px">⚠ Cambió el alias el ' + new Date(p.alias_cambio).toLocaleDateString('es-AR') + '. Confirmalo antes de pagar.</div>' : '') +
             (p.alias ? '<div class="ayuda">Alias / CBU: <b style="color:var(--txt)">' + esc(p.alias) + '</b> · <a href="#" data-cp="' + esc(p.alias) + '">copiar</a></div>' : '') +
             p.honorarios.map(function (h, j) { return '<div class="fila entre" style="border-top:1px solid var(--line2);padding-top:6px"><label class="fila" style="gap:8px;flex:1"><input type="checkbox" data-h="' + i + '-' + j + '" checked><span><b>' + esc(h.evento) + '</b> · Honorarios <span class="ayuda">' + fCorta(h.fecha) + (+h.pagado ? ' · ya pagado ' + plata(h.pagado) : '') + '</span></span></label><input data-hm="' + i + '-' + j + '" inputmode="numeric" value="' + Math.round(h.saldo) + '" style="width:110px;text-align:right"></div>'; }).join('') +
             p.gastos.map(function (g, j) { return '<div class="fila entre" style="border-top:1px solid var(--line2);padding-top:6px"><label class="fila" style="gap:8px;flex:1"><input type="checkbox" data-g="' + i + '-' + j + '" checked><span><b>' + esc(g.evento) + '</b> · Reintegro: ' + esc(g.concepto) + (g.link ? ' <a href="' + esc(g.link) + '" target="_blank" rel="noopener">ticket ↗</a>' : '') + '</span></label><b>' + plata(g.monto) + '</b></div>'; }).join('') +
-            '<label class="f">Medio<select data-me="' + i + '">' + medios.map(function (m) { return '<option>' + esc(m) + '</option>'; }).join('') + '</select></label></section>'; }).join('') + '</div>'
+            '<div class="grid" style="grid-template-columns:1fr 1fr"><label class="f">Medio<select data-me="' + i + '">' + medios.map(function (m) { return '<option>' + esc(m) + '</option>'; }).join('') + '</select></label>' +
+            '<label class="f">Comprobante (opcional)<input type="file" accept="image/*,application/pdf" data-c="' + i + '"></label></div></section>'; }).join('') + '</div>'
         : '<div class="card vacio">✓ No hay nada pendiente.</div>');
     if (!ps.length) return;
     function elegido(i) { var p = ps[i], hon = [], gas = [], tot = 0;
@@ -346,10 +378,126 @@ function vPagos() {
     $('gN').onclick = function () { document.querySelectorAll('[data-h],[data-g]').forEach(function (c) { c.checked = false; }); barra(); };
     document.querySelectorAll('[data-cp]').forEach(function (a) { a.onclick = function (e) { e.preventDefault(); copiar(a.getAttribute('data-cp')); }; });
     $('gPag').onclick = function () { var b = this, xs = [];
-      ps.forEach(function (p, i) { var e = elegido(i); if (e.tot) xs.push({ persona: p.persona, medio: document.querySelector('[data-me="' + i + '"]').value, hon: e.hon, gas: e.gas, tot: e.tot }); });
+      ps.forEach(function (p, i) { var e = elegido(i); if (e.tot) xs.push({ persona: p.persona, medio: document.querySelector('[data-me="' + i + '"]').value, hon: e.hon, gas: e.gas, tot: e.tot, f: document.querySelector('[data-c="' + i + '"]').files[0], mail: p.mail,
+        items: p.honorarios.filter(function (h) { return e.hon.some(function (x) { return x.id === h.id; }); }).map(function (h) { return { evento: h.evento, concepto: 'Honorarios', monto: e.hon.filter(function (x) { return x.id === h.id; })[0].monto }; })
+          .concat(p.gastos.filter(function (g) { return e.gas.indexOf(g.id) >= 0; }).map(function (g) { return { evento: g.evento, concepto: 'Reintegro: ' + g.concepto, monto: +g.monto }; })) }); });
+      if (xs.some(function (x) { return x.f; }) && !(S.ini && S.ini.url_archivos)) { toast('Para subir comprobantes cargá el link de la app de Gastos en Ajustes.', true); return; }
+      if (xs.some(function (x) { return x.f && x.f.size > 10 * 1024 * 1024; })) { toast('Algún comprobante pesa más de 10 MB', true); return; }
       if (!xs.length || !confirm('¿Registrar ' + xs.length + ' pago' + (xs.length > 1 ? 's' : '') + '?\n\n' + xs.map(function (x) { return '· ' + x.persona + ': ' + plata(x.tot) + ' (' + x.medio + ')'; }).join('\n'))) return;
       ocupado(b, 'Registrando…');
-      rpc('ops_pagar', { p_fecha: $('gF').value, p: xs }).then(function (r) { toast('✓ ' + r.personas + ' pagos registrados · ' + plata(r.total), false, 6000); vPagos(); }).catch(function (e) { libre(b); falla(e); }); };
+      // primero los comprobantes al Drive (uno por persona), después el pago con sus links
+      var fe = $('gF').value, avisar = $('gAv').checked, recibo = $('gRe').checked && !!(S.ini && S.ini.url_archivos), avisos = [];
+      Promise.all(xs.map(function (x) { return x.f ? subirArchivo('comprobante', x.f, x.persona).then(function (r) { x.comprobante = r.link; })
+          : recibo ? mandarMail({ kind: 'recibo', persona: x.persona, fecha: fe, medio: x.medio, total: x.tot, items: x.items }).then(function (r) { x.comprobante = r.link || ''; }).catch(function () {}) : null; }))
+        .then(function () { return rpc('ops_pagar', { p_fecha: fe, p: xs.map(function (x) { return { persona: x.persona, medio: x.medio, hon: x.hon, gas: x.gas, comprobante: x.comprobante || '' }; }) }); })
+        .then(function (r) {
+          if (!avisar || !(S.ini && S.ini.url_archivos)) return r;
+          return Promise.all(xs.map(function (x) { if (!x.mail) { avisos.push(x.persona + ' (sin mail)'); return null; }
+            return rpc('ops_queda', { p_nombre: x.persona }).then(function (q) { return mandarMail({ kind: 'pago', mail: x.mail, persona: x.persona, fecha: fe, medio: x.medio, total: x.tot, items: x.items, queda: q, link: x.comprobante || '' }); })
+              .catch(function () { avisos.push(x.persona + ' (no salió el mail)'); }); })).then(function () { return r; });
+        })
+        .then(function (r) { toast('✓ ' + r.personas + ' pagos registrados · ' + plata(r.total) + (avisar ? (avisos.length ? ' · Sin aviso: ' + avisos.join(', ') : ' · 📧 avisados') : ''), false, 8000); vPagos(); }).catch(function (e) { libre(b); falla(e); }); };
+  }).catch(falla);
+}
+
+/* Sube un archivo al Drive de Fonzi a través de la app de Gastos, con un permiso de un solo uso que da Supabase */
+function subirArchivo(tipo, f, nombre) {
+  return Promise.all([rpc('subida_pedir', { p_tipo: tipo }), leerArchivo(f)]).then(function (x) {
+    return fetch(x[0].url || S.ini.url_archivos, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ plat: 1, token: x[0].token, archivo: x[1], nombre: nombre || '' }) })
+      .then(function (r) { return r.json(); }).then(function (j) { if (!j.ok) throw new Error(j.error || 'No se pudo subir el archivo.'); return j.r; });
+  });
+}
+function leerArchivo(f) {
+  return new Promise(function (ok, mal) {
+    if (!/^image\//.test(f.type) || /gif/.test(f.type)) { var r = new FileReader(); r.onload = function () { ok(r.result); }; r.onerror = mal; r.readAsDataURL(f); return; }
+    var img = new Image(), u = URL.createObjectURL(f);
+    img.onload = function () { var k = Math.min(1, 1800 / Math.max(img.width, img.height)), c = document.createElement('canvas'); c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
+      c.getContext('2d').drawImage(img, 0, 0, c.width, c.height); URL.revokeObjectURL(u); ok(c.toDataURL('image/jpeg', .85)); };
+    img.onerror = function () { var r = new FileReader(); r.onload = function () { ok(r.result); }; r.onerror = mal; r.readAsDataURL(f); };
+    img.src = u;
+  });
+}
+/* Mails que salen desde la cuenta de Fonzi (los manda la app de Gastos) */
+function mandarMail(d) {
+  if (!(S.ini && S.ini.url_archivos)) return Promise.reject(new Error('Falta el link de la app de Gastos (Ajustes → Archivos).'));
+  return rpc('subida_pedir_mail').then(function (t) {
+    return fetch(t.url || S.ini.url_archivos, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ plat: 1, token: t.token, d: d }) })
+      .then(function (r) { return r.json(); }).then(function (j) { if (!j.ok) throw new Error(j.error || 'No salió el mail.'); return j.r; });
+  });
+}
+
+// ───────── EQUIPO: perfiles, números e historial por persona ─────────
+function vEquipo() {
+  $('vista').innerHTML = '<div class="vacio"><span class="spin"></span></div>';
+  rpc('ops_equipo').then(function (eq) {
+    S.eq = eq; var q = S.qEq || '';
+    function pintar() {
+      var xs = eq.filter(function (x) { return (S.verInact || x.activo) && (!q || (x.nombre + ' ' + (x.usuario || '')).toLowerCase().indexOf(q.toLowerCase()) >= 0); });
+      $('lEq').innerHTML = '<table><thead><tr><th>Persona</th><th>Contacto</th><th class="num">Eventos</th><th class="num">Generado</th><th class="num">Cobrado</th><th class="num">Le debemos</th><th>Facturas</th><th>Último</th></tr></thead><tbody>' +
+        xs.map(function (x) { return '<tr class="click" data-pn="' + esc(x.nombre) + '"><td><b>' + esc(x.nombre) + '</b>' + (x.admin ? ' <span class="chip ac">admin</span>' : '') + (x.activo ? '' : ' <span class="chip">inactivo</span>') +
+          (x.alias_cambio && new Date(x.alias_cambio) > new Date(Date.now() - 14 * 864e5) ? ' <span class="chip mal">cambió el alias</span>' : '') + '<div class="ayuda">' + esc(x.usuario || '') + (x.entro ? '' : ' · todavía no entró') + '</div></td>' +
+          '<td class="ayuda">' + esc([x.celular, x.mail].filter(Boolean).join(' · ')) + '</td><td class="num">' + (x.eventos || 0) + '</td><td class="num">' + plata(x.generado) + '</td><td class="num">' + plata(x.cobrado) + '</td>' +
+          '<td class="num">' + (+x.debe ? '<b>' + plata(x.debe) + '</b>' : '—') + '</td><td>' + (+x.facturas_faltan ? '<span class="chip av">faltan ' + x.facturas_faltan + '</span>' : '') + '</td><td class="ayuda">' + (x.ultimo ? fCorta(x.ultimo) : '') + '</td></tr>'; }).join('') + '</tbody></table>';
+      document.querySelectorAll('[data-pn]').forEach(function (t) { t.onclick = function () { fichaPersona(t.getAttribute('data-pn')); }; });
+    }
+    var act = eq.filter(function (x) { return x.activo; });
+    $('vista').innerHTML = '<div class="fila entre"><div><h1>Equipo</h1><p class="sub">Datos de cada uno, lo que generó, cobró y se le debe. Los códigos para entrar y las altas nuevas siguen en el panel (tarjeta Equipo).</p></div><a class="btn sec" href="panel.html">Altas y códigos ↗</a></div>' +
+      '<div class="nums"><div><b>' + act.length + '</b><span>activos</span></div><div><b>' + plata(act.reduce(function (a, x) { return a + +x.debe; }, 0)) + '</b><span>le debemos (total)</span></div><div><b>' + act.reduce(function (a, x) { return a + +x.facturas_faltan; }, 0) + '</b><span>facturas que faltan</span></div></div>' +
+      '<div class="fila"><input id="qEq" placeholder="Buscar" value="' + esc(q) + '" style="max-width:260px"><label class="fila" style="gap:6px;font-size:14px"><input type="checkbox" id="vIn"' + (S.verInact ? ' checked' : '') + '>Ver inactivos</label></div><div class="tabla" id="lEq"></div>';
+    $('qEq').oninput = function () { q = S.qEq = this.value; pintar(); }; $('vIn').onchange = function () { S.verInact = this.checked; pintar(); };
+    pintar();
+  }).catch(falla);
+}
+function fichaPersona(n) {
+  rpc('ops_persona', { p_nombre: n }).then(function (r) {
+    var p = r.persona || { nombre: n }, nu = r.numeros || {};
+    function campo(k, t, ph) { return '<label class="f">' + t + '<input data-pf="' + k + '" value="' + esc(p[k] || '') + '" placeholder="' + (ph || '') + '"></label>'; }
+    abrir('<div class="fila entre"><h2>' + esc(p.nombre) + '</h2><button class="btn sec peq" id="mX">Cerrar</button></div>' +
+      '<div class="nums"><div><b>' + (nu.eventos || 0) + '</b><span>eventos</span></div><div><b>' + plata(nu.generado) + '</b><span>generado</span></div><div><b>' + plata(nu.cobrado) + '</b><span>cobrado</span></div><div><b>' + plata(nu.debe) + '</b><span>le debemos</span></div></div>' +
+      (p.alias_cambio ? '<div class="aviso">Cambió el alias el ' + new Date(p.alias_cambio).toLocaleDateString('es-AR') + (p.alias_anterior ? ' (antes: ' + esc(p.alias_anterior) + ')' : '') + '.</div>' : '') +
+      (p.usuario ? '<div class="grid">' + campo('nombre', 'Nombre (como figura en los eventos)') + campo('celular', 'Celular') + campo('mail', 'Mail') + campo('alias', 'Alias / CBU') + campo('dni', 'DNI') + campo('barrio', 'Barrio') + campo('movilidad', 'Movilidad', 'Auto / transporte público') + '</div>' +
+        '<label class="f">Notas internas<textarea data-pf="notas" rows="2">' + esc(p.notas || '') + '</textarea></label>' +
+        '<div class="fila"><label class="fila" style="gap:6px"><input type="checkbox" id="pfAd"' + (p.admin ? ' checked' : '') + '>Admin (entra a Producción y al panel)</label><label class="fila" style="gap:6px"><input type="checkbox" id="pfAc"' + (p.activo !== false ? ' checked' : '') + '>Activo</label><button class="btn" id="pfOk" style="margin-left:auto">Guardar</button></div>'
+        : '<div class="aviso">No tiene usuario en la plataforma (figura solo en el historial).</div>') +
+      '<h2>Eventos</h2><div class="tabla"><table><thead><tr><th>Evento</th><th>Puesto</th><th class="num">Total</th><th class="num">Pagado</th><th>Factura</th></tr></thead><tbody>' + r.historial.map(function (h) {
+        var f = h.factura; return '<tr' + (h.baja ? ' class="baja"' : '') + '><td>' + esc(h.evento) + '<div class="ayuda">' + fCorta(h.fecha) + '</div></td><td>' + esc(h.puesto) + '</td><td class="num">' + plata(h.total) + '</td><td class="num">' + (+h.pagado >= +h.total && +h.total ? '<span class="chip ok">✓</span>' : plata(h.pagado)) + '</td>' +
+          '<td>' + (f ? (f.link ? '<a href="' + esc(f.link) + '" target="_blank" rel="noopener">' : '') + '<span class="chip ' + ({ Aprobada: 'ok', Subida: 'az', Rechazada: 'mal' }[f.estado] || 'av') + '">' + esc(f.estado) + '</span>' + (f.link ? '</a>' : '') : '') + '</td></tr>'; }).join('') + '</tbody></table></div>' +
+      (r.pagos.length ? '<h2>Pagos</h2><div class="tabla"><table><tbody>' + r.pagos.map(function (x) { return '<tr><td>' + fCorta(x.fecha) + '</td><td>' + esc(x.evento) + '<div class="ayuda">' + esc(x.concepto) + '</div></td><td class="num">' + plata(x.monto) + '</td><td class="ayuda">' + esc(x.medio) + '</td><td>' + (x.comprobante ? '<a href="' + esc(x.comprobante) + '" target="_blank" rel="noopener">comprobante</a>' : '') + '</td>' +
+        (fuentePlanilla() ? '' : '<td><button class="btn sec peq" data-dp="' + x.id + '" title="Deshacer este pago: vuelve a quedar pendiente">Deshacer</button></td>') + '</tr>'; }).join('') + '</tbody></table></div>' : ''));
+    document.querySelectorAll('[data-dp]').forEach(function (bt) { bt.onclick = function () { if (!confirm('¿Deshacer este pago? Vuelve a quedar pendiente (no avisa a la persona).')) return; ocupado(bt, '…');
+      rpc('ops_deshacer_pago', { p_id: bt.getAttribute('data-dp') }).then(function () { cerrar(); toast('Pago deshecho'); fichaPersona(n); }).catch(function (e) { libre(bt); falla(e); }); }; });
+    $('mX').onclick = cerrar;
+    if ($('pfOk')) $('pfOk').onclick = function () { var b = this, d = { usuario: p.usuario, admin: $('pfAd').checked, activo: $('pfAc').checked };
+      document.querySelectorAll('[data-pf]').forEach(function (i) { d[i.getAttribute('data-pf')] = i.value; }); ocupado(b);
+      rpc('ops_persona_guardar', { p: d }).then(function () { cerrar(); toast('✓ Guardado'); vEquipo(); }).catch(function (e) { libre(b); falla(e); }); };
+  }).catch(falla);
+}
+
+// ───────── FACTURAS: revisar las que suben y recordar las que faltan ─────────
+function vFacturas() {
+  $('vista').innerHTML = '<div class="vacio"><span class="spin"></span></div>';
+  rpc('ops_facturas').then(function (r) {
+    var sub = r.facturas.filter(function (f) { return f.estado === 'Subida'; }), bloq = fuentePlanilla(), dat = r.datos || {};
+    $('vista').innerHTML = '<div><h1>Facturas</h1><p class="sub">Cada uno sube la suya desde Mi Fonzi → Cobros. Se factura: honorarios + horas extra + bono Fonzi (las propinas y los gastos no).</p></div>' +
+      (bloq ? '<div class="aviso">Mientras convivan, aprobar y rechazar se hace en la app de Gastos. Acá se ven las que suben y las que faltan.</div>' : '') +
+      '<div class="card"><h2>Para revisar (' + sub.length + ')</h2>' + (sub.length ? '<div class="tabla"><table><tbody>' + sub.map(function (f) {
+        var dif = f.monto && f.esperado && Math.abs(f.monto - f.esperado) > 1;
+        return '<tr><td><b>' + esc(f.persona) + '</b><div class="ayuda">' + esc(f.eventos) + ' · ' + esc(f.subida) + '</div></td><td class="num">' + (f.monto ? plata(f.monto) : '—') + '<div class="ayuda">esperado ' + plata(f.esperado) + (dif ? ' ⚠' : '') + '</div></td><td>' + esc(f.numero || '') + '</td>' +
+          '<td><a href="' + esc(f.link) + '" target="_blank" rel="noopener">Ver ↗</a></td><td style="white-space:nowrap"><button class="btn peq" data-fa="' + esc(f.id) + '"' + (bloq ? ' disabled' : '') + '>Aprobar</button> <button class="btn rojo peq" data-fr="' + esc(f.id) + '"' + (bloq ? ' disabled' : '') + '>Rechazar</button></td></tr>'; }).join('') + '</tbody></table></div>' : '<div class="ayuda">No hay facturas para revisar.</div>') + '</div>' +
+      '<div class="card"><div class="fila entre"><h2>Les falta subirla (' + r.faltan.length + ')</h2>' + (r.faltan.length ? '<button class="btn sec peq" id="fRecT">📨 Recordarle a todos</button>' : '') + '</div>' + (r.faltan.length ? '<div class="tabla"><table><tbody>' + r.faltan.map(function (x, i) {
+        return '<tr><td><b>' + esc(x.persona) + '</b>' + (x.mail ? '' : ' <span class="chip">sin mail</span>') + '</td><td class="ayuda">' + x.items.map(function (it) { return esc(it.evento) + ' (' + plata(it.monto) + ')' + (it.rechazada ? ' · rechazada' : ''); }).join(' · ') + '</td><td><button class="btn sec peq" data-frec="' + i + '"' + (x.mail ? '' : ' disabled') + '>Recordar</button></td></tr>'; }).join('') + '</tbody></table></div>' : '<div class="ayuda">✓ No falta ninguna.</div>') + '</div>' +
+      '<div class="card"><h2>Datos para facturar (salen en la app y en los mails)</h2><div class="grid"><label class="f">Razón social<input id="dR" value="' + esc(dat.razon || '') + '"></label><label class="f">CUIT<input id="dC" value="' + esc(dat.cuit || '') + '"></label><label class="f">Condición IVA<input id="dI" value="' + esc(dat.iva || '') + '"></label><label class="f">Concepto<input id="dCo" value="' + esc(dat.concepto || '') + '"></label></div><button class="btn sec" id="dOk" style="align-self:flex-start">Guardar</button></div>' +
+      (r.facturas.length > sub.length ? '<div class="card"><h2>Todas</h2><div class="tabla"><table><tbody>' + r.facturas.filter(function (f) { return f.estado !== 'Subida'; }).map(function (f) { return '<tr><td>' + esc(f.persona) + '</td><td class="ayuda">' + esc(f.eventos) + '</td><td class="num">' + (f.monto ? plata(f.monto) : '') + '</td><td><span class="chip ' + (f.estado === 'Aprobada' ? 'ok' : 'mal') + '">' + esc(f.estado) + '</span>' + (f.motivo ? ' <span class="ayuda">' + esc(f.motivo) + '</span>' : '') + '</td><td><a href="' + esc(f.link) + '" target="_blank" rel="noopener">Ver ↗</a></td></tr>'; }).join('') + '</tbody></table></div></div>' : '');
+    var linkMiF = linkMi();
+    document.querySelectorAll('[data-fa]').forEach(function (b) { b.onclick = function () { ocupado(b, '…'); rpc('ops_factura_revisar', { p_id: b.getAttribute('data-fa'), p_aprobar: true, p_motivo: '' }).then(function () { toast('✓ Aprobada'); vFacturas(); }).catch(function (e) { libre(b); falla(e); }); }; });
+    document.querySelectorAll('[data-fr]').forEach(function (b) { b.onclick = function () { var m = prompt('¿Qué hay que corregir? (le llega por mail)'); if (!m) return; var f = sub.filter(function (x) { return x.id === b.getAttribute('data-fr'); })[0]; ocupado(b, '…');
+      rpc('ops_factura_revisar', { p_id: f.id, p_aprobar: false, p_motivo: m }).then(function () { return f.mail ? mandarMail({ kind: 'factura_rechazada', mail: f.mail, persona: f.persona, eventos: f.eventos, motivo: m, link_mi: linkMiF }).catch(function () {}) : null; })
+        .then(function () { toast('Factura rechazada' + (f.mail ? ', le avisamos' : ' (no tiene mail cargado)')); vFacturas(); }).catch(function (e) { libre(b); falla(e); }); }; });
+    function recordar(xs, b) { ocupado(b, 'Mandando…'); var n = 0; Promise.all(xs.filter(function (x) { return x.mail; }).map(function (x) { return mandarMail({ kind: 'recordatorio', mail: x.mail, persona: x.persona, items: x.items, link_mi: linkMiF }).then(function () { n++; }).catch(function () {}); }))
+      .then(function () { libre(b); toast(n ? '📧 Recordatorio a ' + n + ' persona' + (n > 1 ? 's' : '') : 'No salió ninguno (revisá los mails o el link de Gastos)', !n); }); }
+    document.querySelectorAll('[data-frec]').forEach(function (b) { b.onclick = function () { recordar([r.faltan[+b.getAttribute('data-frec')]], b); }; });
+    if ($('fRecT')) $('fRecT').onclick = function () { if (confirm('¿Mandar el recordatorio a ' + r.faltan.filter(function (x) { return x.mail; }).length + ' personas?')) recordar(r.faltan, this); };
+    $('dOk').onclick = function () { var b = this; ocupado(b); rpc('ops_datos_factura', { p: { razon: $('dR').value, cuit: $('dC').value, iva: $('dI').value, concepto: $('dCo').value } }).then(function () { libre(b); toast('✓ Guardado'); }).catch(function (e) { libre(b); falla(e); }); };
   }).catch(falla);
 }
 
@@ -365,6 +513,11 @@ function vAjustes() {
     '<div class="card"><h2>Puestos</h2><p class="ayuda" style="margin:0">El horario se completa solo en la previa al elegir el puesto. El valor hora del puesto pisa el general.</p><div class="tabla"><table><thead><tr><th>Puesto</th><th>Horario</th><th class="num">Valor hora</th><th>Info</th><th></th></tr></thead><tbody>' +
       pu.map(function (p) { return '<tr><td><b>' + esc(p.nombre) + '</b></td><td>' + esc(p.horario) + '</td><td class="num">' + (p.valor_hora ? plata(p.valor_hora) : '<span class="ayuda">general</span>') + '</td><td class="ayuda">' + esc(p.info) + '</td><td><button class="btn sec peq" data-pu="' + esc(p.nombre) + '">Editar</button></td></tr>'; }).join('') +
       '</tbody></table></div><button class="btn sec peq" id="puN" style="align-self:flex-start">+ Puesto</button></div>' +
+    '<div class="card"><h2>Salones</h2><p class="ayuda" style="margin:0">El link de Maps y las indicaciones le llegan al staff en la propuesta y en Mi Fonzi.' + (fuentePlanilla() ? ' Mientras convivan, al sincronizar se copian los de la planilla (si editás uno acá con el mismo nombre, se pisa).' : '') + '</p><div class="tabla"><table><tbody>' +
+      ((S.ini && S.ini.salones) || []).map(function (x) { return '<tr><td><b>' + esc(x.nombre) + '</b><div class="ayuda">' + esc(x.direccion || '') + '</div></td><td class="ayuda">' + esc(x.indicaciones || '') + '</td><td>' + (x.mapa ? '<a href="' + esc(x.mapa) + '" target="_blank" rel="noopener">mapa ↗</a>' : '') + '</td><td><button class="btn sec peq" data-sa="' + esc(x.nombre) + '">Editar</button></td></tr>'; }).join('') +
+      '</tbody></table></div><button class="btn sec peq" id="saN" style="align-self:flex-start">+ Salón</button></div>' +
+    '<div class="card"><h2>Archivos (tickets, comprobantes y facturas)</h2><p class="ayuda" style="margin:0">Se guardan en el Drive de Fonzi, no en Supabase. Los recibe la app de Gastos: pegá acá su link (el de Implementar, termina en /exec).</p>' +
+      '<div class="fila"><input id="uA" style="flex:1;min-width:240px" placeholder="https://script.google.com/macros/s/…/exec" value="' + esc((S.ini && S.ini.url_archivos) || '') + '"><button class="btn sec" id="uOk">Guardar</button></div></div>' +
     '<div class="card"><h2>Fuente de los datos</h2><p class="ayuda" style="margin:0">Hoy: <b>' + (fuentePlanilla() ? 'la planilla de Gastos (convivencia)' : 'la plataforma') + '</b>. Cuando pases a la plataforma, la planilla deja de pisar los datos y los pagos se registran acá. Hacelo después de sincronizar por última vez y revisar que esté todo.</p>' +
       '<button class="btn ' + (fuentePlanilla() ? '' : 'sec') + '" id="fSw" style="align-self:flex-start">' + (fuentePlanilla() ? 'Pasar a la plataforma' : 'Volver a la planilla') + '</button></div>';
   $('cOk').onclick = function () { var b = this; ocupado(b);
@@ -380,6 +533,17 @@ function vAjustes() {
   }
   document.querySelectorAll('[data-pu]').forEach(function (b) { b.onclick = function () { editarPuesto(pu.filter(function (p) { return p.nombre === b.getAttribute('data-pu'); })[0]); }; });
   $('puN').onclick = function () { editarPuesto(null); };
+  function editarSalon(x) { x = x || {};
+    abrir('<div class="fila entre"><h2>' + (x.nombre ? esc(x.nombre) : 'Nuevo salón') + '</h2><button class="btn sec peq" id="mX">Cerrar</button></div><div class="grid"><label class="f">Nombre<input id="sN" value="' + esc(x.nombre || '') + '"></label><label class="f">Otros nombres (separados por coma)<input id="sAl" value="' + esc(x.alias || '') + '"></label></div>' +
+      '<label class="f">Dirección<input id="sD" value="' + esc(x.direccion || '') + '"></label><label class="f">Link de Google Maps<input id="sM" value="' + esc(x.mapa || '') + '" placeholder="https://maps.app.goo.gl/…"></label><label class="f">Indicaciones para el staff<textarea id="sI" rows="2">' + esc(x.indicaciones || '') + '</textarea></label>' +
+      '<div class="fila entre">' + (x.nombre ? '<button class="btn rojo" id="sB">Borrar</button>' : '<span></span>') + '<button class="btn" id="sOk">Guardar</button></div>');
+    $('mX').onclick = cerrar;
+    $('sOk').onclick = function () { rpc('ops_salon_guardar', { p: { anterior: x.nombre || '', nombre: $('sN').value, alias: $('sAl').value, direccion: $('sD').value, mapa: $('sM').value.trim(), indicaciones: $('sI').value } }).then(function (r) { S.ini.salones = r; cerrar(); vAjustes(); toast('✓ Guardado'); }).catch(falla); };
+    if ($('sB')) $('sB').onclick = function () { if (confirm('¿Borrar el salón?')) rpc('ops_salon_guardar', { p: { nombre: x.nombre, borrar: true } }).then(function (r) { S.ini.salones = r; cerrar(); vAjustes(); }).catch(falla); };
+  }
+  document.querySelectorAll('[data-sa]').forEach(function (b) { b.onclick = function () { editarSalon(S.ini.salones.filter(function (x) { return x.nombre === b.getAttribute('data-sa'); })[0]); }; });
+  $('saN').onclick = function () { editarSalon(null); };
+  $('uOk').onclick = function () { var b = this; ocupado(b); rpc('ops_url_archivos', { p_url: $('uA').value.trim() }).then(function (v) { S.ini.url_archivos = v; libre(b); toast('✓ Guardado'); }).catch(function (e) { libre(b); falla(e); }); };
   $('fSw').onclick = function () { var a = fuentePlanilla() ? 'plataforma' : 'sheets';
     if (prompt(a === 'plataforma' ? 'Desde ahora la planilla de Gastos deja de copiar datos acá y los pagos se registran en la plataforma.\nSincronizá por última vez antes.\n\nPara seguir escribí PLATAFORMA' : 'La planilla vuelve a ser la fuente (al sincronizar pisa lo de acá). Para seguir escribí PLANILLA') !== (a === 'plataforma' ? 'PLATAFORMA' : 'PLANILLA')) return;
     rpc('ops_fuente', { p_valor: a }).then(function (v) { S.ini.fuente = v; vAjustes(); toast('✓ Listo'); }).catch(falla); };
