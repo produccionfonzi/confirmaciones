@@ -1,0 +1,446 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8"><link rel="icon" type="image/png" href="favicon.png"><link rel="apple-touch-icon" href="icono.png">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#1C1C1E">
+<title>Acreditación · Fonzi</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root { --bg: #F6F4F0; --card: #fff; --line: #E5E1DA; --line2: #EFECE6; --txt: #1C1C1E; --sub: #64646A; --ac: #B8935A;
+    --ok: #11663A; --okCl: #DDF3E5; --av: #6B4600; --avCl: #FFF1D6; --mal: #8C2116; --malCl: #FBE3E0; --az: #2D4A7A; --azCl: #E8EEF8; }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  body { margin: 0; background: var(--bg); color: var(--txt); font-family: Inter, system-ui, sans-serif; font-size: 16px; }
+  .oculto { display: none !important; }
+  button, input, select { font: inherit; }
+  .btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 12px 16px; border-radius: 12px; border: 1px solid var(--txt); background: var(--txt); color: #fff; font-weight: 700; cursor: pointer; min-height: 48px; text-decoration: none; }
+  .btn.sec { background: #fff; color: var(--txt); border-color: #D6D2CA; } .btn.ok { background: #1F8A4C; border-color: #1F8A4C; } .btn.peq { min-height: 38px; padding: 7px 12px; font-size: 14px; }
+  .btn:disabled { opacity: .5; }
+  input { padding: 13px 14px; border: 1px solid #D6D2CA; border-radius: 12px; background: #fff; color: var(--txt); font-size: 17px; width: 100%; min-width: 0; }
+  .chip { display: inline-block; padding: 3px 9px; border-radius: 99px; font-size: 12.5px; font-weight: 700; background: #F0EEEA; color: #3A3A3E; white-space: nowrap; }
+  .chip.ok { background: var(--okCl); color: var(--ok); } .chip.av { background: var(--avCl); color: var(--av); } .chip.mal { background: var(--malCl); color: var(--mal); } .chip.az { background: var(--azCl); color: var(--az); } .chip.na { background: #FFE7CC; color: #8A4A00; }
+  .ayuda { font-size: 14px; color: var(--sub); }
+  /* login */
+  .login { max-width: 400px; margin: 10vh auto 0; text-align: center; display: flex; flex-direction: column; gap: 12px; padding: 0 20px; }
+  .aviso { padding: 12px 14px; border-radius: 12px; background: var(--avCl); color: var(--av); font-size: 15px; text-align: left; } .aviso.ok { background: var(--okCl); color: var(--ok); } .aviso.mal { background: var(--malCl); color: var(--mal); }
+  /* cabecera */
+  header { position: sticky; top: 0; z-index: 10; background: var(--txt); color: #fff; padding: 10px 16px calc(10px) ; padding-top: max(10px, env(safe-area-inset-top)); }
+  .hw { max-width: 1100px; margin: 0 auto; display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+  .hw .ev { flex: 1 1 200px; min-width: 0; } .hw .ev b { display: block; font-size: 17px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .hw .ev small { color: #BDBAB3; font-size: 13px; }
+  .cont { display: flex; gap: 8px; align-items: center; } .cont div { background: #2E2E31; border-radius: 12px; padding: 6px 12px; text-align: center; min-width: 88px; } .cont b { font-size: 22px; display: block; line-height: 1.1; } .cont span { font-size: 11px; color: #BDBAB3; text-transform: uppercase; letter-spacing: .5px; }
+  .punto { width: 10px; height: 10px; border-radius: 50%; background: #3BB273; display: inline-block; } .punto.off { background: #E05A47; }
+  .hb { background: none; border: 1px solid #55555A; color: #fff; border-radius: 10px; padding: 8px 10px; cursor: pointer; font-size: 13px; }
+  main { max-width: 1100px; margin: 0 auto; padding: 14px 16px 120px; display: flex; flex-direction: column; gap: 12px; }
+  .busca { display: flex; gap: 8px; position: sticky; top: var(--hh, 74px); z-index: 5; background: var(--bg); padding: 6px 0; }
+  .busca .btn { flex: 0 0 auto; }
+  .fil { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 2px; } .fil button { border: 1px solid #D6D2CA; background: #fff; border-radius: 99px; padding: 8px 13px; font-size: 14px; white-space: nowrap; cursor: pointer; } .fil button.on { background: var(--txt); color: #fff; border-color: var(--txt); font-weight: 700; }
+  .lista { display: flex; flex-direction: column; gap: 6px; }
+  .p { display: flex; align-items: center; gap: 10px; background: #fff; border: 1px solid var(--line); border-radius: 14px; padding: 10px 12px; cursor: pointer; }
+  .p.in { background: #EEF8F1; border-color: #9FD3B1; } .p .c { flex: 1; min-width: 0; } .p .c b { font-size: 17px; } .p .c small { color: var(--sub); font-size: 13px; display: block; margin-top: 1px; }
+  .p .ch { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 5px; }
+  .p .acc { flex: 0 0 auto; display: flex; flex-direction: column; align-items: flex-end; gap: 4px; }
+  .hora { font-size: 13px; color: var(--ok); font-weight: 700; }
+  .vacio { text-align: center; color: var(--sub); padding: 30px 10px; }
+  /* ficha */
+  .velo { position: fixed; inset: 0; background: rgba(0,0,0,.45); z-index: 40; display: flex; align-items: flex-end; justify-content: center; }
+  @media (min-width: 700px) { .velo { align-items: center; padding: 20px; } }
+  .hoja { background: #fff; border-radius: 20px 20px 0 0; width: 100%; max-width: 620px; max-height: 92vh; overflow-y: auto; padding: 18px 18px max(18px, env(safe-area-inset-bottom)); display: flex; flex-direction: column; gap: 12px; }
+  @media (min-width: 700px) { .hoja { border-radius: 20px; } }
+  .hoja h2 { margin: 0; font-size: 21px; }
+  .fp { display: flex; align-items: flex-start; gap: 12px; padding: 10px 0; border-top: 1px solid var(--line2); }
+  .fp input[type=checkbox] { width: 26px; height: 26px; accent-color: #1F8A4C; flex: 0 0 auto; margin-top: 2px; }
+  .fp .c { flex: 1; min-width: 0; } .fp .c b { font-size: 17px; }
+  .banda { padding: 10px 12px; border-radius: 12px; font-weight: 600; font-size: 15px; }
+  .banda.ok { background: var(--okCl); color: var(--ok); } .banda.av { background: var(--avCl); color: var(--av); } .banda.mal { background: var(--malCl); color: var(--mal); }
+  /* cámara */
+  .cam { position: fixed; inset: 0; background: #000; z-index: 50; display: flex; flex-direction: column; }
+  .cam video { flex: 1; width: 100%; height: 100%; object-fit: cover; min-height: 0; }
+  .cam .marco { position: absolute; left: 50%; top: 45%; width: min(68vw, 320px); aspect-ratio: 1; transform: translate(-50%, -50%); border: 3px solid rgba(255,255,255,.9); border-radius: 22px; box-shadow: 0 0 0 9999px rgba(0,0,0,.35); pointer-events: none; }
+  .cam .pie { position: absolute; left: 0; right: 0; bottom: 0; padding: 16px 16px max(18px, env(safe-area-inset-bottom)); display: flex; flex-direction: column; gap: 10px; align-items: center; color: #fff; text-align: center; background: linear-gradient(transparent, rgba(0,0,0,.75)); }
+  #toast { position: fixed; left: 50%; bottom: 22px; transform: translateX(-50%); background: var(--txt); color: #fff; padding: 13px 18px; border-radius: 14px; font-weight: 600; z-index: 70; max-width: 92vw; text-align: center; display: flex; gap: 12px; align-items: center; }
+  #toast.mal { background: var(--mal); } #toast button { background: none; border: 1px solid #777; color: #fff; border-radius: 8px; padding: 6px 10px; font-weight: 700; cursor: pointer; }
+  .seg { display: inline-flex; border: 1px solid #D6D2CA; border-radius: 99px; overflow: hidden; align-self: flex-start; } .seg button { border: 0; background: #fff; padding: 10px 18px; font-size: 15px; cursor: pointer; } .seg button.on { background: var(--txt); color: #fff; font-weight: 700; }
+  .mesas { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 10px; } .mesaC { background: #fff; border: 1px solid var(--line); border-radius: 14px; padding: 10px 12px; display: flex; flex-direction: column; gap: 2px; }
+  .mesaC .mh { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 4px; } .mesaC .mh b { font-size: 18px; white-space: nowrap; }
+  .mp { display: flex; justify-content: space-between; gap: 8px; padding: 7px 4px; border-top: 1px solid var(--line2); cursor: pointer; font-size: 15px; } .mp.in { color: var(--ok); font-weight: 600; } .mp .ch2 { display: flex; gap: 4px; flex-wrap: wrap; justify-content: flex-end; }
+  .evs { display: flex; flex-direction: column; gap: 8px; } .evs button { text-align: left; background: #fff; border: 1px solid var(--line); border-radius: 14px; padding: 14px; cursor: pointer; display: flex; justify-content: space-between; gap: 10px; align-items: center; }
+  .spin { display: inline-block; width: 18px; height: 18px; border: 2px solid #D6D2CA; border-top-color: var(--txt); border-radius: 50%; animation: g .8s linear infinite; vertical-align: -3px; } @keyframes g { to { transform: rotate(360deg); } }
+</style>
+</head>
+<body>
+<section id="vLogin" class="login oculto">
+  <img src="logo-fonzi.png" alt="Fonzi Event Planners" style="width:180px;margin:0 auto">
+  <div style="font-size:14px;letter-spacing:3px;color:var(--sub);font-weight:700">ACREDITACIÓN</div>
+  <p class="ayuda" id="lgSub">Entrá con tu usuario y contraseña de Fonzi (los mismos de la app de siempre).</p>
+  <input id="lgMail" type="text" placeholder="Usuario" autocomplete="username" autocapitalize="none" spellcheck="false">
+  <input id="lgCod" class="oculto" type="text" inputmode="numeric" maxlength="6" placeholder="Código de 6 números (te lo manda Fonzi)" autocomplete="one-time-code">
+  <input id="lgClave" type="password" placeholder="Contraseña" autocomplete="current-password">
+  <button class="btn" id="lgBtn">Entrar</button>
+  <button class="btn sec peq" id="lgModo" type="button">¿Primera vez o te olvidaste la contraseña? Tengo un código</button>
+  <div id="lgMsg"></div>
+</section>
+<section id="vPin" class="login oculto">
+  <img src="logo-fonzi.png" alt="Fonzi Event Planners" style="width:180px;margin:0 auto">
+  <div style="font-size:14px;letter-spacing:3px;color:var(--sub);font-weight:700">ACREDITACIÓN · PUERTA</div>
+  <p class="ayuda">Poné el PIN de 4 números del evento.</p>
+  <input id="pinIn" type="password" inputmode="numeric" maxlength="4" placeholder="PIN" style="text-align:center;font-size:28px;letter-spacing:10px">
+  <button class="btn" id="pinOk">Entrar</button><div id="pinMsg"></div>
+</section>
+<div id="app" class="oculto">
+  <header><div class="hw">
+    <div class="ev"><b id="hEv">Acreditación</b><small id="hSub"><span class="punto" id="hRed"></span> <span id="hRedT">En línea</span></small></div>
+    <div class="cont" id="hCont"></div>
+    <button class="hb" id="hMenu">☰</button>
+  </div></header>
+  <main id="vista"></main>
+</div>
+<div id="velo" class="velo oculto"><div class="hoja" id="hoja"></div></div>
+<div id="cam" class="cam oculto"><video id="vid" playsinline muted autoplay></video><div class="marco"></div>
+  <div class="pie"><div id="camTx" style="font-weight:700;font-size:17px">Apuntá al QR de la invitación</div><button class="btn sec" id="camX" style="min-width:160px">Cerrar cámara</button></div></div>
+<div id="toast" class="oculto"></div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js"></script>
+<script src="config.js"></script>
+<script>
+var $ = function (id) { return document.getElementById(id); };
+function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+var tT; function toast(m, mal, deshacer, ms) {
+  var t = $('toast'); t.innerHTML = '<span>' + esc(m) + '</span>' + (deshacer ? '<button id="tDes">Deshacer</button>' : ''); t.className = mal ? 'mal' : '';
+  if (deshacer) $('tDes').onclick = function () { t.className = 'oculto'; deshacer(); };
+  clearTimeout(tT); tT = setTimeout(function () { t.className = 'oculto'; }, ms || (deshacer ? 6000 : mal ? 5000 : 2200));
+}
+function hora(iso) { if (!iso) return ''; var d = new Date(iso); return ('0' + d.getHours()).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2); }
+function sinTildes(s) { return String(s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, ''); }
+var sb = window.supabase.createClient(FZ.url, FZ.key);
+function rpc(fn, a) { a = a || {}; if (A.llave && /^acr_/.test(fn) && fn !== 'acr_puerta' && fn !== 'acr_yo') a.p_llave = A.llave; return sb.rpc(fn, a).then(function (r) { if (r.error) throw new Error(r.error.message); return r.data; }); }
+var A = { yo: null, ev: null, ps: {}, desde: null, filtro: 'faltan', q: '', online: true, cola: [] };
+var MOM = { ceremonia: 'Solo ceremonia', recepcion: 'Solo recepción', after: 'After dinner' };
+
+// ───────── sesión ─────────
+var MODO_COD = false;
+function mailDe(u) { u = String(u || '').trim().toLowerCase(); return u.indexOf('@') >= 0 ? u : u + '@staff.fonzievents.com'; }
+/* Función de Supabase que crea la cuenta del staff la primera vez (con su contraseña de siempre o con el código de WhatsApp) */
+function funcionAcceso(datos) {
+  return fetch(FZ.url.replace(/\/+$/, '') + '/functions/v1/staff-acceso', { method: 'POST', headers: { 'Content-Type': 'application/json', apikey: FZ.key, Authorization: 'Bearer ' + FZ.key }, body: JSON.stringify(datos) })
+    .then(function (r) { return r.json().catch(function () { return {}; }).then(function (j) { if (!r.ok || j.error) throw new Error(j.error || 'No pude entrar. Probá de nuevo.'); return j; }); });
+}
+function verLogin(msg) { $('app').classList.add('oculto'); $('vPin').classList.add('oculto'); $('vLogin').classList.remove('oculto'); $('lgMsg').innerHTML = msg || '';
+  try { if (!$('lgMail').value) $('lgMail').value = localStorage.getItem('acr_usuario') || ''; } catch (x) {} }
+$('lgModo').onclick = function () { MODO_COD = !MODO_COD; $('lgCod').classList.toggle('oculto', !MODO_COD); $('lgClave').placeholder = MODO_COD ? 'Contraseña nueva (8 o más)' : 'Contraseña';
+  $('lgClave').autocomplete = MODO_COD ? 'new-password' : 'current-password'; $('lgBtn').textContent = MODO_COD ? 'Crear contraseña y entrar' : 'Entrar';
+  $('lgModo').textContent = MODO_COD ? 'Ya tengo contraseña' : '¿Primera vez o te olvidaste la contraseña? Tengo un código'; $('lgMsg').innerHTML = ''; };
+$('lgClave').onkeydown = $('lgMail').onkeydown = $('lgCod').onkeydown = function (e) { if (e.key === 'Enter') $('lgBtn').click(); };
+$('lgBtn').onclick = function () {
+  var u = $('lgMail').value.trim(), c = $('lgClave').value, b = this, cod = $('lgCod').value.replace(/\D/g, '');
+  if (!u) { $('lgMsg').innerHTML = '<div class="aviso mal">Poné tu usuario.</div>'; return; }
+  if (MODO_COD && (cod.length !== 6 || c.length < 8)) { $('lgMsg').innerHTML = '<div class="aviso mal">' + (cod.length !== 6 ? 'El código tiene 6 números.' : 'La contraseña nueva tiene que tener al menos 8 caracteres.') + '</div>'; return; }
+  if (!c) { $('lgMsg').innerHTML = '<div class="aviso mal">Poné tu contraseña.</div>'; return; }
+  b.disabled = true; $('lgMsg').innerHTML = '<div class="ayuda"><span class="spin"></span> Entrando…</div>';
+  try { localStorage.setItem('acr_usuario', u); } catch (x) {}
+  function conClave() { return sb.auth.signInWithPassword({ email: mailDe(u), password: c }).then(function (r) { if (r.error) throw r.error; return r; }); }
+  var p = MODO_COD ? funcionAcceso({ usuario: u, codigo: cod, clave: c }).then(conClave)
+    : conClave().catch(function (e) { if (u.indexOf('@') >= 0 || !/invalid/i.test(e.message)) throw e; return funcionAcceso({ usuario: u, clave: c }).then(conClave); });   // primera vez: con la contraseña de la app vieja
+  p.then(function () { b.disabled = false; $('lgClave').value = ''; $('lgCod').value = ''; entrar(); })
+    .catch(function (e) { b.disabled = false; $('lgMsg').innerHTML = '<div class="aviso mal">' + (/invalid/i.test(e.message) ? 'Usuario o contraseña incorrectos.' : esc(e.message)) + '</div>'; });
+};
+// ───────── plan B: link de la puerta + PIN ─────────
+var PUERTA = (location.hash.match(/^#p=([A-Za-z0-9]{10,40})/) || [])[1] || '';
+function entrarPin(llave, ev) { A.llave = llave; A.yo = { email: 'PIN de la puerta', admin: false, pin: true, eventos: [] }; $('vPin').classList.add('oculto'); $('vLogin').classList.add('oculto'); $('app').classList.remove('oculto'); cargar(ev); }
+$('pinIn').onkeydown = function (e) { if (e.key === 'Enter') $('pinOk').click(); };
+$('pinOk').onclick = function () { var b = this; b.disabled = true;
+  rpc('acr_puerta', { p_token: PUERTA, p_pin: $('pinIn').value.trim() }).then(function (r) { b.disabled = false; try { localStorage.setItem('acr_pin_' + PUERTA, JSON.stringify(r)); } catch (x) {} entrarPin(r.llave, r.evento); })
+    .catch(function (e) { b.disabled = false; $('pinMsg').innerHTML = '<div class="aviso mal">' + esc(e.message) + '</div>'; }); };
+var ENTRANDO = false;
+function entrar() {
+  if (ENTRANDO) return; ENTRANDO = true;
+  $('vLogin').classList.add('oculto'); $('app').classList.remove('oculto');
+  $('vista').innerHTML = '<div class="vacio"><span class="spin"></span> Cargando…</div>';
+  rpc('acr_yo').then(function (y) {
+    A.yo = y; var q = new URLSearchParams(location.search).get('e');
+    if (q && y.eventos.some(function (e) { return e.id === q; })) abrirEvento(q); else eventos();
+  }).catch(function (e) { ENTRANDO = false; verLogin('<div class="aviso mal">' + esc(e.message) + '</div>'); sb.auth.signOut(); });
+}
+$('hMenu').onclick = function () {
+  abrir('<h2>Menú</h2><div class="ayuda">' + esc(A.yo ? A.yo.email : '') + '</div>' +
+    (A.ev ? (A.yo && A.yo.pin ? '' : '<button class="btn sec" id="mEv">Cambiar de evento</button>') + '<button class="btn sec" id="mRec">Volver a cargar la lista</button>' : '') +
+    (A.yo && A.yo.pin ? '' : '<button class="btn sec" id="mCl">Crear o cambiar mi contraseña</button>') +
+    (A.yo && A.yo.admin ? '<a class="btn sec" href="panel.html' + (A.ev ? '?e=' + A.ev.evento.id : '') + '">Ir al panel</a>' : '') +
+    '<button class="btn sec" id="mSal">Salir</button><button class="btn" id="mX">Cerrar</button>');
+  $('mX').onclick = cerrar;
+  if ($('mEv')) $('mEv').onclick = function () { cerrar(); pararSync(); A.ev = null; history.replaceState(null, '', location.pathname); eventos(); };
+  if ($('mRec')) $('mRec').onclick = function () { cerrar(); cargar(A.ev.evento.id); };
+  if ($('mCl')) $('mCl').onclick = function () {
+    abrir('<h2>Mi contraseña</h2><input id="c1" type="password" placeholder="Contraseña nueva (8 o más)" autocomplete="new-password"><input id="c2" type="password" placeholder="Repetila" autocomplete="new-password"><div id="cErr"></div><button class="btn" id="cOk">Guardar</button><button class="btn sec" id="cX">Cancelar</button>');
+    $('cX').onclick = cerrar;
+    $('cOk').onclick = function () { var c = $('c1').value; if (c.length < 8) { $('cErr').innerHTML = '<div class="aviso mal">Tiene que tener al menos 8 caracteres.</div>'; return; }
+      if (c !== $('c2').value) { $('cErr').innerHTML = '<div class="aviso mal">Las dos no coinciden.</div>'; return; }
+      sb.auth.updateUser({ password: c }).then(function (r) { if (r.error) throw r.error; cerrar(); toast('✓ Contraseña guardada'); }).catch(function (e) { $('cErr').innerHTML = '<div class="aviso mal">' + esc(e.message) + '</div>'; }); };
+  };
+  $('mSal').onclick = function () { if (A.yo && A.yo.pin) { try { localStorage.removeItem('acr_pin_' + PUERTA); } catch (x) {} location.reload(); return; } sb.auth.signOut().then(function () { location.href = location.pathname; }); };
+};
+function abrir(h) { $('hoja').innerHTML = h; $('velo').classList.remove('oculto'); }
+function cerrar() { $('velo').classList.add('oculto'); $('hoja').innerHTML = ''; }
+$('velo').onclick = function (e) { if (e.target === $('velo')) cerrar(); };
+
+// ───────── eventos ─────────
+function eventos() {
+  $('hEv').textContent = 'Acreditación'; $('hCont').innerHTML = '';
+  $('vista').innerHTML = '<h2 style="margin:6px 0 0">Elegí el evento</h2><div class="evs">' + A.yo.eventos.map(function (e) {
+    return '<button data-e="' + e.id + '"><span><b>' + esc(e.nombre) + '</b><div class="ayuda">' + (e.fecha ? new Date(e.fecha + 'T12:00').toLocaleDateString('es-AR', { weekday: 'long', day: 'numeric', month: 'long' }) : 'sin fecha') + (e.salon ? ' · ' + esc(e.salon) : '') + '</div></span><span class="chip">' + e.ingresaron + ' / ' + e.total + '</span></button>'; }).join('') + '</div>';
+  document.querySelectorAll('[data-e]').forEach(function (b) { b.onclick = function () { abrirEvento(b.getAttribute('data-e')); }; });
+}
+function abrirEvento(id) { history.replaceState(null, '', location.pathname + '?e=' + id); cargar(id); }
+function cargar(id) {
+  $('vista').innerHTML = '<div class="vacio"><span class="spin"></span> Cargando la lista…</div>';
+  return rpc('acr_evento', { p_evento: id }).then(function (r) {
+    A.ev = r; A.ps = {}; r.personas.forEach(function (p) { A.ps[p.id] = p; }); A.desde = r.ahora; indexar(); A.pedidos = r.pedidos || [];
+    A.sinRsvp = !r.personas.some(function (p) { return p.asiste !== null && !p.puerta && !p.ingreso; });   // lista sin confirmaciones (ej. corporativo)
+    try { A.cola = JSON.parse(localStorage.getItem('acr_cola_' + id) || '[]') || []; } catch (x) { A.cola = []; }
+    red(true);
+    pintar(); empezarSync();
+  }).catch(function (e) { if (A.llave && /habilitado/.test(e.message)) { try { localStorage.removeItem('acr_pin_' + PUERTA); } catch (x) {} location.reload(); return; } $('vista').innerHTML = '<div class="aviso mal">' + esc(e.message) + '</div>'; });
+}
+
+// ───────── sincronizar con las otras tablets ─────────
+var tSync = null, tFull = null;
+function empezarSync() { pararSync(); tSync = setInterval(sync, 4000); tFull = setInterval(function () { if (A.ev && !A.cola.length) recargarTodo(); }, 120000); }
+function pararSync() { clearInterval(tSync); clearInterval(tFull); }
+function red(ok) { A.online = ok; $('hRed').classList.toggle('off', !ok); $('hRedT').textContent = ok ? (A.cola.length ? 'Guardando…' : 'En línea') : 'Sin conexión · se guarda al volver'; }
+function sync() {
+  if (!A.ev || document.hidden) return;
+  enviarCola();
+  rpc('acr_cambios', { p_evento: A.ev.evento.id, p_desde: A.desde }).then(function (r) {
+    red(true); A.desde = r.ahora; var antes = JSON.stringify(A.pedidos); A.pedidos = r.pedidos || []; if (!r.personas.length && antes === JSON.stringify(A.pedidos)) return;
+    r.personas.forEach(function (p) { if (!pendiente(p.id)) A.ps[p.id] = p; }); indexar(); refrescar();
+  }).catch(function () { red(false); });
+}
+function recargarTodo() { rpc('acr_evento', { p_evento: A.ev.evento.id }).then(function (r) { A.ps = {}; r.personas.forEach(function (p) { if (!pendiente(p.id)) A.ps[p.id] = p; }); A.desde = r.ahora; indexar(); refrescar(); }).catch(function () {}); }
+// código del QR → grupo (así el QR se lee aunque no haya señal)
+function indexar() { A.codigos = {}; Object.keys(A.ps).forEach(function (k) { var p = A.ps[k]; if (p.cod) A.codigos[p.cod] = p.g; }); }
+// marcas que todavía no llegaron al servidor (sin señal): se reintentan solas
+function pendiente(id) { return A.cola.some(function (c) { return c.ids.indexOf(id) >= 0; }); }
+function guardarCola() { try { localStorage.setItem('acr_cola_' + A.ev.evento.id, JSON.stringify(A.cola)); } catch (x) {} }
+function enviarCola() {
+  if (!A.cola.length || A.enviando) return; A.enviando = true; var c = A.cola[0];
+  rpc(c.fn, c.args).then(function (r) { A.cola.shift(); guardarCola(); A.enviando = false; (Array.isArray(r) ? r : [r]).forEach(function (p) { if (p && p.id) A.ps[p.id] = p; }); red(true); refrescar(); enviarCola(); })
+    .catch(function (e) { A.enviando = false; if (/Failed to fetch|NetworkError|network|fetch/i.test(e.message)) red(false); else { A.cola.shift(); guardarCola(); toast(e.message, true); recargarTodo(); } });
+}
+function encolar(fn, args, ids) { A.cola.push({ fn: fn, args: args, ids: ids }); guardarCola(); red(A.online); enviarCola(); }
+
+// ───────── acreditar ─────────
+function marcar(ids, valor, silencioso) {
+  valor = valor !== false;
+  var ahora = new Date().toISOString();
+  ids.forEach(function (id) { var p = A.ps[id]; if (!p) return; if (valor) { if (!p.ingreso) { p.ingreso = ahora; p.por = A.yo.email; } p.asiste = true; p.fuera = false; } else { p.ingreso = null; } });
+  encolar('acr_ingreso', { p_evento: A.ev.evento.id, p_ids: ids, p_ingreso: valor }, ids); refrescar();
+  if (!silencioso) { var n = ids.length, p0 = A.ps[ids[0]];
+    toast(valor ? '✓ ' + (n === 1 ? p0.n + ' ' + p0.a : n + ' personas') + ' adentro' : 'Ingreso deshecho', false, valor ? function () { marcar(ids, false, true); toast('Ingreso deshecho'); } : null); }
+}
+function souvenir(id, valor) {
+  var p = A.ps[id]; p.souv_h = valor ? new Date().toISOString() : null; if (valor) p.souv = true;
+  encolar('acr_souvenir', { p_evento: A.ev.evento.id, p_id: id, p_entregado: valor }, [id]); refrescar();
+  toast(valor ? '🎁 Souvenir entregado a ' + p.n : 'Souvenir deshecho', false, valor ? function () { souvenir(id, false); } : null);
+}
+
+// ───────── pantalla del evento ─────────
+function estado(p) { return p.ingreso ? 'in' : p.fuera || p.asiste === false ? 'no' : p.asiste === true ? 'si' : 'pend'; }
+function cuenta() {
+  var t = 0, i = 0, sv = 0, sp = 0;
+  Object.keys(A.ps).forEach(function (k) { var p = A.ps[k]; if (p.ingreso) i++; if (p.ingreso || (!p.fuera && p.asiste !== false)) t++; if (p.souv && p.ingreso) { if (p.souv_h) sv++; else sp++; } });
+  return { t: t, i: i, sv: sv, sp: sp };
+}
+function pintar() {
+  var e = A.ev.evento; $('hEv').textContent = e.nombre;
+  $('vista').innerHTML = (e.mesas ? '<div class="seg"><button data-v="lista" class="' + (A.vista !== 'mesas' ? 'on' : '') + '">Lista</button><button data-v="mesas" class="' + (A.vista === 'mesas' ? 'on' : '') + '">Por mesa</button></div>' : '') +
+    '<div class="busca"><input id="q" type="search" placeholder="Buscar por apellido o nombre" autocomplete="off" value="' + esc(A.q) + '"><button class="btn" id="bQR" title="Escanear QR con la cámara">📷 QR</button></div>' +
+    '<div class="fil" id="fil"></div><div class="lista" id="lista"></div>' +
+    '<button class="btn sec" id="bAdd" style="align-self:flex-start">+ Agregar a alguien que no está en la lista</button>';
+  $('q').oninput = function () { A.q = this.value; lista(); };
+  document.querySelectorAll('[data-v]').forEach(function (b) { b.onclick = function () { A.vista = b.getAttribute('data-v'); pintar(); }; });
+  $('bQR').onclick = abrirCamara; $('bAdd').onclick = function () { agregar(null); };
+  refrescar();
+}
+function refrescar() {
+  if (!A.ev || !$('lista')) return;
+  var c = cuenta(), e = A.ev.evento;
+  $('hCont').innerHTML = '<div><b>' + c.i + '</b><span>de ' + c.t + ' adentro</span></div>' + (e.souvenir_modo !== 'no' ? '<div><b>🎁 ' + c.sv + '</b><span>' + c.sp + ' pendientes</span></div>' : '');
+  var F = [['faltan', 'Faltan'], ['in', 'Adentro'], ['todos', 'Todos'], ['restr', 'Con restricción']].concat(A.sinRsvp ? [] : [['no', 'No confirmados']]);
+  if (e.souvenir_modo !== 'no') F.push(['souv', '🎁 Souvenir pendiente']);
+  F.push(['puerta', 'Agregados en puerta']);
+  if (A.vista === 'mesas') F = [];
+  $('fil').innerHTML = F.map(function (f) { return '<button data-f="' + f[0] + '" class="' + (A.filtro === f[0] ? 'on' : '') + '">' + f[1] + '</button>'; }).join('');
+  document.querySelectorAll('[data-f]').forEach(function (b) { b.onclick = function () { A.filtro = b.getAttribute('data-f'); refrescar(); }; });
+  lista(); if (!$('velo').classList.contains('oculto') && A.fichaG) ficha(A.fichaG, A.fichaSel, true);
+}
+function chips(p, largo) {
+  var h = '';
+  if (p.mesa) h += '<span class="chip">Mesa ' + esc(p.mesa) + '</span>';
+  if (p.restr && p.restr.length) h += '<span class="chip na">' + esc(p.restr.join(', ') + (p.otra ? ': ' + p.otra : '')) + '</span>';
+  if (p.menor) h += '<span class="chip">Menor</span>';
+  if (p.momento) h += '<span class="chip az">' + esc(MOM[p.momento] || p.momento) + '</span>';
+  if (p.puerta) h += '<span class="chip az">Agregado en puerta</span>';
+  if ((A.pedidos || []).some(function (x) { return x.invitado === p.id; })) h += '<span class="chip az">⏳ Cambio pedido</span>';
+  if (!p.ingreso && (p.fuera || p.asiste === false)) h += '<span class="chip mal">Había dicho que no</span>'; else if (!p.ingreso && p.asiste !== true && !A.sinRsvp) h += '<span class="chip av">No confirmó</span>';
+  if (A.ev.evento.souvenir_modo !== 'no' && p.souv) h += p.souv_h ? '<span class="chip ok">🎁 Entregado ' + hora(p.souv_h) + '</span>' : '<span class="chip av">🎁 Le corresponde</span>';
+  return h;
+}
+function lista() {
+  if (A.vista === 'mesas' && A.ev.evento.mesas) return porMesa();
+  var q = sinTildes(A.q).trim(), f = A.filtro, arr = Object.keys(A.ps).map(function (k) { return A.ps[k]; });
+  arr = arr.filter(function (p) {
+    if (q) { var t = sinTildes(p.n + ' ' + p.a + ' ' + p.a + ' ' + p.n + ' ' + p.gn); return q.split(/\s+/).every(function (w) { return t.indexOf(w) >= 0; }); }   // buscando, aparece todo
+    if (f === 'faltan') return !p.ingreso && !p.fuera && p.asiste !== false;
+    if (f === 'in') return !!p.ingreso; if (f === 'restr') return p.restr && p.restr.length && !p.fuera && p.asiste !== false;
+    if (f === 'no') return !p.ingreso && (p.fuera || p.asiste !== true); if (f === 'souv') return p.souv && !p.souv_h && !!p.ingreso; if (f === 'puerta') return p.puerta;
+    return true;
+  }).sort(function (a, b) { return (a.a + ' ' + a.n).localeCompare(b.a + ' ' + b.n, 'es'); });
+  var max = 300, mas = arr.length > max;
+  $('lista').innerHTML = arr.slice(0, max).map(function (p) {
+    return '<div class="p' + (p.ingreso ? ' in' : '') + '" data-p="' + p.id + '"><div class="c"><b>' + esc(p.a ? p.a + ', ' + p.n : p.n) + '</b><small>' + esc(p.gn) + '</small><div class="ch">' + chips(p) + '</div></div>' +
+      '<div class="acc">' + (p.ingreso ? '<span class="hora">✓ ' + hora(p.ingreso) + '</span>' : '<button class="btn ok peq" data-in="' + p.id + '">Ingresó</button>') + '</div></div>'; }).join('') +
+    (mas ? '<div class="vacio">Hay ' + (arr.length - max) + ' más: buscá por apellido.</div>' : '') + (arr.length ? '' : '<div class="vacio">' + (q ? 'No encontré a nadie con "' + esc(A.q) + '".' : f === 'faltan' ? '¡Ya entraron todos!' : 'No hay nadie con ese filtro.') + '</div>');
+  document.querySelectorAll('[data-in]').forEach(function (b) { b.onclick = function (ev) { ev.stopPropagation(); var p = A.ps[b.getAttribute('data-in')];
+    if (p.fuera || p.asiste === false) { ficha(p.g, [p.id]); return; } marcar([p.id]); if (A.q) { A.q = ''; $('q').value = ''; lista(); } }; });
+  document.querySelectorAll('[data-p]').forEach(function (d) { d.onclick = function () { var p = A.ps[d.getAttribute('data-p')]; ficha(p.g, [p.id]); }; });
+}
+/* Por mesa: solo para mirar (quién está en cada mesa y quiénes ya llegaron). Los cambios se piden. */
+function porMesa() {
+  var q = sinTildes(A.q).trim(), ms = (A.ev.evento.lista_mesas || []).slice().sort(function (a, b) { return String(a.nombre).localeCompare(String(b.nombre), 'es', { numeric: true }); }), por = {}, sin = [];
+  Object.keys(A.ps).forEach(function (k) { var p = A.ps[k]; if (p.fuera || p.asiste === false || p.momento) return; var m = ms.filter(function (x) { return x.nombre === p.mesa; })[0];
+    if (m) (por[m.id] = por[m.id] || []).push(p); else sin.push(p); });
+  function card(t, xs, lug) {
+    xs.sort(function (a, b) { return (a.a + a.n).localeCompare(b.a + b.n, 'es'); }); var adentro = xs.filter(function (p) { return p.ingreso; }).length;
+    return '<div class="mesaC"><div class="mh"><b>' + esc(t) + '</b><span class="chip' + (xs.length && adentro === xs.length ? ' ok' : '') + '">' + adentro + ' de ' + xs.length + ' adentro' + (lug ? ' · ' + lug + ' lugares' : '') + '</span></div>' +
+      (xs.length ? xs.map(function (p) { return '<div class="mp' + (p.ingreso ? ' in' : '') + '" data-p="' + p.id + '"><span>' + (p.ingreso ? '✓ ' : '') + esc(p.a ? p.a + ', ' + p.n : p.n) + '</span><span class="ch2">' + (p.restr && p.restr.length ? '<span class="chip na">' + esc(p.restr.join(', ')) + '</span>' : '') + (p.menor ? '<span class="chip">Menor</span>' : '') + '</span></div>'; }).join('') : '<div class="ayuda">Vacía</div>') + '</div>';
+  }
+  var h = ms.filter(function (m) { var xs = por[m.id] || []; return !q || sinTildes(m.nombre) === q || sinTildes('mesa ' + m.nombre) === q || xs.some(function (p) { return sinTildes(p.n + ' ' + p.a + ' ' + p.a + ' ' + p.n).indexOf(q) >= 0; }); })
+    .map(function (m) { return card('Mesa ' + m.nombre, por[m.id] || [], m.lugares); }).join('');
+  if (sin.length && (!q || sin.some(function (p) { return sinTildes(p.n + ' ' + p.a).indexOf(q) >= 0; }))) h += card('Sin mesa', sin, 0);
+  $('lista').innerHTML = '<p class="ayuda" style="margin:0 0 4px">Solo para ver. Para mover a alguien de mesa, tocalo y elegí "Pedir cambio": lo aprueba Fonzi.</p><div class="mesas">' + (h || '<div class="vacio">No encontré esa mesa ni esa persona.</div>') + '</div>';
+  document.querySelectorAll('.mp[data-p]').forEach(function (d) { d.onclick = function () { var p = A.ps[d.getAttribute('data-p')]; ficha(p.g, [p.id]); }; });
+}
+/* Pedir un cambio que no es de la puerta (mesa u otro): queda pendiente hasta que lo apruebe Fonzi. */
+function pedirCambio(id) {
+  var p = A.ps[id], ms = (A.ev.evento.lista_mesas || []).slice().sort(function (a, b) { return String(a.nombre).localeCompare(String(b.nombre), 'es', { numeric: true }); });
+  abrir('<h2>Pedir un cambio</h2><p class="ayuda" style="margin:0">Para <b>' + esc(p.n + ' ' + p.a) + '</b>. No cambia nada hasta que lo apruebe Fonzi.</p>' +
+    (A.ev.evento.mesas ? '<label style="font-weight:600">Pasar a la mesa<select id="pM" style="display:block;width:100%;margin-top:6px;padding:12px;border-radius:12px;border:1px solid #D6D2CA;font-size:16px"><option value="">— No cambiar la mesa —</option>' +
+      ms.map(function (m) { return '<option value="' + esc(m.id) + '"' + (m.nombre === p.mesa ? ' disabled' : '') + '>Mesa ' + esc(m.nombre) + (m.nombre === p.mesa ? ' (la actual)' : '') + '</option>'; }).join('') + '</select></label>' : '') +
+    '<input id="pD" placeholder="' + (A.ev.evento.mesas ? 'Otro cambio o un comentario (opcional)' : '¿Qué hay que cambiar?') + '"><div id="pErr"></div><button class="btn" id="pOk">Mandar pedido</button><button class="btn sec" id="pX">Cancelar</button>');
+  $('pX').onclick = function () { ficha(p.g, [p.id]); };
+  $('pOk').onclick = function () {
+    var b = this, m = $('pM') ? $('pM').value : '', dt = $('pD').value.trim(); if (!m && !dt) { $('pErr').innerHTML = '<div class="aviso mal">Elegí la mesa o contá qué hay que cambiar.</div>'; return; }
+    b.disabled = true;
+    rpc('acr_pedir', { p_evento: A.ev.evento.id, p_invitado: id, p_tipo: m ? 'mesa' : 'otro', p_valor: m, p_detalle: dt }).then(function (ps) { A.pedidos = ps; ficha(p.g, [p.id]); refrescar(); toast('Pedido enviado: lo aprueba Fonzi'); })
+      .catch(function (e) { b.disabled = false; $('pErr').innerHTML = '<div class="aviso mal">' + esc(e.message) + '</div>'; });
+  };
+}
+/* Ficha del grupo: todos sus integrantes, con casillas para acreditar varios a la vez. */
+function ficha(gid, sel, repintar) {
+  var ms = Object.keys(A.ps).map(function (k) { return A.ps[k]; }).filter(function (p) { return p.g === gid; }).sort(function (a, b) { return (a.a + a.n).localeCompare(b.a + b.n, 'es'); });
+  if (!ms.length) return;
+  if (!sel) { var conf = ms.filter(function (p) { return !p.ingreso && !p.fuera && p.asiste === true; });
+    sel = (conf.length ? conf : ms.filter(function (p) { return !p.ingreso && !p.fuera && p.asiste !== false; })).map(function (p) { return p.id; }); }
+  A.fichaG = gid; A.fichaSel = sel;
+  if (repintar) sel = A.fichaSel = sel.filter(function (id) { return A.ps[id] && !A.ps[id].ingreso; });
+  var todos = ms.every(function (p) { return p.ingreso; }), raros = ms.filter(function (p) { return sel.indexOf(p.id) >= 0 && (p.fuera || p.asiste === false || (p.asiste !== true && !A.sinRsvp)); });
+  var h = '<div style="display:flex;justify-content:space-between;gap:10px;align-items:center"><h2>' + esc(ms[0].gn) + '</h2><button class="btn sec peq" id="fX">Cerrar</button></div>' +
+    (todos ? '<div class="banda ok">Ya ingresaron todos' + (ms.length > 1 ? '' : ' (' + hora(ms[0].ingreso) + ')') + '.</div>' : '') +
+    (raros.length ? '<div class="banda av">⚠ ' + esc(raros.map(function (p) { return p.n; }).join(', ')) + (raros.length > 1 ? ' no habían confirmado' : (raros[0].asiste === false || raros[0].fuera ? ' había dicho que no' : ' no había confirmado')) + '. Igual pueden entrar.</div>' : '') +
+    (ms[0].nota ? '<div class="banda" style="background:#F6F4F0">💬 ' + esc(ms[0].nota) + '</div>' : '') +
+    ms.map(function (p) {
+      return '<div class="fp"><input type="checkbox" data-s="' + p.id + '"' + (p.ingreso ? ' disabled checked' : sel.indexOf(p.id) >= 0 ? ' checked' : '') + ' aria-label="Acreditar a ' + esc(p.n) + '">' +
+        '<div class="c"><b>' + esc(p.n + ' ' + p.a) + '</b><div class="ch" style="display:flex;flex-wrap:wrap;gap:4px;margin-top:5px">' + chips(p) + '</div>' +
+        (p.ingreso ? '<div class="ayuda" style="margin-top:4px">✓ Ingresó a las ' + hora(p.ingreso) + ' · <a href="#" data-u="' + p.id + '">deshacer</a></div>' : '') +
+        '<div class="ayuda" style="margin-top:4px"><a href="#" data-pc="' + p.id + '">Pedir un cambio</a></div></div>' +
+        (A.ev.evento.souvenir_modo !== 'no' && p.ingreso ? (p.souv_h ? '<button class="btn sec peq" data-sv0="' + p.id + '">🎁 ✓</button>' : '<button class="btn sec peq" data-sv="' + p.id + '">🎁 Entregar</button>') : '') + '</div>'; }).join('') +
+    (todos ? '' : '<button class="btn ok" id="fOk"' + (sel.length ? '' : ' disabled') + ' style="font-size:18px;min-height:56px">' + (sel.length ? 'Acreditar ' + (sel.length === 1 ? 'a ' + esc(A.ps[sel[0]].n) : 'a ' + sel.length + ' personas') : 'Elegí quién entra') + '</button>') +
+    '<button class="btn sec peq" id="fAdd" style="align-self:flex-start">+ Sumar a alguien a este grupo</button>';
+  abrir(h);
+  $('fX').onclick = function () { A.fichaG = null; cerrar(); if (A.desdeCam) abrirCamara(); };
+  document.querySelectorAll('[data-s]').forEach(function (c) { c.onchange = function () { var id = c.getAttribute('data-s'), i = sel.indexOf(id); if (c.checked && i < 0) sel.push(id); if (!c.checked && i >= 0) sel.splice(i, 1); ficha(gid, sel, true); }; });
+  if ($('fOk')) $('fOk').onclick = function () { var ids = sel.slice(); A.fichaG = null; cerrar(); marcar(ids); if (A.q) { A.q = ''; if ($('q')) $('q').value = ''; lista(); } if (A.desdeCam) setTimeout(abrirCamara, 900); };
+  document.querySelectorAll('[data-u]').forEach(function (a) { a.onclick = function (e) { e.preventDefault(); if (confirm('¿Deshacer el ingreso de ' + A.ps[a.getAttribute('data-u')].n + '?')) marcar([a.getAttribute('data-u')], false); }; });
+  document.querySelectorAll('[data-sv]').forEach(function (b) { b.onclick = function () { souvenir(b.getAttribute('data-sv'), true); }; });
+  document.querySelectorAll('[data-sv0]').forEach(function (b) { b.onclick = function () { if (confirm('¿Deshacer la entrega del souvenir?')) souvenir(b.getAttribute('data-sv0'), false); }; });
+  $('fAdd').onclick = function () { agregar(gid); };
+  document.querySelectorAll('[data-pc]').forEach(function (a) { a.onclick = function (e) { e.preventDefault(); pedirCambio(a.getAttribute('data-pc')); }; });
+}
+function agregar(gid) {
+  var g = gid ? A.ps[Object.keys(A.ps).filter(function (k) { return A.ps[k].g === gid; })[0]] : null;
+  abrir('<h2>' + (g ? 'Sumar a ' + esc(g.gn) : 'Agregar en la puerta') + '</h2><p class="ayuda" style="margin:0">Queda marcado como "agregado en puerta" y ya adentro.</p>' +
+    '<input id="aN" placeholder="Nombre" autocomplete="off"><input id="aA" placeholder="Apellido" autocomplete="off">' + (g ? '' : '<input id="aNo" placeholder="Nota (opcional): quién lo autorizó, de quién es invitado…">') +
+    '<div id="aErr"></div><button class="btn ok" id="aOk">Agregar y acreditar</button><button class="btn sec" id="aX">Cancelar</button>');
+  $('aN').focus(); $('aX').onclick = cerrar;
+  $('aOk').onclick = function () {
+    var b = this, n = $('aN').value.trim(); if (!n) { $('aErr').innerHTML = '<div class="aviso mal">Poné el nombre.</div>'; return; }
+    b.disabled = true;
+    rpc('acr_agregar', { p_evento: A.ev.evento.id, p_nombre: n, p_apellido: $('aA').value.trim(), p_grupo: gid, p_nota: $('aNo') ? $('aNo').value : '' })
+      .then(function (p) { A.ps[p.id] = p; cerrar(); refrescar(); toast('✓ ' + p.n + ' agregado y adentro'); })
+      .catch(function (e) { b.disabled = false; $('aErr').innerHTML = '<div class="aviso mal">' + esc(/fetch/i.test(e.message) ? 'Sin conexión: probá de nuevo en un momento.' : e.message) + '</div>'; });
+  };
+}
+
+// ───────── lector de QR con la cámara del celu o la tablet ─────────
+var CAM = { stream: null, det: null, ult: '', ultT: 0, raf: null, canvas: document.createElement('canvas') };
+function abrirCamara() {
+  A.desdeCam = true; $('cam').classList.remove('oculto'); $('camTx').textContent = 'Apuntá al QR de la invitación';
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { $('camTx').textContent = 'Este navegador no deja usar la cámara. Probá con Chrome o Safari.'; return; }
+  navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' }, width: { ideal: 1280 }, height: { ideal: 720 } }, audio: false }).then(function (s) {
+    CAM.stream = s; $('vid').srcObject = s; $('vid').play().catch(function () {});
+    if ('BarcodeDetector' in window) { try { CAM.det = new BarcodeDetector({ formats: ['qr_code'] }); } catch (x) { CAM.det = null; } }
+    leerQR();
+  }).catch(function (e) { $('camTx').textContent = /NotAllowed|Permission/i.test(e.name + e.message) ? 'Hay que permitir la cámara: tocá el candado de la barra de arriba → Cámara → Permitir, y volvé a abrir.' : 'No pude abrir la cámara (' + e.message + ').'; });
+}
+function cerrarCamara(volver) {
+  if (!volver) A.desdeCam = false; cancelAnimationFrame(CAM.raf); CAM.raf = null;
+  if (CAM.stream) CAM.stream.getTracks().forEach(function (t) { t.stop(); }); CAM.stream = null; $('cam').classList.add('oculto');
+}
+$('camX').onclick = function () { cerrarCamara(); };
+function leerQR() {
+  var v = $('vid'), t0 = 0;
+  function paso(t) {
+    CAM.raf = requestAnimationFrame(paso);
+    if (t - t0 < 160 || v.readyState < 2 || CAM.ocupado) return; t0 = t;
+    if (CAM.det) { CAM.ocupado = true; CAM.det.detect(v).then(function (cs) { CAM.ocupado = false; if (cs[0]) encontrado(cs[0].rawValue); }).catch(function () { CAM.ocupado = false; CAM.det = null; }); return; }
+    var w = v.videoWidth, h = v.videoHeight; if (!w || !window.jsQR) return; var k = Math.min(1, 640 / Math.max(w, h)), c = CAM.canvas; c.width = Math.round(w * k); c.height = Math.round(h * k);
+    var x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(v, 0, 0, c.width, c.height);
+    var r = jsQR(x.getImageData(0, 0, c.width, c.height).data, c.width, c.height, { inversionAttempts: 'dontInvert' }); if (r && r.data) encontrado(r.data);
+  }
+  CAM.raf = requestAnimationFrame(paso);
+}
+function encontrado(txt) {
+  var ahora = Date.now(); if (txt === CAM.ult && ahora - CAM.ultT < 3000) return; CAM.ult = txt; CAM.ultT = ahora;
+  if (navigator.vibrate) navigator.vibrate(80);
+  var m = /FZ-?([A-Z0-9]{6,20})/i.exec(txt);
+  if (!m) { $('camTx').textContent = 'Ese QR no es de una invitación de Fonzi.'; return; }
+  var g = grupoDeCodigo(m[1].toUpperCase());
+  if (g) { cerrarCamara(true); ficha(g); return; }
+  $('camTx').textContent = 'Buscando…';
+  rpc('acr_codigo', { p_evento: A.ev.evento.id, p_codigo: m[1] }).then(function (gid) { cerrarCamara(true); recargarTodo(); setTimeout(function () { ficha(gid); }, 600); })
+    .catch(function (e) { $('camTx').textContent = /fetch/i.test(e.message) ? 'Sin conexión y ese QR no está en la lista guardada. Buscalo por apellido.' : e.message; });
+}
+function grupoDeCodigo(c) { return (A.codigos || {})[c] || null; }
+
+// el buscador queda pegado debajo de la cabecera (que en el celu ocupa dos renglones)
+function altoCab() { var h = document.querySelector('header'); if (h) document.documentElement.style.setProperty('--hh', h.offsetHeight + 'px'); }
+window.addEventListener('resize', altoCab); setInterval(altoCab, 1500);
+// ───────── arranque ─────────
+if (!window.FZ || /PEGAR/.test(FZ.url)) verLogin('<div class="aviso mal">Falta configurar la conexión (config.js).</div>');
+else if (PUERTA) {
+  var g = null; try { g = JSON.parse(localStorage.getItem('acr_pin_' + PUERTA) || 'null'); } catch (x) {}
+  if (g && g.llave) entrarPin(g.llave, g.evento); else { $('vPin').classList.remove('oculto'); $('pinIn').focus(); }
+  document.addEventListener('visibilitychange', function () { if (!document.hidden && A.ev) sync(); });
+  window.addEventListener('online', function () { if (A.ev) sync(); });
+}
+else {
+  sb.auth.getSession().then(function (r) { if (r.data && r.data.session) entrar(); else verLogin(''); });
+  sb.auth.onAuthStateChange(function (ev, ses) { if (ev === 'SIGNED_IN' && ses && !A.yo) entrar(); });
+  document.addEventListener('visibilitychange', function () { if (!document.hidden && A.ev) sync(); });
+  window.addEventListener('online', function () { if (A.ev) sync(); });
+}
+</script>
+</body>
+</html>

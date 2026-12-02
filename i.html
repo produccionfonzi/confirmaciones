@@ -80,6 +80,8 @@
   .spin { width: 30px; height: 30px; border: 3px solid var(--line); border-top-color: var(--ac); border-radius: 50%; animation: g .8s linear infinite; }
   @keyframes g { to { transform: rotate(360deg); } }
   #toast { position: fixed; left: 50%; bottom: 96px; transform: translateX(-50%); background: #1E1B18; color: #fff; padding: 11px 18px; border-radius: 12px; font-size: 14px; z-index: 30; max-width: 90vw; text-align: center; }
+  .firma { display: flex; flex-direction: column; align-items: center; gap: 6px; margin-top: 30px; color: var(--sub); font-size: 11px; letter-spacing: 1.5px; text-transform: uppercase; }
+  .firma img { width: 120px; height: auto; opacity: .85; } .firma .sl { letter-spacing: .5px; text-transform: none; font-size: 12px; }
   .pie { text-align: center; color: var(--sub); font-size: 12px; margin-top: 26px; opacity: .8; }
   .svg { width: 100%; height: 100%; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; display: block; }
   .svg .a { fill: color-mix(in srgb, var(--ac) 30%, transparent); stroke: var(--ac); }
@@ -100,6 +102,7 @@
     <section class="card" id="cForm"></section>
     <section class="card" id="cInfo"></section>
     <section class="card oculto" id="cRegalo"></section>
+    <div id="firma"></div>
     <p class="pie">Invitación personal · no la compartas</p>
   </main>
   <div class="barra" id="barra"><div class="in"><button class="btn" id="bOk">Confirmar</button></div></div>
@@ -253,7 +256,7 @@ function pintarHecho() {
     if (e.mail_qr && g.email && van.length) h += '<p class="lead" style="font-size:14px">' + (g.codigo ? 'También te mandamos esta invitación con tu código QR a <b>' : 'Te vamos a mandar la invitación con tu código QR para la acreditación en el ingreso a <b>') + esc(g.email) + '</b>.</p>';
     if (g.codigo) h += '<div class="qr"><img alt="Código de ingreso" src="' + qrSrc(g.codigo) + '"></div><div class="cod">' + esc(g.codigo) + '</div><p class="lead" style="margin-top:6px"><b>Este código QR es para tu ingreso.</b> Presentalo en la acreditación al llegar, desde el celular o impreso. Sirve para todo el grupo y siempre queda en este mismo link.</p>' +
       '<div class="acc"><button id="bGuardaQR">Guardar en el celular</button></div>';
-    if (!e.cerrado) h += '<div class="acc"><button id="bCambiar">Cambiar mi respuesta</button></div>' + (e.limite ? '<p class="lead" style="font-size:13px;margin-top:8px">Podés cambiarla hasta el ' + limiteTxt(e.limite) + '.</p>' : '');
+    if (!e.cerrado) h += '<div class="acc"><button id="bCambiar">Cambiar mi respuesta</button></div>';
   }
   h += '</div>';
   $('cForm').innerHTML = h;
@@ -262,8 +265,10 @@ function pintarHecho() {
   if (VER_QR && document.querySelector('.qr')) { VER_QR = false; setTimeout(function () { document.querySelector('.qr').scrollIntoView({ behavior: 'smooth', block: 'center' }); }, 300); }
 }
 function qrSrc(t, cel) { try { var q = qrcode(0, 'M'); q.addData(t); q.make(); return q.createDataURL(cel || 8, 2); } catch (e) { return ''; } }
-function pintarInfo() {
-  var e = D.evento, h = '<h2>El evento</h2><div class="info" style="margin-top:12px">';
+function pintarFirma() { var f = document.getElementById('firma'); if (!f) return;
+  f.innerHTML = D.evento.firma_fonzi ? '<div class="firma"><span>Producido por</span><img src="logo-fonzi.png" alt="Fonzi Event Planners"><span class="sl">Soluciones digitales para eventos</span></div>' : ''; }
+function pintarInfo() { pintarFirma();
+  var e = D.evento, h = '<h2>' + esc(e.nombre || 'El evento') + '</h2><div class="info" style="margin-top:12px">';
   if (e.fecha) h += '<div class="f"><div class="ic">' + ic('fecha') + '</div><div><b>' + esc(fechaTxt(e.fecha)) + '</b><span>' + esc([e.hora, e.hora_ceremonia ? 'Ceremonia: ' + e.hora_ceremonia : '', e.hora_fiesta ? 'Fiesta: ' + e.hora_fiesta : ''].filter(Boolean).join(' · ')) + '</span></div></div>';
   if (e.salon || e.direccion) h += '<div class="f"><div class="ic">' + ic('lugar') + '</div><div><b>' + esc(e.salon) + '</b><span>' + esc(e.direccion) + '</span></div></div>';
   if (e.dress_code) h += '<div class="f"><div class="ic">' + ic('dress') + '</div><div><b>Dress code</b><span>' + esc(e.dress_code) + '</span></div></div>';
