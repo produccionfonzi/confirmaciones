@@ -248,10 +248,10 @@ function pintarHecho() {
   if (!g.respondido && !g.codigo) h += '<h2>Las confirmaciones cerraron</h2><p class="lead">Si necesitás algo, escribile a quien te invitó.</p>';
   else {
     h += '<div class="tilde">' + (van.length ? '✓' : ic('corazon', 'blanco')) + '</div><h2>' + (van.length ? '¡Gracias por confirmar!' : 'Gracias por avisarnos') + '</h2>' +
-      '<p class="lead">' + (van.length ? (van.length === 1 ? 'Te esperamos.' : 'Los esperamos: ' + van.length + ' personas.') : 'Vamos a extrañarlos.') + '</p>';
-    h += '<div class="res">' + D.invitados.map(function (i) { var rr = (i.restricciones || []).filter(function (x) { return x !== 'Ninguna'; }); return '<div><span>' + esc(nc(i)) + (rr.length ? ' <small style="color:var(--sub)">· ' + esc(rr.join(', ')) + '</small>' : '') + '</span><span class="' + (i.asiste ? 'si">Va ✓' : i.asiste === false ? 'no">No va' : 'no">Sin respuesta') + '</span></div>'; }).join('') + '</div>';
+      '<p class="lead">' + (van.length ? '¡Los esperamos!' : 'Vamos a extrañarlos.') + '</p>';
+    h += '<div class="res">' + D.invitados.map(function (i) { var rr = (i.restricciones || []).filter(function (x) { return x !== 'Ninguna'; }); return '<div><span>' + esc(nc(i)) + (rr.length ? ' <small style="color:var(--sub)">· ' + esc(rr.join(', ')) + '</small>' : '') + '</span><span class="' + (i.asiste ? 'si">' + (i.mesa ? 'Mesa ' + esc(i.mesa) : '') : i.asiste === false ? 'no">No va' : 'no">Sin respuesta') + '</span></div>'; }).join('') + '</div>';
     if (e.mail_qr && g.email && van.length) h += '<p class="lead" style="font-size:14px">' + (g.codigo ? 'También te mandamos esta invitación con tu código QR a <b>' : 'Te vamos a mandar la invitación con tu código QR para la acreditación en el ingreso a <b>') + esc(g.email) + '</b>.</p>';
-    if (g.codigo) h += '<div class="qr"><img alt="Código de ingreso" src="' + qrSrc(g.codigo) + '"></div><div class="cod">' + esc(g.codigo) + '</div><p class="lead" style="margin-top:6px"><b>Tu código de ingreso.</b> Mostralo en la puerta y entran más rápido: con este código te encontramos en la lista al instante. Sirve para todo el grupo y siempre queda en este mismo link.</p>' +
+    if (g.codigo) h += '<div class="qr"><img alt="Código de ingreso" src="' + qrSrc(g.codigo) + '"></div><div class="cod">' + esc(g.codigo) + '</div><p class="lead" style="margin-top:6px"><b>Este código QR es para tu ingreso.</b> Presentalo en la acreditación al llegar, desde el celular o impreso. Sirve para todo el grupo y siempre queda en este mismo link.</p>' +
       '<div class="acc"><button id="bGuardaQR">Guardar en el celular</button></div>';
     if (!e.cerrado) h += '<div class="acc"><button id="bCambiar">Cambiar mi respuesta</button></div>' + (e.limite ? '<p class="lead" style="font-size:13px;margin-top:8px">Podés cambiarla hasta el ' + limiteTxt(e.limite) + '.</p>' : '');
   }
@@ -264,7 +264,7 @@ function pintarHecho() {
 function qrSrc(t, cel) { try { var q = qrcode(0, 'M'); q.addData(t); q.make(); return q.createDataURL(cel || 8, 2); } catch (e) { return ''; } }
 function pintarInfo() {
   var e = D.evento, h = '<h2>El evento</h2><div class="info" style="margin-top:12px">';
-  if (e.fecha) h += '<div class="f"><div class="ic">' + ic('fecha') + '</div><div><b>' + esc(fechaTxt(e.fecha)) + '</b><span>' + esc([e.hora, e.hora_fiesta ? 'Fiesta: ' + e.hora_fiesta : ''].filter(Boolean).join(' · ')) + '</span></div></div>';
+  if (e.fecha) h += '<div class="f"><div class="ic">' + ic('fecha') + '</div><div><b>' + esc(fechaTxt(e.fecha)) + '</b><span>' + esc([e.hora, e.hora_ceremonia ? 'Ceremonia: ' + e.hora_ceremonia : '', e.hora_fiesta ? 'Fiesta: ' + e.hora_fiesta : ''].filter(Boolean).join(' · ')) + '</span></div></div>';
   if (e.salon || e.direccion) h += '<div class="f"><div class="ic">' + ic('lugar') + '</div><div><b>' + esc(e.salon) + '</b><span>' + esc(e.direccion) + '</span></div></div>';
   if (e.dress_code) h += '<div class="f"><div class="ic">' + ic('dress') + '</div><div><b>Dress code</b><span>' + esc(e.dress_code) + '</span></div></div>';
   h += '</div><div class="acc">';
