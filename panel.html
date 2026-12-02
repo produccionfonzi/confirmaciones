@@ -86,14 +86,11 @@
   .cerWrap > * { min-width: 0; }
   @media (max-width: 760px) { .cerWrap { grid-template-columns: minmax(0, 1fr); } #cLados input[data-ln] { flex-basis: 100% !important; } .cerLista { position: static; max-height: 300px; } .cerBarra { top: 56px; } }
   .salonWrap { overflow: auto; max-height: calc(100vh - 120px); } .salonZ { margin: 0 auto; }
-  .detMesas { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 10px; } .detM { border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; display: flex; flex-direction: column; gap: 4px; background: #fff; }
-  .detM.llena { border-color: #7CC495; background: #F3FBF5; } .detM.mas { border-color: #EDB9B2; background: #FDF3F1; } .detM a { color: inherit; text-decoration: none; } .detM a:hover b { text-decoration: underline; }
-  .detP { display: flex; justify-content: space-between; align-items: center; gap: 8px; font-size: 14px; border-top: 1px solid var(--line2); padding-top: 4px; } .detP .btn { min-height: 26px; padding: 2px 8px; font-size: 12px; color: var(--mal); }
   .salonEdit { display: grid; grid-template-columns: minmax(0, 1fr) 270px; gap: 16px; align-items: start; } .salonEd { position: sticky; top: 70px; display: flex; flex-direction: column; gap: 10px; border-left: 1px solid var(--line2); padding-left: 16px; max-height: calc(100vh - 90px); overflow-y: auto; }
   .salonEd label.f input, .salonEd label.f select { width: 100% !important; } .salonEd .dos { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; } .salonEd .btns { display: flex; flex-wrap: wrap; gap: 6px; } .salonEd h3 { margin: 0; font-size: 15px; }
   @media (max-width: 760px) { .salonEdit { grid-template-columns: minmax(0, 1fr); } .salonEd { order: -1; position: static; border-left: 0; padding-left: 0; max-height: none; } } .salon { position: relative; width: 100%; border: 2px solid #CFC9BE; border-radius: 10px; background-color: #FBFAF7; background-image: linear-gradient(#EEEAE2 1px, transparent 1px), linear-gradient(90deg, #EEEAE2 1px, transparent 1px); user-select: none; -webkit-user-select: none; }
   .mesa { position: absolute; box-sizing: border-box; border-radius: 50%; background: #fff; border: 2px solid #BDB6A9; display: flex; flex-direction: column; align-items: center; justify-content: center; cursor: pointer; line-height: 1.05; text-align: center; overflow: hidden; color: var(--txt); }
-  .mesa.rect { border-radius: 5px; flex-direction: row; gap: .35em; } .mesa b { font-size: 1.15em; font-weight: 800; } .mesa small { font-size: .78em; font-weight: 600; color: #4A453E; } .zona b { font-size: .9em; }
+  .mesa.rect { border-radius: 5px; } .mesa b { font-size: 1em; } .mesa small { font-size: .72em; color: var(--sub); }
   .mesa.media { background: #FFF6E2; border-color: #E9B949; } .mesa.llena { background: #DDF2E3; border-color: #1F8A4C; } .mesa.mas { background: #FCEDEB; border-color: #B4362A; }
   .zona { position: absolute; box-sizing: border-box; display: flex; align-items: center; justify-content: center; border: 2px dashed #A79F92; border-radius: 4px; color: #5A544B; font-size: 1.05em; text-align: center; overflow: hidden; z-index: 0; background: rgba(230, 225, 215, .55); }
   .zona.z-pista { background: repeating-linear-gradient(45deg, #EDE7F6, #EDE7F6 8px, #E4DCF1 8px, #E4DCF1 16px); border-color: #9C8BC4; color: #4B3A78; }
@@ -794,9 +791,9 @@ function tabSalon() {
   if (!SS.plano.zonas) SS.plano.zonas = [];
   if (!adm) SS.modo = 'ubicar';
   var c = SS.plano, ps = personas(), ocup = {};
-  ps.forEach(function (x) { if (mesaDe(c, x.i.mesa) && x.i.asiste !== false) (ocup[x.i.mesa] = ocup[x.i.mesa] || []).push(x); });
+  ps.forEach(function (x) { if (mesaDe(c, x.i.mesa)) (ocup[x.i.mesa] = ocup[x.i.mesa] || []).push(x); });
   var noVan = ps.filter(function (x) { return x.i.mesa && x.i.asiste === false; });
-  var lug = c.mesas.reduce(function (a, m) { return a + m.lugares; }, 0), sent = ps.filter(function (x) { return mesaDe(c, x.i.mesa) && x.i.asiste !== false; }).length;
+  var lug = c.mesas.reduce(function (a, m) { return a + m.lugares; }, 0), sent = ps.filter(function (x) { return mesaDe(c, x.i.mesa); }).length;
   var h = '';
   if (adm) {
     h += '<div class="card noPrint"><div class="fila entre"><h2>Plano del salón</h2><div class="seg" role="group"><button type="button" data-sm="ubicar" class="' + (SS.modo === 'ubicar' ? 'on' : '') + '">Ubicar invitados</button><button type="button" data-sm="editar" class="' + (SS.modo === 'editar' ? 'on' : '') + '">Armar el plano</button></div></div>' +
@@ -814,9 +811,8 @@ function tabSalon() {
       '<h2 class="soloPrint">' + esc(S.ev.evento.nombre) + ' · Mesas</h2><div class="cerWrap"><div class="card cerLista noPrint"><input id="sQ" placeholder="Buscar persona o grupo" value="' + esc(SS.q) + '"><select id="sFil">' +
       [['sin', 'Sin mesa'], ['todos', 'Todos'], ['con', 'Con mesa']].map(function (o) { return '<option value="' + o[0] + '"' + (SS.fil === o[0] ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') + '</select><div id="sPs"></div></div>' +
       '<div class="card">' + zoomBar() + '<div class="salonWrap"><div class="salonZ">' + lienzo(c, ocup, false) + '</div></div><div class="fila ayuda" style="gap:14px"><span><i class="lg" style="background:#fff;border:1px solid #CFC9BE"></i>Libre</span><span><i class="lg" style="background:#FFF6E2;border:1px solid #E9B949"></i>Con lugar</span><span><i class="lg" style="background:#DDF2E3;border:1px solid #1F8A4C"></i>Completa</span><span><i class="lg" style="background:#FCEDEB;border:1px solid #B4362A"></i>Pasada</span></div></div></div>' +
-      detalleMesas(c, ocup) +
       '<div class="soloPrint" style="margin-top:18px">' + c.mesas.slice().sort(function (a, b) { return String(a.nombre).localeCompare(String(b.nombre), 'es', { numeric: true }); }).map(function (m) {
-        var xs = (ocup[m.id] || []).slice().sort(function (a, b) { return porApellido(a.i, b.i); }); return xs.length ? '<h3>Mesa ' + esc(m.nombre) + ' (' + xs.length + '/' + m.lugares + ')</h3><p>' + xs.map(function (x) { return esc(nc(x.i)) + (x.i.asiste ? '' : ' (sin respuesta)'); }).join(' · ') + '</p>' : ''; }).join('') + '</div>';
+        var xs = (ocup[m.id] || []).slice().sort(function (a, b) { return porApellido(a.i, b.i); }); return xs.length ? '<h3>Mesa ' + esc(m.nombre) + ' (' + xs.length + '/' + m.lugares + ')</h3><p>' + xs.map(function (x) { return esc(nc(x.i)) + (x.i.asiste === false ? ' (no viene)' : x.i.asiste ? '' : ' (sin respuesta)'); }).join(' · ') + '</p>' : ''; }).join('') + '</div>';
   }
   $('tab').innerHTML = h;
   ajustarLienzo();
@@ -841,22 +837,10 @@ function tabSalon() {
   $('sCan').onclick = function (ev) { var b = ev.target.closest('[data-mesa]'); if (b) tocarMesa(b.getAttribute('data-mesa')); };
   if ($('sLib')) $('sLib').onclick = function () { var b = this; ocupado(b); guardarMesas(noVan.map(function (x) { return { id: x.i.id, mesa: '' }; }), 'Listo: los que no vienen ya no ocupan lugar'); };
   $('sPrn').onclick = function () { window.print(); };
-  document.querySelectorAll('#sDet [data-sq]').forEach(function (a) { a.onclick = function () { guardarMesas([{ id: a.getAttribute('data-sq'), mesa: '' }], 'Sacado de la mesa'); }; });
-  document.querySelectorAll('#sDet [data-dm]').forEach(function (a) { a.onclick = function () { SS.ver = a.getAttribute('data-dm'); SS.sel = null; marcarSalon(); var t = $('sCan'); if (t) t.scrollIntoView({ behavior: 'smooth', block: 'center' }); }; });
   listaSalon(); marcarSalon();
 }
 function zoomBar() { return '<div class="fila noPrint" style="gap:6px;justify-content:flex-end"><span class="ayuda">Zoom</span><button class="btn sec peq" data-zm="-1" aria-label="Alejar">−</button><span class="ayuda" id="zTx" style="min-width:42px;text-align:center">' + SS.zoom + '%</span><button class="btn sec peq" data-zm="1" aria-label="Acercar">+</button></div>'; }
 function selId(id) { return SS.multi && SS.multi.length ? SS.multi.indexOf(id) >= 0 : SS.mesa === id; }
-/* Detalle por mesa: quiénes van (sin los que dijeron que no), con ✕ para sacarlos. */
-function detalleMesas(c, ocup) {
-  var ms = c.mesas.slice().sort(function (a, b) { return String(a.nombre).localeCompare(String(b.nombre), 'es', { numeric: true }); });
-  if (!ms.length) return '';
-  return '<div class="card noPrint" id="sDet"><h2>Detalle por mesa</h2><div class="detMesas">' + ms.map(function (m) {
-    var xs = (ocup[m.id] || []).slice().sort(function (a, b) { return porApellido(a.i, b.i); }), n = xs.length;
-    return '<div class="detM' + (n > m.lugares ? ' mas' : n === m.lugares ? ' llena' : '') + '"><div class="fila entre"><a href="#" data-dm="' + m.id + '" title="Ver en el plano"><b>Mesa ' + esc(m.nombre) + '</b></a><span class="chip' + (n > m.lugares ? ' mal' : n === m.lugares ? ' ok' : '') + '">' + n + ' / ' + m.lugares + '</span></div>' +
-      (xs.length ? xs.map(function (x) { return '<div class="detP"><span>' + esc(apnom(x.i)) + (x.i.asiste ? '' : ' <span class="chip av" style="font-size:10px;padding:1px 6px">sin resp.</span>') + '</span><button class="btn sec peq" data-sq="' + x.i.id + '" title="Sacar de la mesa">✕</button></div>'; }).join('')
-        : '<div class="ayuda">Vacía</div>') + '</div>'; }).join('') + '</div></div>';
-}
 function lienzo(c, ocup, editar) {
   return '<div class="salon' + (editar ? ' editar' : '') + '" id="sCan" style="aspect-ratio:' + c.ancho + ' / ' + c.alto + ';background-size:' + pc(1, c.ancho) + ' ' + pc(1, c.alto) + '">' +
     (c.zonas || []).map(function (z) { return '<div class="zona z-' + z.tipo + (selId(z.id) ? ' sel' : '') + '" data-zona="' + z.id + '" style="left:' + pc(z.x - z.w / 2, c.ancho) + ';top:' + pc(z.y - z.h / 2, c.alto) + ';width:' + pc(z.w, c.ancho) + ';height:' + pc(z.h, c.alto) + '"><b>' + esc(z.nombre) + '</b></div>'; }).join('') + c.mesas.map(function (m) {
@@ -867,7 +851,7 @@ function lienzo(c, ocup, editar) {
 function ajustarLienzo() {
   var cv = $('sCan'); if (!cv) return; var c = SS.plano, z = cv.parentNode, wr = z.parentNode;
   var alto = Math.max(240, window.innerHeight - (window.innerWidth < 760 ? 140 : 190)), base = Math.min(wr.clientWidth, alto * c.ancho / c.alto), w = Math.round(base * SS.zoom / 100);
-  z.style.width = w + 'px'; cv.style.fontSize = Math.max(11, Math.min(30, w / c.ancho * 0.6)) + 'px';
+  z.style.width = w + 'px'; cv.style.fontSize = Math.max(8, Math.min(16, w / c.ancho * 0.34)) + 'px';
 }
 window.addEventListener('resize', ajustarLienzo);
 function editarPlano(c) {
@@ -1044,7 +1028,7 @@ function listaSalon() {
   var c = SS.plano, q = SS.q.toLowerCase(), h = '';
   S.ev.grupos.forEach(function (g) {
     if (g.fuera) return;
-    var ps = g.invitados.filter(function (i) { if (i.fuera || i.asiste === false) return false; var con = !!mesaDe(c, i.mesa); if (SS.fil === 'sin' && (con || i.asiste === false)) return false; if (SS.fil === 'con' && !con) return false;
+    var ps = g.invitados.filter(function (i) { if (i.fuera) return false; var con = !!mesaDe(c, i.mesa); if (SS.fil === 'sin' && (con || i.asiste === false)) return false; if (SS.fil === 'con' && !con) return false;
       return !q || (g.nombre + ' ' + nc(i)).toLowerCase().indexOf(q) >= 0; });
     if (!ps.length) return;
     var van = g.invitados.filter(function (i) { return i.asiste !== false && !i.fuera; }), sent = van.filter(function (i) { return mesaDe(c, i.mesa); }).length;
@@ -1062,7 +1046,7 @@ function marcarSalon() {
   document.querySelectorAll('#sCan [data-mesa]').forEach(function (b) { var id = b.getAttribute('data-mesa'); b.classList.toggle('marca', ms.indexOf(id) >= 0); b.classList.toggle('sel', SS.ver === id); });
   var bar = $('sSel'); if (!bar) return;
   if (SS.ver && mesaDe(c, SS.ver)) {
-    var m = mesaDe(c, SS.ver), xs = personas().filter(function (x) { return x.i.mesa === m.id && x.i.asiste !== false; }).sort(function (a, b) { return porApellido(a.i, b.i); });
+    var m = mesaDe(c, SS.ver), xs = personas().filter(function (x) { return x.i.mesa === m.id; }).sort(function (a, b) { return porApellido(a.i, b.i); });
     bar.innerHTML = '<span><b>Mesa ' + esc(m.nombre) + '</b> · ' + xs.length + ' de ' + m.lugares + (xs.length ? ': ' : ' · vacía') + '</span>' + xs.map(function (x) { return '<span class="chip">' + esc(nc(x.i)) + ' <a href="#" data-sq="' + x.i.id + '" title="Sacar de la mesa" style="color:var(--mal);text-decoration:none;font-weight:700">✕</a></span>'; }).join(' ') + '<button class="btn sec peq" id="sCer">Cerrar</button>';
     bar.querySelectorAll('[data-sq]').forEach(function (a) { a.onclick = function (e) { e.preventDefault(); guardarMesas([{ id: a.getAttribute('data-sq'), mesa: '' }], 'Sacado de la mesa'); }; });
     $('sCer').onclick = function () { SS.ver = null; marcarSalon(); }; return;
