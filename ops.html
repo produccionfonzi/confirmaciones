@@ -608,5 +608,6 @@ if (!window.FZ || /PEGAR/.test(FZ.url)) verLogin('<div class="aviso mal">Falta c
 else sb.auth.getSession().then(function (r) { if (r.data && r.data.session) entrar(); else verLogin(''); });
 window.addEventListener('beforeunload', function (e) { if (S.sucio) { e.preventDefault(); e.returnValue = ''; } });
 </script>
+<script src="nav.js"></script>
 </body>
 </html>

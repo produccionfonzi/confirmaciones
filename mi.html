@@ -206,5 +206,6 @@ function leerArchivo(f) {
 if (!window.FZ || /PEGAR/.test(FZ.url)) verLogin('<div class="aviso mal">Falta configurar la conexión (config.js).</div>');
 else sb.auth.getSession().then(function (r) { if (r.data && r.data.session) entrar(); else verLogin(''); });
 </script>
+<script src="nav.js"></script>
 </body>
 </html>
