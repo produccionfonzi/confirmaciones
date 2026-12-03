@@ -1,8 +1,9 @@
 <!DOCTYPE html>
 <html lang="es">
 <head>
-<meta charset="utf-8"><link rel="icon" type="image/png" href="favicon.png"><link rel="apple-touch-icon" href="icono.png">
+<meta charset="utf-8"><link rel="icon" type="image/png" href="favicon.png"><link rel="apple-touch-icon" href="icono.png"><link rel="manifest" href="manifest.webmanifest"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black"><meta name="apple-mobile-web-app-title" content="Fonzi">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#1C1C1E">
 <meta name="robots" content="noindex, nofollow">
 <title>Confirmaciones · Fonzi</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -127,6 +128,7 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script src="config.js"></script>
 <script src="qr.js"></script>
+<script src="pdf.js"></script>
 <script>
 var $ = function (id) { return document.getElementById(id); };
 function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
@@ -207,8 +209,8 @@ function entrar() {
   if (VIA_LINK) { VIA_LINK = false; setTimeout(function () { if ($('velo').classList.contains('oculto')) modalClave(true); }, 900); }
   rpc('panel_yo').then(function (y) {
     S.yo = y; $('yoMail').textContent = y.email + (y.admin ? ' · Fonzi' : '');
-    var q = new URLSearchParams(location.search).get('e');
-    if (q && y.eventos.some(function (e) { return e.id === q; })) return abrirEvento(q);
+    var q = new URLSearchParams(location.search).get('e'), qt = new URLSearchParams(location.search).get('t');
+    if (q && y.eventos.some(function (e) { return e.id === q; })) return abrirEvento(q, qt || undefined);
     if (y.eventos.length === 1 && !y.admin) return abrirEvento(y.eventos[0].id);
     inicio();
   }).catch(function (e) { S.entrando = false; falla(e); });
@@ -288,14 +290,15 @@ function pintarEvento() {
     (Object.keys(r.restr).length ? '<div class="fila">' + Object.keys(r.restr).map(function (k) { return '<button type="button" class="chip rsB' + (S.rs === k ? ' on' : '') + '" data-rs="' + esc(k) + '">' + esc(k) + ': ' + r.restr[k].length + ' ▾</button>'; }).join('') + '</div>' : '') +
     (S.rs && r.restr[S.rs] ? '<div class="card rsL"><div class="fila entre"><b>' + esc(S.rs) + ' · ' + r.restr[S.rs].length + '</b><button class="btn sec peq" data-rs="">Cerrar</button></div>' +
       r.restr[S.rs].slice().sort(function (a, b) { return porApellido(a.i, b.i); }).map(function (x) { return '<div class="rsF"><span><b>' + esc(apnom(x.i)) + '</b> <small class="ayuda">' + esc(x.g.nombre) + '</small></span>' + (x.i.restriccion_otra && (S.rs === 'Alergias' || S.rs === 'Otra') ? '<span class="ayuda">' + esc(x.i.restriccion_otra) + '</span>' : '') + '</div>'; }).join('') + '</div>' : '') +
-    '<div id="pedidos"></div><div class="tabs"><button data-t="inv">Invitados</button><button data-t="cer">Ceremonia</button>' + (S.ev.admin || salonCfg().on ? '<button data-t="sal">Salón</button>' : '') + '' + (S.ev.admin ? '<button data-t="per">Personalizar</button>' : '') + (r.notas.length ? '<button data-t="not">Mensajes (' + r.notas.length + ')</button>' : '') + (S.ev.admin ? '<button data-t="adm">Datos y accesos</button>' : '') + '</div><div id="tab"></div>';
+    '<div id="pedidos"></div><div class="tabs"><button data-t="inv">Invitados</button><button data-t="cer">Ceremonia</button>' + (S.ev.admin || salonCfg().on ? '<button data-t="sal">Salón</button>' : '') + '<button data-t="lis">Listados</button>' + (S.ev.admin ? '<button data-t="per">Personalizar</button>' : '') + (r.notas.length ? '<button data-t="not">Mensajes (' + r.notas.length + ')</button>' : '') + (S.ev.admin ? '<button data-t="adm">Datos y accesos</button>' : '') + '</div><div id="tab"></div>';
   $('vista').innerHTML = h;
   if ($('volver')) $('volver').onclick = function (x) { x.preventDefault(); inicio(); };
+  marcaVista();
   $('bExp').onclick = exportar;
   document.querySelectorAll('[data-rs]').forEach(function (b) { b.onclick = function () { var k = b.getAttribute('data-rs'); S.rs = S.rs === k ? '' : k; pintarEvento(); }; });
   document.querySelectorAll('[data-t]').forEach(function (b) { b.classList.toggle('on', b.getAttribute('data-t') === S.tab); b.onclick = function () { S.tab = b.getAttribute('data-t'); pintarEvento(); }; });
   if (S.ev.admin) cargarPedidos();
-  if (S.tab === 'per' && S.ev.admin) tabPersonalizar(); else if (S.tab === 'cer') tabCeremonia(); else if (S.tab === 'sal' && (S.ev.admin || salonCfg().on)) tabSalon(); else if (S.tab === 'adm' && S.ev.admin) tabAdmin(); else if (S.tab === 'not') tabNotas(); else { S.tab = 'inv'; tabInvitados(); }
+  if (S.tab === 'per' && S.ev.admin) tabPersonalizar(); else if (S.tab === 'cer') tabCeremonia(); else if (S.tab === 'sal' && (S.ev.admin || salonCfg().on)) tabSalon(); else if (S.tab === 'adm' && S.ev.admin) tabAdmin(); else if (S.tab === 'lis') tabListados(); else if (S.tab === 'not') tabNotas(); else { S.tab = 'inv'; tabInvitados(); }
   document.querySelectorAll('[data-t]').forEach(function (b) { b.classList.toggle('on', b.getAttribute('data-t') === S.tab); });
 }
 /* ¿Le falta el mensaje de confirmación / el QR? (los que quedaron fuera de la lista no cuentan; el QR, solo para los que vienen) */
@@ -774,7 +777,7 @@ function tabCeremonia() {
   ps.forEach(function (x) { if (sillaOk(c, x.i.silla)) ocup[x.i.silla] = x; });
   var fuera = ps.filter(function (x) { return x.i.silla && !sillaOk(c, x.i.silla); }), noVan = ps.filter(function (x) { return x.i.silla && x.i.asiste === false; });
   var total = c.lados.reduce(function (a, l) { return a + l.filas * l.sillas; }, 0), sent = Object.keys(ocup).length;
-  var h = (S.ev.admin ? '' : (c.on ? '<p class="ayuda noPrint" style="margin:0">Elegí una persona o un grupo y tocá la silla. El plano (lados, filas y sillas) lo arma Fonzi.</p>' : '<div class="card vacio">Fonzi todavía no armó el plano de la ceremonia.</div>')) +
+  var h = (S.ev.admin ? '' : (c.on ? '<p class="ayuda noPrint" style="margin:0">Elegí una persona o un grupo y tocá la silla. El plano (lados, filas y sillas) lo arma ' + prodN().toLowerCase().replace(/^fonzi$/, 'Fonzi') + '.</p>' : '<div class="card vacio">' + prodN() + ' todavía no armó el plano de la ceremonia.</div>')) +
     '<div class="card noPrint' + (S.ev.admin ? '' : ' oculto') + '"><div class="fila entre"><h2>Plano de la ceremonia</h2><label class="chk"><input type="checkbox" id="cOn"' + (c.on ? ' checked' : '') + '>Con lugares asignados</label></div>' +
     '<p class="ayuda" style="margin:0">Cargá cuántas filas y cuántas sillas por fila tiene cada lado. Se puede cambiar cuando quieras. La silla 1 es la que da al pasillo.</p>' +
     '<div id="cLados" style="display:flex;flex-direction:column;gap:8px">' + c.lados.map(function (l, k) {
@@ -931,7 +934,7 @@ function tabSalon() {
       '<div class="fila" style="gap:18px"><label class="chk"><input type="checkbox" id="sOn"' + (c.on ? ' checked' : '') + '>Usar plano de mesas en este evento</label>' +
       '<label class="chk"><input type="checkbox" id="sMo"' + (c.mostrar ? ' checked' : '') + '>Mostrarle la mesa al invitado (en la invitación y en el mail del QR)</label></div>' +
       '<div class="fila entre"><span class="ayuda">' + c.mesas.length + ' mesas · ' + lug + ' lugares' + (SS.sucio ? ' · <b style="color:var(--mal)">Hay cambios sin guardar</b>' : '') + '</span><button class="btn" id="sOk"' + (SS.sucio ? '' : ' style="opacity:.6"') + '>Guardar plano</button></div></div>';
-  } else if (!c.on) { $('tab').innerHTML = '<div class="card vacio">Fonzi todavía no armó el plano del salón.</div>'; return; }
+  } else if (!c.on) { $('tab').innerHTML = '<div class="card vacio">' + prodN() + ' todavía no armó el plano del salón.</div>'; return; }
   if (SS.modo === 'editar') {
     h += '<div class="card"><div class="salonEdit"><div style="min-width:0">' + zoomBar() + '<div class="salonWrap"><div class="salonZ">' + lienzo(c, ocup, true) + '</div></div></div><div class="salonEd" id="sEd"></div></div></div>';
   } else {
@@ -1237,6 +1240,76 @@ function exportar() {
       g.respondido ? new Date(g.respondido).toLocaleString('es-AR') : '', g.nota || '', g.email || ''].concat(S.ev.admin ? [g.fuera ? '' : linkDe(g)] : [])); });
   var csv = '\ufeff' + filas.map(function (f) { return f.map(function (c) { c = String(c == null ? '' : c); return /[;"\n]/.test(c) ? '"' + c.replace(/"/g, '""') + '"' : c; }).join(';'); }).join('\r\n');
   var a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' })); a.download = 'Confirmaciones - ' + S.ev.evento.nombre + ' - ' + new Date().toISOString().slice(0, 10) + '.csv'; a.click();
+}
+
+// ───────── marca: en coproducciones (marca Fonzi apagada) el cliente no ve nada de Fonzi ─────────
+function sinMarcaCli() { return !!(S.ev && !S.ev.admin && !S.ev.evento.firma_fonzi); }
+function prodN() { return sinMarcaCli() ? 'La producción' : 'Fonzi'; }
+function marcaVista() {
+  var sin = sinMarcaCli(), img = document.querySelector('#irInicio img');
+  if (img) img.style.display = sin ? 'none' : '';
+  document.title = sin ? S.ev.evento.nombre + ' · Confirmaciones' : 'Confirmaciones · Fonzi';
+  var u = 'favicon.png', ap = 'icono.png';
+  if (sin) { var c = document.createElement('canvas'); c.width = c.height = 64; var x = c.getContext('2d'); x.fillStyle = /^#[0-9a-f]{6}$/i.test(S.ev.evento.color || '') ? S.ev.evento.color : '#B8935A'; x.beginPath(); x.arc(32, 32, 26, 0, 7); x.fill(); u = ap = c.toDataURL('image/png'); }
+  document.querySelectorAll('link[rel="icon"]').forEach(function (l) { l.href = u; }); document.querySelectorAll('link[rel="apple-touch-icon"]').forEach(function (l) { l.href = ap; });
+}
+// ───────── LISTADOS PARA IMPRIMIR (PDF al Drive de Fonzi y se descarga) ─────────
+function ordenMesa(n) { n = String(n || '').toUpperCase().trim(); return n === 'MP' ? -1 : /^\d+$/.test(n) ? +n : 9999; }
+function restrTxt(i) { return (i.restricciones || []).filter(function (x) { return x !== 'Ninguna'; }).join(', ') + (i.restriccion_otra ? ': ' + i.restriccion_otra : ''); }
+function confirmados() {   // los que vienen; si nadie respondió (ej. corporativo sin confirmación), todos los de la lista
+  var ps = []; S.ev.grupos.forEach(function (g) { if (g.fuera) return; g.invitados.forEach(function (i) { if (!i.fuera && String(i.nombre || '').trim()) ps.push({ i: i, g: g }); }); });
+  var si = ps.filter(function (x) { return x.i.asiste === true; });
+  return (si.length ? si : ps.filter(function (x) { return x.i.asiste !== false; })).sort(function (a, b) { return porApellido(a.i, b.i); });
+}
+function subEv() { var e = S.ev.evento; return [fCorta(e.fecha), e.salon].filter(Boolean).join(' · '); }
+function tagsP(i, conMesa) { var E = FzPdf.esc, r = restrTxt(i), h = '';
+  if (conMesa && mesaTxt(i.mesa)) h += '<span class="tag">' + E(mesaTxt(i.mesa)) + '</span>';
+  if (i.menor) h += '<span class="tag">Menor</span>'; if (i.momento) h += '<span class="tag">' + E(momTxt(i.momento)) + '</span>'; if (r) h += '<span class="tag r">' + E(r) + '</span>'; return h; }
+var LISTADOS = {
+  ingreso: ['Listado de ingreso', 'Para acreditar en papel si hace falta: por apellido, con casilla para tildar, grupo, mesa y restricciones.', function () {
+    var E = FzPdf.esc, ps = confirmados(), hm = salonCfg().on;
+    return '<div class="resumen">' + ps.length + ' personas · Tildá al llegar.</div><table class="t"><thead><tr><th style="width:18px"></th><th>Apellido, nombre</th><th>Grupo</th>' + (hm ? '<th>Mesa</th>' : '') + '<th>Notas</th></tr></thead><tbody>' +
+      ps.map(function (x, k) { return '<tr' + (k % 2 ? ' class="alt"' : '') + '><td><span class="ck"></span></td><td><b>' + E(x.i.apellido || '') + '</b>' + (x.i.apellido ? ', ' : '') + E(x.i.nombre) + '</td><td class="s">' + E(x.g.nombre) + '</td>' +
+        (hm ? '<td>' + E(mesaTxt(x.i.mesa).replace('Mesa ', '')) + '</td>' : '') + '<td>' + tagsP(x.i, false) + '</td></tr>'; }).join('') + '</tbody></table>'; }],
+  restricciones: ['Restricciones alimentarias', 'Cada restricción con quién la tiene y en qué mesa. Solo los que cenan.', function () {
+    var E = FzPdf.esc, por = {}; confirmados().forEach(function (x) { if (!comePlato(x.i)) return; (x.i.restricciones || []).forEach(function (r) { if (r !== 'Ninguna') (por[r] = por[r] || []).push(x); }); });
+    var ks = Object.keys(por); if (!ks.length) return '<p>No hay restricciones cargadas.</p>';
+    return '<div class="resumen">' + ks.map(function (k) { return E(k) + ': <b>' + por[k].length + '</b>'; }).join(' · ') + '</div>' + ks.map(function (k) {
+      return '<div class="bloque"><h2>' + E(k) + ' (' + por[k].length + ')</h2><table class="t"><thead><tr><th>Apellido, nombre</th><th>Mesa</th><th>Detalle</th><th>Grupo</th></tr></thead><tbody>' +
+        por[k].sort(function (a, b) { return ordenMesa(mesaDe(salonCfg(), a.i.mesa) && mesaDe(salonCfg(), a.i.mesa).nombre) - ordenMesa(mesaDe(salonCfg(), b.i.mesa) && mesaDe(salonCfg(), b.i.mesa).nombre) || porApellido(a.i, b.i); })
+          .map(function (x, j) { return '<tr' + (j % 2 ? ' class="alt"' : '') + '><td><b>' + E(apnom(x.i)) + '</b>' + (x.i.menor ? '<span class="tag">Menor</span>' : '') + '</td><td>' + E(mesaTxt(x.i.mesa) || '—') + '</td><td>' + E(x.i.restriccion_otra || '') + '</td><td class="s">' + E(x.g.nombre) + '</td></tr>'; }).join('') + '</tbody></table></div>'; }).join(''); }],
+  mesas: ['Listado por mesa', 'Mesa por mesa con toda su gente (para el salón, el armado y el catering).', function () {
+    var E = FzPdf.esc, c = salonCfg(), por = {}, sin = [], otros = [];
+    confirmados().forEach(function (x) { if (x.i.momento && !comePlato(x.i)) { otros.push(x); return; } var m = mesaDe(c, x.i.mesa); if (m) (por[m.id] = por[m.id] || []).push(x); else sin.push(x); });
+    var ms = (c.mesas || []).slice().sort(function (a, b) { return ordenMesa(a.nombre) - ordenMesa(b.nombre) || String(a.nombre).localeCompare(String(b.nombre), 'es', { numeric: true }); });
+    function bloque(t, xs, lug) { xs.sort(function (a, b) { return porApellido(a.i, b.i); });
+      return '<div class="bloque"><h2>' + E(t) + ' · ' + xs.length + (lug ? ' de ' + lug : '') + (xs.length === 1 && !lug ? ' persona' : ' personas') + '</h2><table class="t"><tbody>' + xs.map(function (x, j) { return '<tr' + (j % 2 ? ' class="alt"' : '') + '><td style="width:45%"><b>' + E(apnom(x.i)) + '</b></td><td>' + tagsP(x.i, false) + '</td><td class="s">' + E(x.g.nombre) + '</td></tr>'; }).join('') + '</tbody></table></div>'; }
+    var h = ms.filter(function (m) { return (por[m.id] || []).length; }).map(function (m) { return bloque('Mesa ' + m.nombre, por[m.id], m.lugares); }).join('');
+    if (sin.length) h += bloque(c.on && ms.length ? 'Sin mesa asignada' : 'Invitados', sin, 0);
+    if (otros.length) h += bloque('No cenan (solo ceremonia / after)', otros, 0);
+    return h || '<p>No hay invitados confirmados.</p>'; }],
+  catering: ['Resumen para el catering', 'Platos por mesa, menores y restricciones de cada mesa, con el total.', function () {
+    var E = FzPdf.esc, c = salonCfg(), por = {}, orden = [];
+    confirmados().forEach(function (x) { if (!comePlato(x.i)) return; var m = mesaDe(c, x.i.mesa), k = m ? 'Mesa ' + m.nombre : 'Sin mesa';
+      if (!por[k]) { por[k] = { n: 0, men: 0, r: {}, o: m ? ordenMesa(m.nombre) : 99999 }; orden.push(k); } var p = por[k]; p.n++; if (x.i.menor) p.men++;
+      (x.i.restricciones || []).forEach(function (r) { if (r !== 'Ninguna') p.r[r] = (p.r[r] || 0) + 1; }); });
+    orden.sort(function (a, b) { return por[a].o - por[b].o || a.localeCompare(b, 'es', { numeric: true }); });
+    var T = { n: 0, men: 0, r: {} }; orden.forEach(function (k) { var p = por[k]; T.n += p.n; T.men += p.men; Object.keys(p.r).forEach(function (r) { T.r[r] = (T.r[r] || 0) + p.r[r]; }); });
+    function rs(o) { return Object.keys(o).map(function (r) { return o[r] + ' ' + E(r); }).join(', ') || '—'; }
+    return '<table class="t"><thead><tr><th>Mesa</th><th class="num">Platos</th><th class="num">Menores</th><th>Restricciones</th></tr></thead><tbody>' +
+      orden.map(function (k, j) { var p = por[k]; return '<tr' + (j % 2 ? ' class="alt"' : '') + '><td><b>' + E(k) + '</b></td><td class="num">' + p.n + '</td><td class="num">' + (p.men || '') + '</td><td>' + rs(p.r) + '</td></tr>'; }).join('') +
+      '<tr class="tot"><td>Total</td><td class="num">' + T.n + '</td><td class="num">' + (T.men || '') + '</td><td>' + rs(T.r) + '</td></tr></tbody></table>'; }]
+};
+function tabListados() {
+  var adm = S.ev.admin && !PUB;
+  $('tab').innerHTML = '<div class="card"><h2>Listados para imprimir</h2><p class="ayuda" style="margin:0">' + (adm ? 'Se guardan como PDF en la carpeta del evento en el Drive de Fonzi y se descargan solos.' : 'Se descargan como PDF (o se abren para imprimir).') +
+    (S.ev.evento.firma_fonzi ? ' Llevan el logo de Fonzi.' : ' Sin marca Fonzi (se cambia en Personalizar → \"Producido por Fonzi\").') + '</p></div>' +
+    Object.keys(LISTADOS).map(function (k) { var L = LISTADOS[k]; return '<div class="card"><div class="fila entre"><div><h2>' + L[0] + '</h2><p class="ayuda" style="margin:4px 0 0">' + L[1] + '</p></div><button class="btn" data-lis="' + k + '">📄 Descargar PDF</button></div></div>'; }).join('');
+  document.querySelectorAll('[data-lis]').forEach(function (b) { b.onclick = function () {
+    var k = b.getAttribute('data-lis'), L = LISTADOS[k], e = S.ev.evento; ocupado(b, 'Armando…');
+    FzPdf.generar({ titulo: L[0], sub: e.nombre + (subEv() ? ' · ' + subEv() : ''), marca: !!e.firma_fonzi, cuerpo: L[2](), nombre: L[0] + ' - ' + e.nombre,
+      pedir: adm ? function () { return rpc('panel_pdf_pedir', { p_evento: e.id }); } : null })
+      .then(function (r) { libre(b); toast(r.drive ? '✓ PDF guardado en el Drive y descargado' : 'Se abrió para imprimir o guardar como PDF', false, 4000); }).catch(function (er) { libre(b); falla(er); }); }; });
 }
 // ───────── arranque ─────────
 if (!window.FZ || /PEGAR/.test(FZ.url)) verLogin('<div class="aviso mal">Falta configurar la conexión (config.js).</div>');
