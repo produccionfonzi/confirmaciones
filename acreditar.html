@@ -247,10 +247,11 @@ function souvenir(id, valor) {
 
 // ───────── pantalla del evento ─────────
 function estado(p) { return p.ingreso ? 'in' : p.fuera || p.asiste === false ? 'no' : p.asiste === true ? 'si' : 'pend'; }
+function catP(p) { return p.cat === 'Niño' ? 'Niño' : p.cat === 'Adolescente' ? 'Adolescente' : 'Menor'; }
 function cuenta() {
-  var t = 0, i = 0, sv = 0, sp = 0;
-  Object.keys(A.ps).forEach(function (k) { var p = A.ps[k]; if (p.ingreso) i++; if (p.ingreso || (!p.fuera && p.asiste !== false)) t++; if (p.souv && p.ingreso) { if (p.souv_h) sv++; else sp++; } });
-  return { t: t, i: i, sv: sv, sp: sp };
+  var t = 0, i = 0, sv = 0, sp = 0, men = 0, menIn = 0;
+  Object.keys(A.ps).forEach(function (k) { var p = A.ps[k]; if (p.ingreso) i++; if (p.menor && (p.ingreso || (!p.fuera && p.asiste !== false))) { men++; if (p.ingreso) menIn++; } if (p.ingreso || (!p.fuera && p.asiste !== false)) t++; if (p.souv && p.ingreso) { if (p.souv_h) sv++; else sp++; } });
+  return { t: t, i: i, sv: sv, sp: sp, men: men, menIn: menIn };
 }
 function pintar() {
   var e = A.ev.evento; $('hEv').textContent = e.nombre;
@@ -266,7 +267,7 @@ function pintar() {
 function refrescar() {
   if (!A.ev || !$('lista')) return;
   var c = cuenta(), e = A.ev.evento;
-  $('hCont').innerHTML = '<div><b>' + c.i + '</b><span>de ' + c.t + ' adentro</span></div>' + (e.souvenir_modo !== 'no' ? '<div><b>🎁 ' + c.sv + '</b><span>' + c.sp + ' pendientes</span></div>' : '');
+  $('hCont').innerHTML = '<div><b>' + c.i + '</b><span>de ' + c.t + ' adentro</span></div>' + (c.men ? '<div><b>' + c.menIn + '</b><span>de ' + c.men + ' menores</span></div>' : '') + (e.souvenir_modo !== 'no' ? '<div><b>🎁 ' + c.sv + '</b><span>' + c.sp + ' pendientes</span></div>' : '');
   var F = [['faltan', 'Faltan'], ['in', 'Adentro'], ['todos', 'Todos'], ['restr', 'Con restricción']].concat(A.sinRsvp ? [] : [['no', 'No confirmados']]);
   if (e.souvenir_modo !== 'no') F.push(['souv', '🎁 Souvenir pendiente']);
   F.push(['puerta', 'Agregados en puerta']);
@@ -279,7 +280,7 @@ function chips(p, largo) {
   var h = '';
   if (p.mesa) h += '<span class="chip">Mesa ' + esc(p.mesa) + '</span>';
   if (p.restr && p.restr.length) h += '<span class="chip na">' + esc(p.restr.join(', ') + (p.otra ? ': ' + p.otra : '')) + '</span>';
-  if (p.menor) h += '<span class="chip">Menor</span>';
+  if (p.menor || (p.cat && p.cat !== 'Adulto')) h += '<span class="chip">' + catP(p) + '</span>';
   if (p.momento) h += '<span class="chip az">' + esc(MOM[p.momento] || p.momento) + '</span>';
   if (p.puerta) h += '<span class="chip az">Agregado en puerta</span>';
   if ((A.pedidos || []).some(function (x) { return x.invitado === p.id; })) h += '<span class="chip az">⏳ Cambio pedido</span>';
@@ -314,7 +315,7 @@ function porMesa() {
   function card(t, xs, lug) {
     xs.sort(function (a, b) { return (a.a + a.n).localeCompare(b.a + b.n, 'es'); }); var adentro = xs.filter(function (p) { return p.ingreso; }).length;
     return '<div class="mesaC"><div class="mh"><b>' + esc(t) + '</b><span class="chip' + (xs.length && adentro === xs.length ? ' ok' : '') + '">' + adentro + ' de ' + xs.length + ' adentro' + (lug ? ' · ' + lug + ' lugares' : '') + '</span></div>' +
-      (xs.length ? xs.map(function (p) { return '<div class="mp' + (p.ingreso ? ' in' : '') + '" data-p="' + p.id + '"><span>' + (p.ingreso ? '✓ ' : '') + esc(p.a ? p.a + ', ' + p.n : p.n) + '</span><span class="ch2">' + (p.restr && p.restr.length ? '<span class="chip na">' + esc(p.restr.join(', ')) + '</span>' : '') + (p.menor ? '<span class="chip">Menor</span>' : '') + '</span></div>'; }).join('') : '<div class="ayuda">Vacía</div>') + '</div>';
+      (xs.length ? xs.map(function (p) { return '<div class="mp' + (p.ingreso ? ' in' : '') + '" data-p="' + p.id + '"><span>' + (p.ingreso ? '✓ ' : '') + esc(p.a ? p.a + ', ' + p.n : p.n) + '</span><span class="ch2">' + (p.restr && p.restr.length ? '<span class="chip na">' + esc(p.restr.join(', ')) + '</span>' : '') + (p.menor || (p.cat && p.cat !== 'Adulto') ? '<span class="chip">' + catP(p) + '</span>' : '') + '</span></div>'; }).join('') : '<div class="ayuda">Vacía</div>') + '</div>';
   }
   var h = ms.filter(function (m) { var xs = por[m.id] || []; return !q || sinTildes(m.nombre) === q || sinTildes('mesa ' + m.nombre) === q || xs.some(function (p) { return sinTildes(p.n + ' ' + p.a + ' ' + p.a + ' ' + p.n).indexOf(q) >= 0; }); })
     .map(function (m) { return card('Mesa ' + m.nombre, por[m.id] || [], m.lugares); }).join('');
