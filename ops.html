@@ -65,7 +65,7 @@
 </section>
 <div id="app" class="oculto">
   <header class="top"><div class="hw"><img src="logo-fonzi.png" alt="Fonzi" style="height:28px">
-    <div class="nav" id="nav"><button data-v="eventos">Eventos</button><button data-v="pagos">Pagos</button><button data-v="equipo">Equipo</button><button data-v="facturas">Facturas</button><button data-v="ajustes">Ajustes</button></div>
+    <div class="nav" id="nav"><button data-v="eventos">Eventos</button><button data-v="pagos">Pagos</button><button data-v="equipo">Equipo</button><button data-v="facturas">Facturas</button><button data-v="listados">Listados</button><button data-v="ajustes">Ajustes</button></div>
     <div class="yo"><span id="yoN"></span><a href="panel.html">Confirmaciones</a><a href="acreditar.html">Acreditación</a><button id="salir">Salir</button></div></div></header>
   <main id="vista"></main>
 </div>
@@ -120,7 +120,7 @@ function entrar() {
 }
 document.querySelectorAll('#nav [data-v]').forEach(function (b) { b.onclick = function () { ir(b.getAttribute('data-v')); }; });
 function ir(v) { S.v = v; S.ev = null; history.replaceState(null, '', location.pathname); document.querySelectorAll('#nav [data-v]').forEach(function (b) { b.classList.toggle('on', b.getAttribute('data-v') === v); });
-  if (v === 'pagos') vPagos(); else if (v === 'ajustes') vAjustes(); else if (v === 'equipo') vEquipo(); else if (v === 'facturas') vFacturas(); else vEventos(); }
+  if (v === 'pagos') vPagos(); else if (v === 'ajustes') vAjustes(); else if (v === 'equipo') vEquipo(); else if (v === 'facturas') vFacturas(); else if (v === 'listados') vListados(); else vEventos(); }
 function cfg() { return (S.ini && S.ini.config) || {}; }
 function fuentePlanilla() { return !S.ini || S.ini.fuente !== 'plataforma'; }
 
@@ -144,6 +144,21 @@ function vEventos() {
     document.querySelectorAll('[data-e]').forEach(function (t) { t.onclick = function () { abrirEvento(t.getAttribute('data-e')); }; });
     $('bNuevo').onclick = function () { modalEvento(null); };
   }).catch(falla);
+}
+// App del evento (timing, tareas, remitos, sobrantes, asistencia): link para el staff, PIN de respaldo y si ya se usa acá o sigue la planilla
+function modalApp(e) {
+  var link = location.origin + location.pathname.replace(/[^\/]*$/, '') + 'evento.html?e=' + e.id;
+  abrir('<div class="fila entre"><h2>App del evento</h2><button class="btn sec peq" id="mX">Cerrar</button></div>' +
+    '<p class="ayuda">El staff convocado entra con su usuario (desde Mi Fonzi o con este link). Quien no tenga usuario entra con el link + el PIN y su nombre.</p>' +
+    '<label class="f">Link para el staff<input id="aLk" readonly value="' + esc(link) + '"></label><button class="btn sec peq" id="aCp">Copiar link</button>' +
+    '<label class="f">PIN del evento (4 a 8 números)<input id="aPin" inputmode="numeric" maxlength="8" value="' + esc(e.pin || '') + '"><small>Vacío = solo entran con usuario.</small></label>' +
+    '<label class="f" style="flex-direction:row;gap:8px;align-items:center"><input type="checkbox" id="aUs"' + (e.app_plataforma ? ' checked' : '') + '> Este evento ya se usa en la app nueva (la planilla del evento deja de pisarlo)</label>' +
+    '<small class="ayuda">Se marca solo cuando alguien edita algo en la app nueva. Mientras no, la sincronización de Gastos copia la planilla del evento (Modelo Evento).</small>' +
+    '<button class="btn" id="mOk">Guardar</button>');
+  $('mX').onclick = cerrar;
+  $('aCp').onclick = function () { var t = $('aLk'); t.select(); try { navigator.clipboard.writeText(t.value); } catch (x) { document.execCommand('copy'); } toast('Link copiado'); };
+  $('mOk').onclick = function () { var b = this; ocupado(b);
+    rpc('ops_evento_app', { p_evento: e.id, p: { pin: $('aPin').value.replace(/\D/g, ''), app: $('aUs').checked } }).then(function (r) { S.ev = r; cerrar(); toast('Guardado'); pintarEvento(); }).catch(function (x) { libre(b); toast(x.message, true); }); };
 }
 function modalEvento(e) {
   e = e || {}; var ss = (S.ini && S.ini.salones) || [];
@@ -169,10 +184,11 @@ function pintarEvento() {
   var e = S.ev.evento, st = estadoEv(e);
   $('vista').innerHTML = '<div class="fila entre"><div><a href="#" id="volver" style="font-weight:600;color:var(--acTx);text-decoration:none">← Eventos</a><h1 style="margin-top:6px">' + esc(e.nombre) + '</h1>' +
     '<p class="sub">' + fCorta(e.fecha) + (e.salon ? ' · ' + esc(e.salon) : '') + (e.horario ? ' · ' + esc(e.horario) : '') + ' · <span class="chip ' + st[1] + '">' + st[0] + '</span></p></div>' +
-    '<div class="fila">' + (e.rsvp ? '<a class="btn sec" href="panel.html?e=' + e.rsvp + '">Invitados ↗</a><a class="btn sec" href="acreditar.html?e=' + e.rsvp + '">Acreditación ↗</a>' : '') + '<button class="btn sec" id="bDat">Datos del evento</button></div></div>' +
+    '<div class="fila">' + (e.rsvp ? '<a class="btn sec" href="panel.html?e=' + e.rsvp + '">Invitados ↗</a><a class="btn sec" href="acreditar.html?e=' + e.rsvp + '">Acreditación ↗</a>' : '') + '<a class="btn sec" href="evento.html?e=' + e.id + '">App del evento ↗</a><button class="btn sec" id="bApp">PIN y app</button><button class="btn sec" id="bDat">Datos del evento</button></div></div>' +
     '<div class="tabs">' + [['previa', 'Previa y convocatoria'], ['dispo', 'Disponibilidad del equipo'], ['gastos', 'Gastos (' + S.ev.gastos.length + ')']].map(function (t) { return '<button data-t="' + t[0] + '" class="' + (S.tab === t[0] ? 'on' : '') + '">' + t[1] + '</button>'; }).join('') + '</div><div id="tab"></div>';
   $('volver').onclick = function (x) { x.preventDefault(); ir('eventos'); };
   $('bDat').onclick = function () { modalEvento(e); };
+  $('bApp').onclick = function () { modalApp(e); };
   document.querySelectorAll('[data-t]').forEach(function (b) { b.onclick = function () { if (S.sucio && !confirm('Hay cambios sin guardar en la previa. ¿Salir igual?')) return; S.sucio = false; S.tab = b.getAttribute('data-t'); pintarEvento(); }; });
   if (S.tab === 'dispo') tabDispo(); else if (S.tab === 'gastos') tabGastos(); else tabPrevia();
 }
@@ -474,6 +490,44 @@ function fichaPersona(n) {
 }
 
 // ───────── FACTURAS: revisar las que suben y recordar las que faltan ─────────
+// ───────── LISTADOS DE EVENTOS PASADOS (archivo, tal como estaban en las planillas) ─────────
+function vListados() {
+  $('vista').innerHTML = '<div class="vacio"><span class="spin"></span></div>';
+  rpc('ops_listados').then(function (L) {
+    $('vista').innerHTML = '<div><h1>Listados</h1><p class="sub">Los listados de invitados de eventos pasados, tal como quedaron. Se copian desde Gastos → 💸 → 📚 Pasar listados viejos a la plataforma.</p></div>' +
+      '<div class="card"><input id="lB" placeholder="Buscar evento o salón…" style="margin-bottom:10px">' + (L.length ? '<div class="tabla"><table><thead><tr><th>Evento</th><th>Fecha</th><th>Salón</th><th class="num">Invitados</th><th class="num">Ingresaron</th><th class="num">Mesas</th></tr></thead><tbody id="lT">' +
+      L.map(function (l) { return '<tr data-la="' + esc(l.archivo) + '" data-q="' + esc((l.nombre + ' ' + l.salon + ' ' + (l.fecha || '')).toLowerCase()) + '" style="cursor:pointer"><td><b>' + esc(l.nombre) + '</b></td><td>' + fCorta(l.fecha) + '</td><td>' + esc(l.salon) + '</td><td class="num">' + l.total + '</td><td class="num">' + l.ingresaron + '</td><td class="num">' + l.mesas + '</td></tr>'; }).join('') +
+      '</tbody></table></div>' : '<p class="ayuda">Todavía no se copió ninguno.</p>') + '</div>';
+    if ($('lB')) $('lB').oninput = function () { var q = this.value.toLowerCase().trim(); document.querySelectorAll('[data-la]').forEach(function (tr) { tr.style.display = !q || tr.getAttribute('data-q').indexOf(q) >= 0 ? '' : 'none'; }); };
+    document.querySelectorAll('[data-la]').forEach(function (tr) { tr.onclick = function () { verListado(tr.getAttribute('data-la')); }; });
+  }).catch(falla);
+}
+function verListado(id) {
+  $('vista').innerHTML = '<div class="vacio"><span class="spin"></span></div>';
+  rpc('ops_listado', { p_archivo: id }).then(function (l) {
+    var F = l.filas || [], ord = 'mesa';
+    function mesaN(m) { m = String(m || '').toUpperCase(); return m === 'MP' ? 0 : m === '' ? 99999 : (parseFloat(m.replace(/[^0-9.]/g, '')) || 9999); }
+    function dib() {
+      var q = ($('lq') ? $('lq').value : '').toLowerCase(), G = F.filter(function (f) { return !q || (f.apellido + ' ' + f.nombre + ' ' + f.mesa).toLowerCase().indexOf(q) >= 0; })
+        .sort(function (a, b) { return ord === 'mesa' ? mesaN(a.mesa) - mesaN(b.mesa) || (a.apellido || '').localeCompare(b.apellido || '') : (a.apellido + a.nombre).localeCompare(b.apellido + b.nombre); });
+      $('lTab').innerHTML = G.map(function (f) { return '<tr><td>' + (f.ok ? '✅' : '') + '</td><td><b>' + esc(f.apellido) + '</b> ' + esc(f.nombre) + '</td><td>' + esc(f.mesa) + '</td><td>' + esc(f.categoria) + '</td><td>' + esc(f.restriccion) + '</td><td>' + esc(f.hora) + (f.por ? ' · ' + esc(f.por) : '') + '</td><td>' + esc(f.nota) + '</td></tr>'; }).join('');
+    }
+    $('vista').innerHTML = '<div class="fila entre"><div><a href="#" id="volver" style="font-weight:600;color:var(--acTx);text-decoration:none">← Listados</a><h1 style="margin-top:6px">' + esc(l.nombre) + '</h1>' +
+      '<p class="sub">' + fCorta(l.fecha) + (l.salon ? ' · ' + esc(l.salon) : '') + ' · ' + l.total + ' invitados · ' + l.ingresaron + ' ingresaron · ' + l.mesas + ' mesas</p></div>' +
+      '<div class="fila"><a class="btn sec" target="_blank" rel="noopener" href="https://docs.google.com/spreadsheets/d/' + esc(l.archivo) + '">Planilla original ↗</a><button class="btn sec" id="lCsv">Descargar Excel (CSV)</button></div></div>' +
+      '<div class="card"><div class="fila"><input id="lq" placeholder="Buscar invitado o mesa…" style="flex:1"><button class="btn sec peq" id="lOrd">Ordenar por apellido</button></div>' +
+      '<div class="tabla"><table><thead><tr><th>Ingresó</th><th>Invitado</th><th>Mesa</th><th>Categoría</th><th>Restricción</th><th>Hora</th><th>Nota</th></tr></thead><tbody id="lTab"></tbody></table></div></div>';
+    dib();
+    $('lq').oninput = dib;
+    $('lOrd').onclick = function () { ord = ord === 'mesa' ? 'az' : 'mesa'; this.textContent = ord === 'mesa' ? 'Ordenar por apellido' : 'Ordenar por mesa'; dib(); };
+    $('volver').onclick = function (x) { x.preventDefault(); vListados(); };
+    $('lCsv').onclick = function () {
+      var c = function (v) { v = String(v == null ? '' : v); return /[";\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; };
+      var txt = '\ufeff' + ['Ingresó;Apellido;Nombre;Mesa;Categoría;Restricción;Nota;Hora;Por;Origen;Souvenir'].concat(F.map(function (f) { return [f.ok ? 'Sí' : '', f.apellido, f.nombre, f.mesa, f.categoria, f.restriccion, f.nota, f.hora, f.por, f.origen, f.souvenir_ok || f.souvenir].map(c).join(';'); })).join('\n');
+      var a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([txt], { type: 'text/csv;charset=utf-8' })); a.download = 'Listado - ' + String(l.nombre).replace(/[\\\/:*?"<>|]/g, '') + '.csv'; document.body.appendChild(a); a.click(); setTimeout(function () { a.remove(); }, 500);
+    };
+  }).catch(falla);
+}
 function vFacturas() {
   $('vista').innerHTML = '<div class="vacio"><span class="spin"></span></div>';
   rpc('ops_facturas').then(function (r) {
