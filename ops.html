@@ -1,8 +1,9 @@
 <!DOCTYPE html>
 <html lang="es">
 <head>
-<meta charset="utf-8"><link rel="icon" type="image/png" href="favicon.png"><link rel="apple-touch-icon" href="icono.png">
+<meta charset="utf-8"><link rel="icon" type="image/png" href="favicon.png"><link rel="apple-touch-icon" href="icono.png"><link rel="manifest" href="manifest.webmanifest"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black"><meta name="apple-mobile-web-app-title" content="Fonzi">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#1C1C1E">
 <meta name="robots" content="noindex, nofollow">
 <title>Producción · Fonzi</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -184,7 +185,7 @@ function pintarEvento() {
   var e = S.ev.evento, st = estadoEv(e);
   $('vista').innerHTML = '<div class="fila entre"><div><a href="#" id="volver" style="font-weight:600;color:var(--acTx);text-decoration:none">← Eventos</a><h1 style="margin-top:6px">' + esc(e.nombre) + '</h1>' +
     '<p class="sub">' + fCorta(e.fecha) + (e.salon ? ' · ' + esc(e.salon) : '') + (e.horario ? ' · ' + esc(e.horario) : '') + ' · <span class="chip ' + st[1] + '">' + st[0] + '</span></p></div>' +
-    '<div class="fila">' + (e.rsvp ? '<a class="btn sec" href="panel.html?e=' + e.rsvp + '">Invitados ↗</a><a class="btn sec" href="acreditar.html?e=' + e.rsvp + '">Acreditación ↗</a>' : '') + '<a class="btn sec" href="evento.html?e=' + e.id + '">App del evento ↗</a><button class="btn sec" id="bApp">PIN y app</button><button class="btn sec" id="bDat">Datos del evento</button></div></div>' +
+    '<div class="fila">' + (e.rsvp ? '<a class="btn sec" href="panel.html?e=' + e.rsvp + '">Invitados ↗</a><a class="btn sec" href="panel.html?e=' + e.rsvp + '&t=lis">Listados PDF ↗</a><a class="btn sec" href="acreditar.html?e=' + e.rsvp + '">Acreditación ↗</a>' : '') + '<a class="btn sec" href="evento.html?e=' + e.id + '">App del evento ↗</a><button class="btn sec" id="bApp">PIN y app</button><button class="btn sec" id="bDat">Datos del evento</button></div></div>' +
     '<div class="tabs">' + [['previa', 'Previa y convocatoria'], ['dispo', 'Disponibilidad del equipo'], ['gastos', 'Gastos (' + S.ev.gastos.length + ')']].map(function (t) { return '<button data-t="' + t[0] + '" class="' + (S.tab === t[0] ? 'on' : '') + '">' + t[1] + '</button>'; }).join('') + '</div><div id="tab"></div>';
   $('volver').onclick = function (x) { x.preventDefault(); ir('eventos'); };
   $('bDat').onclick = function () { modalEvento(e); };
@@ -387,7 +388,7 @@ function vPagos() {
       p.gastos.forEach(function (g, j) { if (document.querySelector('[data-g="' + i + '-' + j + '"]').checked) { gas.push(g.id); tot += +g.monto; } }); return { hon: hon, gas: gas, tot: tot }; }
     function barra() { var n = 0, t = 0; ps.forEach(function (p, i) { var e = elegido(i); if (e.tot) { n++; t += e.tot; }
       var cs = document.querySelectorAll('section[data-i="' + i + '"] [data-h], section[data-i="' + i + '"] [data-g]'), on = 0; cs.forEach(function (c) { if (c.checked) on++; }); var pt = document.querySelector('[data-pt="' + i + '"]'); pt.checked = on > 0; pt.indeterminate = on > 0 && on < cs.length; });
-      $('gPag').textContent = n ? 'Pagar lo tildado: ' + n + (n > 1 ? ' personas · ' : ' persona · ') + plata(t) : 'No hay nada tildado'; if (!bloq) $('gPag').disabled = !n; }
+      $('gPag').textContent = n ? 'Pagar lo tildado: ' + n + (n > 1 ? ' personas · ' : ' persona · ') + plata(t) : 'No hay nada tildado'; if (bloq) $('gPag').textContent = '🔒 Mientras convivan, se paga en Gastos'; else $('gPag').disabled = !n; }
     barra();
     $('vista').onchange = $('vista').oninput = function (ev) { var t = ev.target; if (t.hasAttribute && t.hasAttribute('data-pt')) document.querySelectorAll('section[data-i="' + t.getAttribute('data-pt') + '"] [data-h], section[data-i="' + t.getAttribute('data-pt') + '"] [data-g]').forEach(function (c) { c.checked = t.checked; }); barra(); };
     $('gT').onclick = function () { document.querySelectorAll('[data-h],[data-g]').forEach(function (c) { c.checked = true; }); barra(); };

@@ -119,6 +119,14 @@ var tT; function toast(m) { var t = $('toast'); t.textContent = m; t.classList.r
 var TOKEN = (location.hash.replace(/^#(t=)?/, '') || new URLSearchParams(location.search).get('t') || '').trim();
 var VER_QR = /-qr$/i.test(TOKEN); TOKEN = TOKEN.replace(/-qr$/i, '');   // link del QR: abre directo en el código
 var sb = window.supabase.createClient(FZ.url, FZ.key, { auth: { persistSession: false, autoRefreshToken: false } });
+/* Coproducciones: con la marca Fonzi apagada, ni el ícono de la pestaña ni el del celu muestran la F de Fonzi */
+function sinMarca() {
+  if (!D || D.evento.firma_fonzi) return;
+  var c = document.createElement('canvas'); c.width = c.height = 64; var x = c.getContext('2d'); x.fillStyle = /^#[0-9a-f]{6}$/i.test(D.evento.color || '') ? D.evento.color : '#B8935A';
+  x.beginPath(); x.arc(32, 32, 26, 0, 7); x.fill(); var u = c.toDataURL('image/png');
+  document.querySelectorAll('link[rel="icon"],link[rel="apple-touch-icon"]').forEach(function (l) { l.href = u; });
+  document.title = (D.evento.titulo || D.evento.nombre) + ' · Confirmá tu asistencia';
+}
 var D = null, F = null, EDIT = false;
 /* Íconos propios de Fonzi: trazo fino + acento con el color de cada evento */
 var IC = {
@@ -155,7 +163,7 @@ function error(m) {
 }
 function cargar() {
   if (TOKEN.length < 10) { error('El link está incompleto. Abrilo de nuevo desde el mensaje que te mandaron.'); return; }
-  rpc('rsvp_ver', { p_token: TOKEN }).then(function (d) { D = d; armar(); }).catch(function (e) { error(e.message); });
+  rpc('rsvp_ver', { p_token: TOKEN }).then(function (d) { D = d; sinMarca(); armar(); }).catch(function (e) { error(e.message); });
 }
 function armar() {
   var e = D.evento;

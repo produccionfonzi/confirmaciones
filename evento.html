@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="es">
 <head>
-<meta charset="utf-8"><link rel="icon" type="image/png" href="favicon.png"><link rel="apple-touch-icon" href="icono.png">
+<meta charset="utf-8"><link rel="icon" type="image/png" href="favicon.png"><link rel="apple-touch-icon" href="icono.png"><link rel="manifest" href="manifest.webmanifest"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black"><meta name="apple-mobile-web-app-title" content="Fonzi">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex, nofollow">
 <meta name="theme-color" content="#1C1C1E">
@@ -93,6 +93,7 @@
 <div id="modal" class="modal oculto"><div class="in" id="mIn"></div></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script src="config.js"></script>
+<script src="pdf.js"></script>
 <script>
 var $ = function (id) { return document.getElementById(id); };
 function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
@@ -254,8 +255,8 @@ function vAhora() {
   var L = linea(), h = miAsistencia();
   h += '<div class="card ahora" id="reloj"></div>';
   h += '<div id="proximas"></div>';
-  h += '<div class="card"><div class="fila"><h3>Timing</h3><span class="sp"></span><button class="btn sec peq noimp" id="tEd">Editar</button><button class="btn sec peq noimp" id="tImp">Imprimir</button></div>';
-  if (!L.length) h += '<div class="ayuda">Todavía no hay timing cargado.</div>';
+  h += '<div class="card"><div class="fila"><h3>Timing</h3><span class="sp"></span><button class="btn sec peq noimp" id="tEd">Editar</button><button class="btn sec peq noimp" id="tImp">📄 PDF</button></div>';
+  if (!L.length) h += '<div class="ayuda">Todavía no hay timing cargado.</div><button class="btn noimp" id="tPl0">Cargar desde una plantilla</button>';
   L.forEach(function (x) {
     var p = partes(x.t.detalle);
     h += '<div class="mom" data-m="' + x.t.id + '"><div class="h">' + esc(x.t.hora) + (x.corr && Math.abs(x.corr) >= 60000 ? '<div class="ayuda" style="font-weight:600">→ ' + hhmm(x.real) + '</div>' : '') + '</div><div><b>' + esc(x.t.momento) + '</b>' +
@@ -266,7 +267,8 @@ function vAhora() {
   });
   h += '</div>';
   $('vista').innerHTML = h; enganchesAsis(); pintarReloj();
-  $('tEd').onclick = function () { EDIT_T = true; pintar(); }; $('tImp').onclick = function () { window.print(); };
+  if ($('tPl0')) $('tPl0').onclick = plantillas;
+  $('tEd').onclick = function () { EDIT_T = true; pintar(); }; $('tImp').onclick = function () { pdf('timing', this); };
   document.querySelectorAll('[data-emp]').forEach(function (b) { b.onclick = function () { mandar('ev_empezo', { p_id: b.getAttribute('data-emp'), p_ahora: true }, '✓ Arrancó: el resto se corre', true); }; });
   document.querySelectorAll('[data-reset]').forEach(function (b) { b.onclick = function () { mandar('ev_empezo', { p_id: b.getAttribute('data-reset'), p_ahora: false }, 'Volvió a la hora del plan', true); }; });
 }
@@ -308,7 +310,7 @@ function engTareas(root) {
 function vTimingEditar() {
   var F = D.timing.map(function (t) { return { id: t.id, hora: t.hora, duracion: t.duracion, momento: t.momento, detalle: t.detalle, responsables: t.responsables, parte: t.parte }; });
   function dibujar() {
-    $('vista').innerHTML = '<div class="card"><div class="fila"><h3>Editar timing</h3><span class="sp"></span><button class="btn sec peq" id="teVer">Versiones</button></div>' +
+    $('vista').innerHTML = '<div class="card"><div class="fila"><h3>Editar timing</h3><span class="sp"></span><button class="btn sec peq" id="tePl">Plantillas</button><button class="btn sec peq" id="teVer">Versiones</button></div>' +
       '<div class="ayuda">Hora · momento · detalle. Para algo en paralelo escribí en el detalle: ▶ EN PARALELO 19.30 hs — qué pasa.</div><div id="teF">' +
       F.map(function (f, i) { return '<div class="tedit" data-i="' + i + '"><div style="display:flex;flex-direction:column;gap:4px"><input data-k="hora" value="' + esc(f.hora) + '" placeholder="21:30"><input data-k="duracion" value="' + esc(f.duracion == null ? '' : f.duracion) + '" placeholder="min" inputmode="numeric"></div>' +
         '<div style="display:flex;flex-direction:column;gap:4px"><input data-k="momento" value="' + esc(f.momento) + '" placeholder="Momento"><textarea data-k="detalle" placeholder="Detalle / producción">' + esc(f.detalle) + '</textarea>' +
@@ -321,9 +323,34 @@ function vTimingEditar() {
     $('teMas').onclick = function () { F.push({ hora: '', momento: '', detalle: '' }); dibujar(); var t = document.querySelectorAll('.tedit'); t[t.length - 1].querySelector('input').focus(); };
     $('teNo').onclick = function () { EDIT_T = false; pintar(); };
     $('teVer').onclick = versiones;
+    $('tePl').onclick = plantillas;
     $('teOk').onclick = function () { var b = this; b.disabled = true; mandar('ev_timing_guardar', { p: F }, '✓ Timing guardado (la versión anterior queda guardada)').then(function () { EDIT_T = false; pintar(); }).catch(function () { b.disabled = false; }); };
   }
   dibujar();
+}
+
+/* Plantillas de timing (con sus tareas): se cargan corriendo los horarios a la hora de inicio que digas */
+function plantillas() {
+  rpc('ev_plantillas', { p_evento: EV, a: ACC }).then(function (r) {
+    var ini = (D.timing[0] && D.timing[0].hora) || '';
+    modal('<div class="fila"><h3>Plantillas de timing</h3><span class="sp"></span><button class="x" id="mX">✕</button></div>' +
+      (r.plantillas.length ? '<label class="c">Arranca a las (corre todos los horarios)<input id="plH" value="' + esc(ini) + '" placeholder="ej. 20:30" inputmode="numeric"></label>' +
+        '<div class="ops"><button data-pm="reemplazar" class="on">Reemplazar el timing</button><button data-pm="sumar">Sumar al que hay</button></div>' +
+        r.plantillas.map(function (p) { return '<div class="card" style="padding:10px"><div class="fila"><b>' + esc(p.nombre) + '</b><span class="ayuda">' + p.timing.length + ' momentos · ' + p.tareas + ' tareas</span><span class="sp"></span>' +
+          (r.admin ? '<button class="x" data-pb="' + p.id + '" title="Borrar plantilla">🗑</button>' : '') + '<button class="btn peq" data-pu="' + p.id + '">Usar</button></div>' +
+          '<div class="ayuda">' + p.timing.slice(0, 8).map(function (t) { return esc((t.hora || '') + ' ' + (t.momento || '')); }).join(' · ') + (p.timing.length > 8 ? '…' : '') + '</div></div>'; }).join('')
+        : '<div class="ayuda">Todavía no hay plantillas.' + (r.admin ? ' Armá un timing y guardalo acá abajo.' : ' Las guarda Fonzi.') + '</div>') +
+      (r.admin && D.timing.length ? '<div class="card" style="padding:10px"><b>Guardar este timing como plantilla</b><div class="fila"><input id="plN" placeholder="ej. Boda · noche" style="flex:1"><button class="btn sec peq" id="plG">Guardar</button></div><div class="ayuda">Se guarda con sus tareas (sin tildar). Si el nombre ya existe, se actualiza.</div></div>' : ''));
+    var modo = 'reemplazar';
+    document.querySelectorAll('[data-pm]').forEach(function (b) { b.onclick = function () { modo = b.getAttribute('data-pm'); document.querySelectorAll('[data-pm]').forEach(function (x) { x.classList.toggle('on', x === b); }); }; });
+    document.querySelectorAll('[data-pu]').forEach(function (b) { b.onclick = function () {
+      if (modo === 'reemplazar' && D.timing.length && !confirm('¿Reemplazar el timing actual? (queda guardado en Versiones; las tareas ya hechas no se borran)')) return;
+      mandar('ev_plantilla_usar', { p_id: b.getAttribute('data-pu'), p_desde: $('plH') ? $('plH').value.trim() : '', p_modo: modo }, '✓ Plantilla cargada').then(function () { cerrar(); EDIT_T = false; pintar(); }).catch(function () {}); }; });
+    document.querySelectorAll('[data-pb]').forEach(function (b) { b.onclick = function () { if (!confirm('¿Borrar esta plantilla? Los eventos que ya la usaron no cambian.')) return;
+      rpc('ev_plantilla_borrar', { p_evento: EV, p_id: b.getAttribute('data-pb'), a: ACC }).then(function () { toast('Plantilla borrada'); plantillas(); }).catch(function (e) { toast(e.message, true); }); }; });
+    if ($('plG')) $('plG').onclick = function () { var n = $('plN').value.trim(); if (!n) return toast('Poné un nombre', true);
+      rpc('ev_plantilla_guardar', { p_evento: EV, p_nombre: n, a: ACC }).then(function () { toast('✓ Plantilla guardada'); plantillas(); }).catch(function (e) { toast(e.message, true); }); };
+  }).catch(function (e) { toast(e.message, true); });
 }
 function versiones() {
   rpc('ev_timing_versiones', { p_evento: EV, a: ACC }).then(function (r) {
@@ -379,13 +406,13 @@ function fotos(arr) { return (arr || []).length ? '<div class="fotos">' + arr.ma
 function vRemitos() {
   var C = {}; D.remitos.forEach(function (r) { (C[r.carga] = C[r.carga] || []).push(r); });
   var ks = Object.keys(C).sort(function (a, b) { return b - a; });
-  var h = '<div class="fila noimp"><button class="btn" id="rN" style="flex:1">+ Cargar remito</button><button class="btn sec" id="rP">Imprimir / PDF</button></div>';
+  var h = '<div class="fila noimp"><button class="btn" id="rN" style="flex:1">+ Cargar remito</button><button class="btn sec" id="rP">📄 PDF</button></div>';
   h += '<div class="card"><h3>Remitos de ' + esc(D.evento.nombre) + '</h3><div class="ayuda">' + D.remitos.length + ' ítems en ' + ks.length + ' cargas</div></div>';
   h += ks.map(function (k) { var it = C[k], f = it[0];
     return '<div class="card"><div class="fila"><b>Carga N° ' + k + '</b><span class="ayuda">' + esc(f.cargo) + ' · ' + new Date(f.fecha).toLocaleString('es-AR', { day: 'numeric', month: 'numeric', hour: '2-digit', minute: '2-digit' }) + '</span><span class="sp"></span><button class="btn sec peq noimp" data-rc="' + k + '">Sumar / editar</button></div>' +
       '<table class="t"><tr><th>Cant.</th><th>Ítem</th><th>Categoría</th><th>Mesa</th></tr>' + it.map(function (r) { return '<tr><td><b>' + num(r.cant) + '</b></td><td>' + esc(r.item) + (r.obs ? '<div class="ayuda">' + esc(r.obs) + '</div>' : '') + (r.editado ? '<div class="ayuda">editó ' + esc(r.editado) + '</div>' : '') + '</td><td>' + esc(r.categoria) + '</td><td>' + esc(r.mesa) + '</td></tr>'; }).join('') + '</table>' + fotos(f.fotos) + '</div>'; }).join('');
   $('vista').innerHTML = h;
-  $('rN').onclick = function () { cargaRemito(null); }; $('rP').onclick = function () { window.print(); };
+  $('rN').onclick = function () { cargaRemito(null); }; $('rP').onclick = function () { pdf('remito', this); };
   document.querySelectorAll('[data-rc]').forEach(function (b) { b.onclick = function () { cargaRemito(+b.getAttribute('data-rc')); }; });
 }
 function selOpc(lista, v) { return '<option value=""></option>' + (lista || []).concat(v && (lista || []).indexOf(v) < 0 ? [v] : []).map(function (x) { return '<option' + (x === v ? ' selected' : '') + '>' + esc(x) + '</option>'; }).join(''); }
@@ -432,7 +459,7 @@ function leerArchivo(f) {
 function esBebida(c) { return /bebida/i.test(c || ''); }
 function unidades(s) { var x = +s.unid_caja || 0; return { tot: (+s.total_cajas || 0) * x + (+s.total_sueltas || 0), ll: (+s.llenas_cajas || 0) * x + (+s.llenas_sueltas || 0), va: (+s.vacias_cajas || 0) * x + (+s.vacias_sueltas || 0) }; }
 function vSobrantes() {
-  var E = D.evento, h = '<div class="fila noimp"><button class="btn" id="sN" style="flex:1">+ Cargar sobrante</button><button class="btn sec" id="sP">Imprimir / PDF</button></div>';
+  var E = D.evento, h = '<div class="fila noimp"><button class="btn" id="sN" style="flex:1">+ Cargar sobrante</button><button class="btn sec" id="sP">📄 PDF</button></div>';
   h += '<div class="card"><div class="fila"><h3>Sobrantes</h3><span class="sp"></span><button class="btn sec peq noimp" id="sD">Editar</button></div>' +
     '<div class="dato">📍 <b>Dónde quedan:</b> ' + esc(E.sob_donde || '—') + '</div><div class="dato">🤝 <b>Entrega:</b> ' + esc(E.sob_entrega || '—') + ' · <b>Recibe:</b> ' + esc(E.sob_recibe || '—') + '</div></div>';
   h += D.sobrantes.map(function (s) { var u = unidades(s), bb = esBebida(s.categoria);
@@ -440,7 +467,7 @@ function vSobrantes() {
       (bb ? '<div class="ayuda">' + (s.unid_caja ? 'Caja x' + num(s.unid_caja) + ' · ' : '') + 'Total ' + u.tot + ' u · <b style="color:var(--ok)">llenas ' + u.ll + '</b> · vacías ' + u.va + (u.tot && u.tot !== u.ll + u.va ? ' · <b style="color:var(--mal)">no cierra (' + (u.tot - u.ll - u.va) + ')</b>' : '') + '</div>'
         : '<div class="ayuda">' + num(s.total_sueltas || s.total_cajas) + ' ' + esc(s.unidad || 'unidades') + '</div>') + (s.obs ? '<div class="ayuda">' + esc(s.obs) + '</div>' : '') + '<div class="ayuda">Cargó ' + esc(s.cargo) + '</div>' + fotos(s.fotos) + '</div>'; }).join('');
   $('vista').innerHTML = h;
-  $('sN').onclick = function () { editarSobrante(null); }; $('sP').onclick = function () { window.print(); };
+  $('sN').onclick = function () { editarSobrante(null); }; $('sP').onclick = function () { pdf('sobrantes', this); };
   $('sD').onclick = function () { modal('<div class="fila"><h3>Sobrantes: entrega</h3><span class="sp"></span><button class="x" id="mX">✕</button></div><label class="c">Dónde quedan<input id="dD" value="' + esc(E.sob_donde) + '"></label><label class="c">Quién entrega<input id="dE" value="' + esc(E.sob_entrega) + '"></label><label class="c">Quién recibe<input id="dR" value="' + esc(E.sob_recibe) + '"></label><button class="btn" id="dOk">Guardar</button>');
     $('dOk').onclick = function () { mandar('ev_sobrante_guardar', { p: { datos: { donde: $('dD').value, entrega: $('dE').value, recibe: $('dR').value } } }, '✓ Guardado', true).then(cerrar).catch(function () {}); }; };
   document.querySelectorAll('[data-se]').forEach(function (b) { b.onclick = function () { editarSobrante(D.sobrantes.filter(function (s) { return s.id === b.getAttribute('data-se'); })[0]); }; });
@@ -491,6 +518,44 @@ function vEquipo() {
     $('xB').onclick = function () { if (confirm('¿Borrar la asistencia de ' + p + '?')) mandar('ev_asistencia_marcar', { p_persona: p, p_que: 'borrar', p_ubic: '' }, 'Borrado').then(cerrar).catch(function () {}); }; }; });
 }
 function mapa(u) { var m = String(u).match(/^(-?[\d.]+),(-?[\d.]+)/); return m ? '<a target="_blank" rel="noopener" href="https://maps.google.com/?q=' + m[1] + ',' + m[2] + '">' + esc(u) + '</a>' : esc(u); }
+
+/* ───────── PDFs: van a la carpeta del evento en el Drive de Fonzi y se descargan. Con o sin marca Fonzi según el evento. ───────── */
+function pdf(que, b) {
+  var E = FzPdf.esc, ev = D.evento, sub = ev.nombre + ' · ' + fechaTxt(ev.fecha) + (ev.salon ? ' · ' + ev.salon : ''), t, cu = '';
+  var firmas = function (a, b2) { return '<table class="firmas"><tr><td>' + a + '</td><td class="sp"></td><td>' + b2 + '</td><td class="sp"></td><td>Aclaración y fecha</td></tr></table>'; };
+  if (que === 'timing') {
+    t = 'Timing';
+    cu = '<table class="t"><thead><tr><th style="width:52px">Hora</th><th>Momento</th><th>Detalle / producción</th><th>Responsables</th></tr></thead><tbody>' + linea().map(function (x, k) { var pp = partes(x.t.detalle);
+      return '<tr' + (k % 2 ? ' class="alt"' : '') + '><td><b>' + E(x.t.hora) + '</b>' + (x.corr && Math.abs(x.corr) >= 60000 ? '<div class="s">→ ' + hhmm(x.real) + '</div>' : '') + '</td><td><b>' + E(x.t.momento) + '</b>' + (x.t.duracion ? '<div class="s">' + x.t.duracion + ' min</div>' : '') + (x.t.parte ? '<div class="s">' + E(x.t.parte) + '</div>' : '') + '</td>' +
+        '<td>' + E(pp.det).replace(/\n/g, '<br>') + pp.par.map(function (y) { return '<div class="par">En paralelo: ' + E(y) + '</div>'; }).join('') + '</td><td>' + E(x.t.responsables) + '</td></tr>'; }).join('') + '</tbody></table>';
+    var tk = D.tareas.filter(function (k) { return k.cuando !== 'Todo el evento' || k.responsables; });
+    if (D.tareas.length) cu += '<div class="bloque"><h2>Tareas</h2><table class="t"><thead><tr><th>Tarea</th><th>Cuándo</th><th>Responsables</th></tr></thead><tbody>' + D.tareas.map(function (k, j) {
+      return '<tr' + (j % 2 ? ' class="alt"' : '') + '><td>' + E(k.tarea) + (k.detalle ? '<div class="s">' + E(k.detalle) + '</div>' : '') + '</td><td>' + E(k.cuando === 'A la hora' ? 'A las ' + k.hora : k.cuando === 'Todo el evento' ? k.cuando : k.cuando + ' ' + (k.momento || '') + (k.min ? ' (' + k.min + ' min)' : '')) + '</td><td>' + E(k.responsables) + '</td></tr>'; }).join('') + '</tbody></table></div>';
+  } else if (que === 'remito') {
+    t = 'Remito';
+    var C = {}; D.remitos.forEach(function (r) { (C[r.carga] = C[r.carga] || []).push(r); });
+    var tot = {}; D.remitos.forEach(function (r) { var k = r.categoria || 'Sin categoría'; tot[k] = (tot[k] || 0) + (+r.cant || 0); });
+    cu = '<div class="resumen">' + D.remitos.length + ' ítems en ' + Object.keys(C).length + ' cargas · ' + Object.keys(tot).map(function (k) { return E(k) + ': ' + num(tot[k]); }).join(' · ') + '</div>' +
+      Object.keys(C).sort(function (a, b) { return a - b; }).map(function (k) { var it = C[k];
+        return '<div class="bloque"><h2>Carga N° ' + k + ' · ' + E(it[0].cargo) + ' · ' + new Date(it[0].fecha).toLocaleString('es-AR', { day: 'numeric', month: 'numeric', hour: '2-digit', minute: '2-digit' }) + '</h2><table class="t"><thead><tr><th class="num" style="width:50px">Cant.</th><th>Ítem</th><th>Categoría</th><th>Mesa</th><th>Obs.</th></tr></thead><tbody>' +
+          it.map(function (r, j) { return '<tr' + (j % 2 ? ' class="alt"' : '') + '><td class="num"><b>' + num(r.cant) + '</b></td><td>' + E(r.item) + '</td><td>' + E(r.categoria) + '</td><td>' + E(r.mesa) + '</td><td class="s">' + E(r.obs) + '</td></tr>'; }).join('') + '</tbody></table>' +
+          ((it[0].fotos || []).length ? '<div class="s">Fotos: ' + it[0].fotos.length + ' (en la carpeta del evento)</div>' : '') + '</div>'; }).join('') + firmas('Entregó', 'Recibió');
+  } else {
+    t = 'Remito de sobrantes';
+    cu = '<div class="resumen">Dónde quedan: <b>' + E(ev.sob_donde || '—') + '</b> · Entrega: <b>' + E(ev.sob_entrega || '—') + '</b> · Recibe: <b>' + E(ev.sob_recibe || '—') + '</b></div>';
+    var beb = D.sobrantes.filter(function (x) { return esBebida(x.categoria); }), otr = D.sobrantes.filter(function (x) { return !esBebida(x.categoria); });
+    if (beb.length) cu += '<div class="bloque"><h2>Bebidas</h2><table class="t"><thead><tr><th>Ítem</th><th class="num">x caja</th><th class="num">Total</th><th class="num">Llenas</th><th class="num">Vacías</th><th>Obs.</th></tr></thead><tbody>' + beb.map(function (x, j) { var u = unidades(x);
+      return '<tr' + (j % 2 ? ' class="alt"' : '') + '><td><b>' + E(x.item) + '</b></td><td class="num">' + num(x.unid_caja) + '</td><td class="num">' + u.tot + ' u<div class="s">' + num(x.total_cajas || 0) + ' cj + ' + num(x.total_sueltas || 0) + '</div></td><td class="num"><b>' + u.ll + ' u</b><div class="s">' + num(x.llenas_cajas || 0) + ' cj + ' + num(x.llenas_sueltas || 0) + '</div></td><td class="num">' + u.va + ' u<div class="s">' + num(x.vacias_cajas || 0) + ' cj + ' + num(x.vacias_sueltas || 0) + '</div></td><td class="s">' + E(x.obs) + (u.tot && u.tot !== u.ll + u.va ? ' · no cierra (' + (u.tot - u.ll - u.va) + ')' : '') + '</td></tr>'; }).join('') + '</tbody></table></div>';
+    if (otr.length) cu += '<div class="bloque"><h2>Otros</h2><table class="t"><thead><tr><th>Ítem</th><th>Categoría</th><th class="num">Cantidad</th><th>Obs.</th></tr></thead><tbody>' + otr.map(function (x, j) {
+      return '<tr' + (j % 2 ? ' class="alt"' : '') + '><td><b>' + E(x.item) + '</b></td><td>' + E(x.categoria) + '</td><td class="num">' + num(x.total_sueltas || x.total_cajas) + ' ' + E(x.unidad || 'unidades') + '</td><td class="s">' + E(x.obs) + '</td></tr>'; }).join('') + '</tbody></table></div>';
+    if (!D.sobrantes.length) cu += '<p>No hay sobrantes cargados.</p>';
+    cu += firmas('Entregó' + (ev.sob_entrega ? ': ' + E(ev.sob_entrega) : ''), 'Recibió' + (ev.sob_recibe ? ': ' + E(ev.sob_recibe) : ''));
+  }
+  var txt = b.innerHTML; b.disabled = true; b.innerHTML = '<span class="spin"></span>';
+  FzPdf.generar({ titulo: t, sub: sub, marca: D.marca !== false, cuerpo: cu, nombre: t + ' - ' + ev.nombre, pedir: function () { return rpc('ev_pdf_pedir', { p_evento: EV, a: ACC }); } })
+    .then(function (r) { b.disabled = false; b.innerHTML = txt; toast(r.drive ? '✓ PDF guardado en el Drive y descargado' : 'Se abrió para imprimir o guardar como PDF'); })
+    .catch(function (e) { b.disabled = false; b.innerHTML = txt; toast(e.message, true); });
+}
 function vVivo() {
   var h = '<div class="card noimp"><div class="fila"><input id="nT" placeholder="Anotá algo que pasó (ej. se demora el catering)" style="flex:1"><button class="btn" id="nOk">Anotar</button></div></div>';
   h += '<div class="card"><h3>En vivo</h3>' + (D.vivo.length ? D.vivo.map(function (v) { return '<div class="vivo"><span class="h">' + hhmm(v.hora) + '</span><span><b>' + esc(v.que) + '</b>' + (v.ref ? ' · ' + esc(v.ref) : '') + (v.detalle ? ' — ' + esc(v.detalle) : '') + ' <span class="ayuda">· ' + esc(v.quien) + '</span></span></div>'; }).join('') : '<div class="ayuda">Todavía no pasó nada.</div>') + '</div>';
