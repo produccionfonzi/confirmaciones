@@ -19,10 +19,23 @@ window.FzPdf = (function () {
     '.s{color:#64646A;font-size:9.5px}.tag{display:inline-block;border:1px solid #D6D2CA;border-radius:8px;padding:0 5px;font-size:9px;margin-left:3px;color:#4A453E}.tag.r{border-color:#E8B48A;color:#8A4A00}' +
     '.bloque{page-break-inside:avoid}.tot td{font-weight:bold;border-top:2px solid #1C1C1E;border-bottom:0}.resumen{margin:6px 0 10px;color:#4A453E}' +
     '.firmas{width:100%;margin-top:46px;border-collapse:collapse}.firmas td{border-top:1px solid #1C1C1E;padding-top:5px;font-size:10px;color:#64646A;width:30%}.firmas td.sp{border:0;width:5%}' +
-    '.pie{margin-top:16px;color:#8A8680;font-size:8.5px;text-align:center}.par{margin-top:3px;padding:3px 6px;border-left:3px solid #B8935A;background:#FBF8F2}';
-  /* o = { titulo, sub, marca, cuerpo, fecha (texto opcional) } */
+    '.pie{margin-top:16px;color:#8A8680;font-size:8.5px;text-align:center}.par{margin-top:3px;padding:3px 6px;border-left:3px solid #B8935A;background:#FBF8F2}' +
+    /* formato de los listados de siempre (planilla): barra negra, grilla, encabezado negro por bloque y fila Total gris */
+    'table.barra{width:100%;border-collapse:collapse;background:#000;color:#fff;margin-bottom:3px}.barra td{padding:6px 9px;font-size:14px;font-weight:bold}.barra td.bs{text-align:right;font-size:10.5px;font-weight:normal;color:#E6E6E6}' +
+    '.gen2{color:#6B6B70;font-size:9px;margin:0 0 9px}.gen2 b{color:#1C1C1E}' +
+    'table.pl{width:100%;border-collapse:collapse;margin:0 0 12px;font-size:10.5px}.pl th,.pl td{border:1px solid #8E8E8E;padding:3px 5px;vertical-align:middle}' +
+    '.pl th{background:#000;color:#fff;font-weight:normal;text-align:left;white-space:nowrap}.pl th.e{font-weight:bold;text-align:center}.pl .c{text-align:center}' +
+    '.pl td.n{text-align:center;color:#4A4A4A;width:20px}.pl td.ap{font-weight:bold}.pl td.ok{width:22px}.pl td.r{color:#8A4A00;font-weight:bold}' +
+    '.pl tr.tot td{background:#BFBFBF;font-weight:bold}.pl tr.le td{background:#E7E7E7;font-weight:bold;font-size:11px;padding:2px 6px}.pl tr.sep td{border:0;height:8px;padding:0}' +
+    '.pl .con{color:#6B6B70;font-size:9px;font-weight:normal}.pl .ac{font-style:italic}.pl .sc{color:#8A4A00;font-size:8.5px;font-weight:bold}.pl .mo{color:#2D4A7A;font-size:9px}';
+  /* o = { titulo, sub, marca, cuerpo, fecha (texto opcional), modelo (formato planilla de los listados), resumen (html corto debajo de la barra) } */
   function documento(o, logoUri) {
     var d = new Date(), gen = 'Generado ' + d.toLocaleDateString('es-AR') + ' ' + ('0' + d.getHours()).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2);
+    if (o.modelo) return '<!DOCTYPE html><html><head><meta charset="utf-8"><title>' + esc(o.titulo) + '</title><style>' + CSS + '</style></head><body>' +
+      (o.marca && logoUri ? '<div style="margin-bottom:6px"><img src="' + logoUri + '" style="height:30px" alt=""></div>' : '') +
+      '<table class="barra"><tr><td>' + esc(o.titulo) + '</td><td class="bs">' + esc(o.sub || '') + '</td></tr></table>' +
+      '<div class="gen2">' + (o.resumen ? o.resumen + ' · ' : '') + gen + '</div>' +
+      o.cuerpo + (o.marca ? '<div class="pie">Fonzi Event Planners · fonzievents.com</div>' : '') + '</body></html>';
     return '<!DOCTYPE html><html><head><meta charset="utf-8"><title>' + esc(o.titulo) + '</title><style>' + CSS + '</style></head><body>' +
       '<table class="cab"><tr>' + (o.marca && logoUri ? '<td style="width:120px"><img src="' + logoUri + '" style="height:34px" alt=""></td>' : '') +
       '<td><h1>' + esc(o.titulo) + '</h1>' + (o.sub ? '<div class="sub">' + esc(o.sub) + '</div>' : '') + '</td><td class="gen">' + gen + '</td></tr></table>' +
@@ -52,5 +65,7 @@ window.FzPdf = (function () {
         .catch(function (e) { imprimir(html); return { local: true, error: e.message }; });
     });
   }
-  return { generar: generar, esc: esc, documento: documento };
+  /* el mismo documento, para la vista previa en pantalla */
+  function armar(o) { return (o.marca ? logo() : Promise.resolve('')).then(function (lg) { return documento(o, lg); }); }
+  return { generar: generar, esc: esc, documento: documento, armar: armar };
 })();

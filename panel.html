@@ -50,6 +50,15 @@
   .tabla { background: #fff; border: 1px solid var(--line); border-radius: 12px; overflow-x: auto; } .tabla table { width: 100%; border-collapse: collapse; min-width: 560px; }
   .tabla th { text-align: left; padding: 10px 12px; background: #FAF9F6; font-size: 12px; text-transform: uppercase; letter-spacing: .5px; color: var(--sub); border-bottom: 1px solid var(--line); }
   .tabla td { padding: 9px 12px; border-top: 1px solid var(--line2); font-size: 14px; vertical-align: middle; }
+  .thO { border: 0; background: none; font: inherit; font-size: 12px; text-transform: uppercase; letter-spacing: .5px; color: var(--sub); cursor: pointer; padding: 0; } .thO.on { color: var(--txt); font-weight: 700; }
+  .pp td.ppA { white-space: nowrap; } .pp td.ppG { font-size: 13px; color: var(--sub); } .pp td.ppB { text-align: right; }
+  @media (max-width: 640px) { .tabla table.pp { min-width: 0; } .pp thead { display: none; } .pp tbody tr { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; padding: 10px 12px; border-top: 1px solid var(--line2); }
+    .pp tbody td { border: 0; padding: 0; background: none !important; box-shadow: none !important; } .pp td.ppA, .pp td.ppN { font-size: 15.5px; } .pp td.ppN { flex: 1 1 auto; } .pp td.ppG { flex: 1 1 55%; order: 6; }
+    .pp td.ppR:empty, .pp td.ppM:empty { display: none; } .pp td.ppR { order: 8; flex-basis: 100%; font-size: 13px; } .pp td.ppB { order: 7; margin-left: auto; }
+    .pp tr.fp.si { background: #E4F5E9; box-shadow: inset 4px 0 0 #1F8A4C; } .pp tr.fp.no { background: #FCEFED; box-shadow: inset 4px 0 0 #D9776B; } .pp tr.fp.pend { background: #FFFDF8; } }
+  .revN { display: flex; flex-direction: column; gap: 10px; max-height: 60vh; overflow: auto; }
+  .rn { display: grid; grid-template-columns: 1fr auto 1fr auto auto; gap: 6px; align-items: center; padding: 8px 0; border-top: 1px solid var(--line2); } .rn .rnG { grid-column: 1 / -1; } .rn.okk { opacity: .55; }
+  @media (max-width: 640px) { .rn { grid-template-columns: 1fr auto; } .rn input[data-rn], .rn input[data-ra] { grid-column: 1; } .rn label { grid-column: 1 / -1; } }
   tr.fp.si td:first-child { box-shadow: inset 4px 0 0 #1F8A4C; } tr.fp.no td:first-child { box-shadow: inset 4px 0 0 #D9776B; } tr.fp.si .chip.ok { background: #1F8A4C; color: #fff; }
   .pR { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin: -2px 0 6px; } .pR .rc { border: 1px solid #D6D2CA; background: #fff; border-radius: 99px; padding: 4px 10px; font: inherit; font-size: 12px; cursor: pointer; } .pR .rc.on { background: var(--txt); color: #fff; border-color: var(--txt); } .pR input { padding: 6px 10px; font-size: 13px; flex: 1 1 180px; }
   .pers .p.fuera { grid-template-columns: 1fr auto; opacity: .85; } .pfN { font-size: 14px; }
@@ -142,7 +151,7 @@ var S = { yo: null, ev: null, tab: 'inv', filtro: 'todos', q: '' };
 function rpc(fn, a) { return sb.rpc(fn, a || {}).then(function (r) { if (r.error) throw new Error(r.error.message); return r.data; }); }
 function falla(e) { toast(e.message || String(e), true); }
 function abrir(h) { $('modal').innerHTML = h; $('velo').classList.remove('oculto'); }
-function cerrar() { $('velo').classList.add('oculto'); $('modal').innerHTML = ''; }
+function cerrar() { $('velo').classList.add('oculto'); $('modal').innerHTML = ''; $('modal').style.maxWidth = ''; }
 $('velo').onclick = function (e) { if (e.target === $('velo')) cerrar(); };
 var MESES = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
 function fCorta(iso) { if (!iso) return 'sin fecha'; var p = String(iso).slice(0, 10).split('-'); return +p[2] + ' ' + MESES[+p[1] - 1] + ' ' + p[0]; }
@@ -278,7 +287,7 @@ function resumen() {
         if (comePlato(i)) { r.platos++; if (i.menor) r.platosMen++; }
         if (comePlato(i)) (i.restricciones || []).forEach(function (x) { if (x === 'Ninguna') return; (r.restr[x] = r.restr[x] || []).push({ i: i, g: g }); }); }
       else if (st === 'no') r.no++; else r.pend++;
-      if (i.revisar && !i.fuera) r.revisar++;
+      if (S.ev.admin && esRev(i)) r.revisar++;
     });
   });
   return r;
@@ -379,7 +388,7 @@ function tabInvitados() {
   if (S.filtro === 'rev' && !rev) S.filtro = 'todos';
   if ((S.filtro === 'sinenv' && !S.ev.admin) || (S.filtro === 'sinqr' && !(S.ev.admin && S.ev.evento.usar_qr)) || (S.filtro === 'sinmail' && !(S.ev.admin && S.ev.evento.mail_qr))) S.filtro = 'todos';
   var h = (S.ev.admin && usaYo() && !yoNombre() ? '<div class="aviso" style="display:flex;gap:10px;flex-wrap:wrap;align-items:center"><span>Los mensajes dicen <b>"Mi nombre es …"</b>. Tu nombre:</span><input id="yoIn" value="' + esc(yoNombre()) + '" placeholder="Ej: Gero" style="width:160px"><button class="btn sec peq" id="yoOk">Listo</button><span class="ayuda">Queda guardado en esta compu.</span></div>' : '') +
-    (rev ? '<div class="aviso" style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:center"><span><b>' + rev + ' nombre' + (rev > 1 ? 's' : '') + ' para revisar:</b> puede que el apellido esté mal separado (por ej. apellidos compuestos). Abrí el grupo con <b>Editar</b> y corregilo; al guardar desaparece de esta lista.</span><button class="btn sec peq" id="bRev">Ver cuáles</button></div>' : '') +
+    (rev ? '<div class="aviso" style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:center"><span><b>' + rev + ' nombre' + (rev > 1 ? 's' : '') + ' para revisar:</b> apellido mal separado, sin apellido, acompañantes sin nombre o notas pegadas al nombre. Así salen prolijos en los listados.</span><span class="fila"><button class="btn peq" id="bRevC">Corregir</button><button class="btn sec peq" id="bRev">Ver cuáles</button></span></div>' : '') +
     '<div class="fila entre"><div class="fila"><input id="q" placeholder="Buscar grupo o persona" value="' + esc(S.q) + '" style="width:230px"><select id="fil">' +
     [['todos', 'Todos'], ['pend', 'Sin respuesta'], ['si', 'Vienen'], ['no', 'No vienen']].concat(S.ev.admin ? [['sinenv', 'Falta mandar mensaje (' + S.ev.grupos.filter(function (g) { return filtroEnvio(g, 'sinenv'); }).length + ')']] : [])
     .concat(S.ev.admin && S.ev.evento.mail_qr ? [['sinmail', 'Vienen y no tienen mail (' + S.ev.grupos.filter(function (g) { return filtroEnvio(g, 'sinmail'); }).length + ')']] : [])
@@ -390,6 +399,7 @@ function tabInvitados() {
   $('q').oninput = function () { S.q = this.value; lista(); }; $('fil').onchange = function () { S.filtro = this.value; lista(); };
   document.querySelectorAll('[data-vw]').forEach(function (b) { b.onclick = function () { S.vista = b.getAttribute('data-vw'); tabInvitados(); }; });
   if ($('bRev')) $('bRev').onclick = function () { S.filtro = 'rev'; S.vista = 'p'; tabInvitados(); };
+  if ($('bRevC')) $('bRevC').onclick = function () { modalNombres(function () { pintarEvento(); }); };
   if ($('yoOk')) $('yoOk').onclick = function () { yoGuardar($('yoIn').value); toast('✓ Listo: los mensajes salen con tu nombre'); tabInvitados(); };
   if ($('bPegar')) { $('bPegar').onclick = modalPegar; $('bGrupo').onclick = function () { modalGrupo(null); }; }
   lista();
@@ -398,7 +408,7 @@ function lista() {
   var q = S.q.toLowerCase();
   if (S.vista === 'p') return listaPersonas(q);
   var gs = S.ev.grupos.filter(function (g) {
-    if (S.filtro === 'rev') { if (!g.invitados.some(function (i) { return i.revisar && !i.fuera; })) return false; }
+    if (S.filtro === 'rev') { if (!g.invitados.some(esRev)) return false; }
     else if (S.filtro === 'sinenv' || S.filtro === 'sinqr' || S.filtro === 'sinmail') { if (!filtroEnvio(g, S.filtro)) return false; }
     else if (S.filtro !== 'todos' && estadoG(g) !== S.filtro) return false;
     return !q || (g.nombre + ' ' + g.invitados.map(nc).join(' ')).toLowerCase().indexOf(q) >= 0;
@@ -427,20 +437,28 @@ function lista() {
   document.querySelectorAll('[data-envqr]').forEach(function (b) { b.onclick = function () { var g = grupo(b.getAttribute('data-envqr')); if (g) mandarQR(g); }; });
   document.querySelectorAll('[data-ed]').forEach(function (b) { b.onclick = function () { modalGrupo(grupo(b.getAttribute('data-ed'))); }; });
 }
-/** Una fila por persona, en orden alfabético por apellido y nombre. */
+/** Una fila por persona: apellido y nombre en columnas separadas, ordenable por apellido, nombre, mesa o grupo. */
 function listaPersonas(q) {
-  var ps = [];
-  S.ev.grupos.forEach(function (g) { g.invitados.forEach(function (i) { if (String(i.nombre || '').trim()) ps.push({ i: i, g: g, st: estadoP(i, g) }); }); });
+  var ps = [], hm = hayMesas(), ord = S.ordP || 'ap';
+  S.ev.grupos.forEach(function (g) { g.invitados.forEach(function (i) { if (String(i.nombre || '').trim()) ps.push({ i: i, g: g, st: estadoP(i, g), L: nomL(i, g) }); }); });
   ps = ps.filter(function (x) {
-    if (S.filtro === 'rev') { if (!x.i.revisar || x.i.fuera) return false; } else if (S.filtro === 'sinenv' || S.filtro === 'sinqr' || S.filtro === 'sinmail') { if (!filtroEnvio(x.g, S.filtro) || x.i.fuera) return false; } else if (S.filtro !== 'todos' && x.st !== S.filtro) return false;
-    return !q || (nc(x.i) + ' ' + x.g.nombre).toLowerCase().indexOf(q) >= 0;
-  }).sort(function (a, b) { return porApellido(a.i, b.i); });
+    if (S.filtro === 'rev') { if (!esRev(x.i)) return false; } else if (S.filtro === 'sinenv' || S.filtro === 'sinqr' || S.filtro === 'sinmail') { if (!filtroEnvio(x.g, S.filtro) || x.i.fuera) return false; } else if (S.filtro !== 'todos' && x.st !== S.filtro) return false;
+    return !q || (nc(x.i) + ' ' + x.L.ap + ' ' + x.L.nom + ' ' + x.g.nombre + ' ' + mesaTxt(x.i.mesa)).toLowerCase().indexOf(q) >= 0;
+  }).sort(function (a, b) { var o = { sensitivity: 'base' };
+    if (ord === 'nom') return a.L.nom.localeCompare(b.L.nom, 'es', o) || cmpL(a, b);
+    if (ord === 'mesa') return ordenMesa(mesaCorta(a.i) || 'zz') - ordenMesa(mesaCorta(b.i) || 'zz') || cmpL(a, b);
+    if (ord === 'gr') return a.g.nombre.localeCompare(b.g.nombre, 'es', o) || cmpL(a, b);
+    return cmpL(a, b); });
   var et = { si: ['ok', 'Viene'], no: ['mal', 'No viene'], pend: ['av', 'Sin respuesta'] };
-  $('lista').innerHTML = ps.length ? '<div class="tabla"><table><thead><tr><th>Apellido, nombre</th><th>Grupo</th><th>Estado</th><th>Restricción</th>' + (S.ev.admin ? '<th></th>' : '') + '</tr></thead><tbody>' + ps.map(function (x) {
-    var rr = (x.i.restricciones || []).filter(function (y) { return y !== 'Ninguna'; });
-    return '<tr class="fp ' + x.st + '"><td><b>' + esc(x.i.apellido || '') + '</b>' + (x.i.apellido ? ', ' : '') + esc(x.i.nombre) + chipMom(x.i) + chipCat(x.i) + (x.i.revisar && S.ev.admin ? ' <span class="chip av" style="font-size:11px">revisar</span>' : '') + '</td><td>' + esc(x.g.nombre) + '</td>' +
-      '<td><span class="chip ' + et[x.st][0] + '">' + (x.i.fuera || x.g.fuera ? 'Fuera de la lista' : et[x.st][1]) + '</span></td><td>' + esc(rr.join(', ') + (x.i.restriccion_otra ? ': ' + x.i.restriccion_otra : '')) + '</td>' +
-      (S.ev.admin ? '<td><button class="btn sec peq" data-ed="' + x.g.id + '">Editar</button></td>' : '') + '</tr>'; }).join('') + '</tbody></table></div>' : '<div class="card vacio">No hay personas con ese filtro.</div>';
+  function thO(k, t) { return '<th><button type="button" class="thO' + (ord === k ? ' on' : '') + '" data-op="' + k + '">' + t + (ord === k ? ' ▾' : '') + '</button></th>'; }
+  $('lista').innerHTML = ps.length ? '<div class="fila entre"><span class="ayuda">' + ps.length + ' persona' + (ps.length > 1 ? 's' : '') + '</span><label class="ayuda" style="display:flex;gap:6px;align-items:center">Ordenar por <select id="ordP" style="padding:6px 10px;font-size:14px">' + [['ap', 'Apellido'], ['nom', 'Nombre']].concat(hm ? [['mesa', 'Mesa']] : []).concat([['gr', 'Grupo']]).map(function (o) { return '<option value="' + o[0] + '"' + (ord === o[0] ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') + '</select></label></div><div class="tabla"><table class="pp"><thead><tr>' + thO('ap', 'Apellido') + thO('nom', 'Nombre') + (hm ? thO('mesa', 'Mesa') : '') + thO('gr', 'Grupo') + '<th>Estado</th><th>Restricción</th>' + (S.ev.admin ? '<th></th>' : '') + '</tr></thead><tbody>' + ps.map(function (x) {
+    var rr = (x.i.restricciones || []).filter(function (y) { return y !== 'Ninguna'; }), d = S.ev.admin ? dudaNombre(x.i) : '';
+    return '<tr class="fp ' + x.st + '"><td class="ppA"><b' + (x.L.acomp ? ' style="font-style:italic"' : '') + '>' + (esc(x.L.ap) || '<span class="ayuda">—</span>') + '</b></td><td class="ppN"><span' + (x.L.acomp ? ' style="font-style:italic"' : '') + '>' + esc(x.L.nom) + '</span>' + (x.L.con ? ' <span class="ayuda">(' + esc(x.L.con) + ')</span>' : '') + chipMom(x.i) + chipCat(x.i) + (d ? ' <span class="chip av" style="font-size:11px" title="' + esc(d) + '">revisar</span>' : '') + '</td>' +
+      (hm ? '<td class="ppM">' + (mesaCorta(x.i) ? '<span class="chip">🍽 ' + esc(mesaCorta(x.i)) + '</span>' : '') + '</td>' : '') + '<td class="ppG">' + esc(x.g.nombre) + '</td>' +
+      '<td class="ppE"><span class="chip ' + et[x.st][0] + '">' + (x.i.fuera || x.g.fuera ? 'Fuera de la lista' : et[x.st][1]) + '</span></td><td class="ppR">' + esc(rr.join(', ') + (x.i.restriccion_otra ? ': ' + x.i.restriccion_otra : '')) + '</td>' +
+      (S.ev.admin ? '<td class="ppB"><button class="btn sec peq" data-ed="' + x.g.id + '">Editar</button></td>' : '') + '</tr>'; }).join('') + '</tbody></table></div>' : '<div class="card vacio">No hay personas con ese filtro.</div>';
+  document.querySelectorAll('[data-op]').forEach(function (b) { b.onclick = function () { S.ordP = b.getAttribute('data-op'); listaPersonas(S.q.toLowerCase()); }; });
+  if ($('ordP')) $('ordP').onchange = function () { S.ordP = this.value; listaPersonas(S.q.toLowerCase()); };
   document.querySelectorAll('[data-ed]').forEach(function (b) { b.onclick = function () { modalGrupo(grupo(b.getAttribute('data-ed'))); }; });
 }
 var MOMENTOS = [['', 'Todo el evento'], ['ceremonia', 'Solo ceremonia'], ['recepcion', 'Solo recepción'], ['after', 'After dinner']];
@@ -594,7 +612,7 @@ function modalGrupo(g) {
       if (g.invitados.some(function (i) { return !i.fuera && i.nombre.trim() && !i.apellido.trim() && g.invitados.length > 1; }) && !confirm('Hay personas sin apellido. ¿Guardar igual?')) return;
       ocupado(b, 'Guardando…');
       if (g.email && !RE_MAIL.test(g.email)) { libre(b); toast('Revisá el mail.', true); return; }
-      var p = { id: g.id || '', nombre: g.nombre, cupo: g.cupo, enviado: !!g.enviado, qr_enviado: !!g.qr_enviado, email: g.email || '', reenviar_mail: !!g.reenviar_mail, ver_alias: g.ver_alias, telefono: g.telefono, saludo: g.saludo || '', ubicacion: g.ubicacion, invitados: g.invitados.filter(function (i) { return i.nombre.trim() || i.id; }).map(function (i) { return { id: i.id || '', nombre: i.nombre.trim(), apellido: String(i.apellido || '').trim(), menor: !!i.menor, categoria: i.categoria || '', fuera: !!i.fuera, titular: !!i.titular, momento: i.momento || '', souvenir: !!i.souvenir, restricciones: i.asiste === true ? (i.restricciones || []) : [], restriccion_otra: i.asiste === true ? String(i.restriccion_otra || '') : '', asiste: i.asiste === true ? true : i.asiste === false ? false : null }; }) };
+      var p = payloadGrupo(g);
       rpc('panel_guardar_grupo', { p_evento: S.ev.evento.id, p: p }).then(function (r) { S.ev = r; cerrar(); pintarEvento(); toast('✓ Guardado'); }).catch(function (e) { libre(b); falla(e); });
     };
   }
@@ -1275,64 +1293,207 @@ function marcaVista() {
   if (sin) { var c = document.createElement('canvas'); c.width = c.height = 64; var x = c.getContext('2d'); x.fillStyle = /^#[0-9a-f]{6}$/i.test(S.ev.evento.color || '') ? S.ev.evento.color : '#B8935A'; x.beginPath(); x.arc(32, 32, 26, 0, 7); x.fill(); u = ap = c.toDataURL('image/png'); }
   document.querySelectorAll('link[rel="icon"]').forEach(function (l) { l.href = u; }); document.querySelectorAll('link[rel="apple-touch-icon"]').forEach(function (l) { l.href = ap; });
 }
-// ───────── LISTADOS PARA IMPRIMIR (PDF al Drive de Fonzi y se descarga) ─────────
+// ───────── NOMBRES PROLIJOS: apellido y nombre por separado, mayúsculas y acompañantes sin nombre ─────────
+var PART_MIN = ['de', 'del', 'la', 'las', 'los', 'da', 'di', 'do', 'dos', 'van', 'von', 'y', 'e'];
+/** "maria ines" / "MARIA INES" → "Maria Ines" (si ya viene con mayúsculas y minúsculas, se respeta como está). */
+function capi(s) {
+  s = String(s == null ? '' : s).replace(/\s+/g, ' ').trim();
+  if (!s || (s !== s.toLowerCase() && s !== s.toUpperCase())) return s;
+  return s.toLowerCase().split(' ').map(function (w, k) { return k && PART_MIN.indexOf(w) >= 0 ? w : w.split('-').map(function (p) { return p.charAt(0).toUpperCase() + p.slice(1); }).join('-'); }).join(' ');
+}
+var RE_ACOMP = /acompa[ñn]ante/i;
+/** Con quién viene: el titular del grupo (o, si es él mismo o un acompañante sin nombre, la primera otra persona con nombre). */
+function titularOtro(i, g) { if (!g) return null; var ok = function (t) { return t && t !== i && !RE_ACOMP.test(nc(t)); }, t = titularDe(g); return ok(t) ? t : conNombre(g).filter(ok)[0] || null; }
+/** Cómo sale cada persona en los listados: { ap, nom, con (con quién viene, si no tiene apellido), acomp } */
+function nomL(i, g) {
+  var ap = capi(i.apellido), nom = capi(i.nombre), t = titularOtro(i, g);
+  if (RE_ACOMP.test(ap + ' ' + nom) && t) return { ap: capi(t.apellido) || capi(t.nombre), nom: 'Acompañante de ' + capi(t.nombre), con: '', acomp: true };
+  return { ap: ap, nom: nom, con: !ap && t ? 'con ' + capi(nc(t)) : '', acomp: false };
+}
+function cmpL(a, b) { var o = { sensitivity: 'base' }; return (a.L.ap || a.L.nom).localeCompare(b.L.ap || b.L.nom, 'es', o) || a.L.nom.localeCompare(b.L.nom, 'es', o); }
+/** Por qué conviene revisar un nombre antes de imprimir ('' = está bien). */
+function dudaNombre(i) {
+  var n = String(i.nombre || '').trim(), a = String(i.apellido || '').trim(), t = n + ' ' + a;
+  if (!n || i.fuera) return '';
+  if (RE_ACOMP.test(t) || /\binvitad[oa]\b|\+\s*\d/i.test(t)) return 'Acompañante sin nombre';
+  if (/[()\[\]0-9:]/.test(t)) return 'Tiene paréntesis o números';
+  if (/^[a-záéíóúñü]/.test(t) && /\s[A-ZÁÉÍÓÚÑ]/.test(t) && PART_MIN.indexOf(t.split(' ')[0]) < 0) return 'Parece tener una nota pegada';
+  if (!a) return 'Sin apellido';
+  if (n.split(/\s+/).length > 2) return '¿Parte del nombre es apellido?';
+  if (i.revisar) return '¿Apellido compuesto?';
+  return '';
+}
+/** Para revisar (contador y filtro de Invitados): las dudas que nadie marcó como "está bien". */
+function esRev(i) { return !i.fuera && !!dudaNombre(i) && nomOkLs().indexOf(i.id) < 0; }
+function nomOkLs(ids) { var k = 'fzNomOk_' + S.ev.evento.id; try { if (ids === undefined) return JSON.parse(localStorage.getItem(k) || '[]'); localStorage.setItem(k, JSON.stringify(ids)); } catch (x) { return []; } }
+function dudas() {
+  var ok = nomOkLs(), out = [];
+  S.ev.grupos.forEach(function (g) { if (g.fuera) return; g.invitados.forEach(function (i) { var d = dudaNombre(i); if (d && ok.indexOf(i.id) < 0) out.push({ i: i, g: g, d: d }); }); });
+  return out.sort(function (a, b) { return porApellido(a.i, b.i); });
+}
+/** El mismo payload que guarda el modal de Editar grupo. */
+function payloadGrupo(g) {
+  return { id: g.id || '', nombre: g.nombre, cupo: g.cupo, enviado: !!g.enviado, qr_enviado: !!g.qr_enviado, email: g.email || '', reenviar_mail: !!g.reenviar_mail, ver_alias: g.ver_alias, telefono: g.telefono, saludo: g.saludo || '', ubicacion: g.ubicacion,
+    invitados: g.invitados.filter(function (i) { return String(i.nombre || '').trim() || i.id; }).map(function (i) { return { id: i.id || '', nombre: String(i.nombre || '').trim(), apellido: String(i.apellido || '').trim(), menor: !!i.menor, categoria: i.categoria || '', fuera: !!i.fuera, titular: !!i.titular, momento: i.momento || '', souvenir: !!i.souvenir,
+      restricciones: i.asiste === true ? (i.restricciones || []) : [], restriccion_otra: i.asiste === true ? String(i.restriccion_otra || '') : '', asiste: i.asiste === true ? true : i.asiste === false ? false : null }; }) };
+}
+/** Revisar nombres: separar apellido y nombre, darlos vuelta, sacar notas pegadas. Se guarda por grupo. */
+function modalNombres(alVolver) {
+  var D = dudas().map(function (x) { return { i: x.i, g: x.g, d: x.d, n: x.i.nombre || '', a: x.i.apellido || '', ok: false }; });
+  function pintarM() {
+    abrir('<div id="rnW" style="display:flex;flex-direction:column;gap:12px"><div class="fila entre"><h2>Revisar nombres (' + D.length + ')</h2><button class="btn sec peq" id="mX">Cerrar</button></div>' +
+      '<p class="ayuda" style="margin:0">Corregí cómo sale cada persona en los listados. <b>⇄</b> da vuelta nombre y apellido · <b>→</b> pasa la última palabra del nombre al apellido · <b>Está bien</b> la saca de esta lista (solo en esta compu).</p>' +
+      (D.length ? '<div class="revN">' + D.map(function (x, k) {
+        return '<div class="rn' + (x.ok ? ' okk' : '') + '"><div class="rnG"><span class="chip av">' + esc(x.d) + '</span> <span class="ayuda">' + esc(x.g.nombre) + '</span></div>' +
+          '<input data-rn="' + k + '" value="' + esc(x.n) + '" placeholder="Nombre" aria-label="Nombre"><button class="btn sec peq" type="button" data-rm="' + k + '" title="Pasar la última palabra del nombre al apellido">→</button>' +
+          '<input data-ra="' + k + '" value="' + esc(x.a) + '" placeholder="Apellido" aria-label="Apellido"><button class="btn sec peq" type="button" data-rs="' + k + '" title="Dar vuelta nombre y apellido">⇄</button>' +
+          '<label class="chk" style="white-space:nowrap"><input type="checkbox" data-rok="' + k + '"' + (x.ok ? ' checked' : '') + '>Está bien</label></div>'; }).join('') + '</div>' : '<div class="aviso ok">✓ No hay nombres para revisar.</div>') +
+      '<div class="fila entre"><span class="ayuda" id="rnC"></span><button class="btn" id="rnOk"' + (D.length ? '' : ' disabled') + '>Guardar</button></div></div>');
+    $('mX').onclick = function () { cerrar(); if (alVolver) alVolver(); };
+    $('rnW').oninput = $('rnW').onchange = alEscribir; $('rnW').onclick = alTocar; $('rnOk').onclick = guardar;
+    cuenta();
+  }
+  function cambiados() { return D.filter(function (x) { return x.n.trim() !== String(x.i.nombre || '').trim() || x.a.trim() !== String(x.i.apellido || '').trim(); }); }
+  function cuenta() { var c = cambiados().length, o = D.filter(function (x) { return x.ok; }).length; $('rnC').textContent = (c ? c + ' cambio' + (c > 1 ? 's' : '') : '') + (c && o ? ' · ' : '') + (o ? o + ' marcados como bien' : ''); }
+  function alEscribir(e) { var t = e.target, k;
+    if (t.hasAttribute('data-rn')) { D[+t.getAttribute('data-rn')].n = t.value; cuenta(); }
+    if (t.hasAttribute('data-ra')) { D[+t.getAttribute('data-ra')].a = t.value; cuenta(); }
+    if (t.hasAttribute('data-rok')) { k = +t.getAttribute('data-rok'); D[k].ok = t.checked; t.closest('.rn').classList.toggle('okk', t.checked); cuenta(); } }
+  function alTocar(e) { var b = e.target.closest('[data-rs],[data-rm]'); if (!b) return; var x;
+    if (b.hasAttribute('data-rs')) { x = D[+b.getAttribute('data-rs')]; var t = x.n; x.n = x.a; x.a = t; }
+    else { x = D[+b.getAttribute('data-rm')]; var w = x.n.trim().split(/\s+/); if (w.length < 2) return; x.a = (w.pop() + ' ' + x.a).trim(); x.n = w.join(' '); }
+    var sy = $('velo').scrollTop; pintarM(); $('velo').scrollTop = sy; }
+  function guardar() {
+    var b = this, ch = cambiados(), oks = D.filter(function (x) { return x.ok && ch.indexOf(x) < 0; });
+    if (ch.some(function (x) { return !x.n.trim(); })) return toast('Hay una persona sin nombre.', true);
+    if (oks.length) nomOkLs(nomOkLs().concat(oks.map(function (x) { return x.i.id; })));
+    if (!ch.length) { cerrar(); toast('✓ Listo'); if (alVolver) alVolver(); return; }
+    var porG = {}; ch.forEach(function (x) { (porG[x.g.id] = porG[x.g.id] || []).push(x); });
+    ocupado(b, 'Guardando…');
+    Object.keys(porG).reduce(function (pr, gid) { return pr.then(function () {
+      var g = JSON.parse(JSON.stringify(grupo(gid)));
+      porG[gid].forEach(function (x) { g.invitados.forEach(function (i) { if (i.id === x.i.id) { i.nombre = x.n.trim(); i.apellido = x.a.trim(); } }); });
+      return rpc('panel_guardar_grupo', { p_evento: S.ev.evento.id, p: payloadGrupo(g) }).then(function (r) { S.ev = r; });
+    }); }, Promise.resolve()).then(function () { cerrar(); toast('✓ ' + ch.length + ' nombre' + (ch.length > 1 ? 's' : '') + ' corregido' + (ch.length > 1 ? 's' : '')); if (alVolver) alVolver(); else pintarEvento(); })
+      .catch(function (e) { libre(b); falla(e); });
+  }
+  pintarM();
+}
+
+// ───────── LISTADOS PARA IMPRIMIR (formato de siempre: barra negra, grilla, bloques por mesa con Total) ─────────
 function ordenMesa(n) { n = String(n || '').toUpperCase().trim(); return n === 'MP' ? -1 : /^\d+$/.test(n) ? +n : 9999; }
 function restrTxt(i) { return (i.restricciones || []).filter(function (x) { return x !== 'Ninguna'; }).join(', ') + (i.restriccion_otra ? ': ' + i.restriccion_otra : ''); }
-function confirmados() {   // los que vienen; si nadie respondió (ej. corporativo sin confirmación), todos los de la lista
-  var ps = []; S.ev.grupos.forEach(function (g) { if (g.fuera) return; g.invitados.forEach(function (i) { if (!i.fuera && String(i.nombre || '').trim()) ps.push({ i: i, g: g }); }); });
+/** Los que vienen (si nadie respondió, todos los de la lista). Con sinResp, también los que todavía no respondieron. */
+function confirmados(sinResp) {
+  var ps = []; S.ev.grupos.forEach(function (g) { if (g.fuera) return; g.invitados.forEach(function (i) { if (!i.fuera && String(i.nombre || '').trim()) ps.push({ i: i, g: g, L: nomL(i, g) }); }); });
   var si = ps.filter(function (x) { return x.i.asiste === true; });
-  return (si.length ? si : ps.filter(function (x) { return x.i.asiste !== false; })).sort(function (a, b) { return porApellido(a.i, b.i); });
+  if (si.length && sinResp) ps.forEach(function (x) { x.sc = x.i.asiste == null; });
+  return (si.length ? ps.filter(function (x) { return x.i.asiste === true || (sinResp && x.i.asiste == null); }) : ps.filter(function (x) { return x.i.asiste !== false; })).sort(cmpL);
 }
 function subEv() { var e = S.ev.evento; return [fCorta(e.fecha), e.salon].filter(Boolean).join(' · '); }
-function tagsP(i, conMesa) { var E = FzPdf.esc, r = restrTxt(i), h = '';
-  if (conMesa && mesaTxt(i.mesa)) h += '<span class="tag">' + E(mesaTxt(i.mesa)) + '</span>';
-  if (i.menor || (i.categoria && i.categoria !== 'Adulto')) h += '<span class="tag">' + E(catDe(i)) + '</span>'; if (i.momento) h += '<span class="tag">' + E(momTxt(i.momento)) + '</span>'; if (r) h += '<span class="tag r">' + E(r) + '</span>'; return h; }
+function etqMesa(m) { var n = String(m && m.nombre || '').trim(); return /^mp$/i.test(n) ? 'MP' : /^\d+$/.test(n) ? 'M' + n : n; }
+function mesaCorta(i) { var m = mesaDe(salonCfg(), i.mesa); return m ? String(m.nombre) : ''; }
+function hayMesas() { var c = salonCfg(); return !!(c.on && (c.mesas || []).length) && S.ev.grupos.some(function (g) { return g.invitados.some(function (i) { return mesaDe(c, i.mesa); }); }); }
+var CAT_COL = [['Adulto', 'Adultos'], ['Adolescente', 'Adolesc.'], ['Niño', 'Niños'], ['Menor', 'Menores']];
+function catsPresentes(ps) { return CAT_COL.filter(function (c) { return c[0] === 'Adulto' || ps.some(function (x) { return catDe(x.i) === c[0]; }); }); }
+function catCorta(i) { var c = catDe(i); return c === 'Adolescente' ? 'Adolesc.' : c; }
+/* celdas */
+function tdAp(x) { var E = FzPdf.esc; return '<td class="ap' + (x.L.acomp ? ' ac' : '') + '">' + (E(x.L.ap) || '<span class="con">—</span>') + '</td>'; }
+function tdNom(x, extra) { var E = FzPdf.esc; return '<td' + (x.L.acomp ? ' class="ac"' : '') + '>' + E(x.L.nom) + (x.L.con ? ' <span class="con">(' + E(x.L.con) + ')</span>' : '') + (x.sc ? ' <span class="sc">SIN CONFIRMAR</span>' : '') + (extra || '') + '</td>'; }
+function tdMenu(i) { var E = FzPdf.esc, r = restrTxt(i); return '<td class="' + (r ? 'r' : '') + '">' + E(r) + (i.momento ? (r ? ' ' : '') + '<span class="mo">' + E(momTxt(i.momento)) + '</span>' : '') + '</td>'; }
+function th(t, c, w) { return '<th' + (c ? ' class="' + c + '"' : '') + (w ? ' style="width:' + w + '"' : '') + '>' + t + '</th>'; }
+function resumenL(ps) {
+  var cs = catsPresentes(ps).map(function (c) { var n = ps.filter(function (x) { return catDe(x.i) === c[0]; }).length; return n ? n + ' ' + (n === 1 ? CAT_UNO[c[0]] : CAT_PL[c[0]]) : ''; }).filter(Boolean);
+  var r = ps.filter(function (x) { return restrTxt(x.i); }).length;
+  return '<b>' + ps.length + ' personas</b>' + (cs.length > 1 ? ' (' + cs.join(', ') + ')' : '') + (r ? ' · ' + r + ' con restricción / menú' : '');
+}
+/* o = opciones elegidas en la pantalla (sinResp, grupo) */
 var LISTADOS = {
-  ingreso: ['Listado de ingreso', 'Para acreditar en papel si hace falta: por apellido, con casilla para tildar, grupo, mesa y restricciones.', function () {
-    var E = FzPdf.esc, ps = confirmados(), hm = salonCfg().on;
-    return '<div class="resumen">' + ps.length + ' personas · Tildá al llegar.</div><table class="t"><thead><tr><th style="width:18px"></th><th>Apellido, nombre</th><th>Grupo</th>' + (hm ? '<th>Mesa</th>' : '') + '<th>Notas</th></tr></thead><tbody>' +
-      ps.map(function (x, k) { return '<tr' + (k % 2 ? ' class="alt"' : '') + '><td><span class="ck"></span></td><td><b>' + E(x.i.apellido || '') + '</b>' + (x.i.apellido ? ', ' : '') + E(x.i.nombre) + '</td><td class="s">' + E(x.g.nombre) + '</td>' +
-        (hm ? '<td>' + E(mesaTxt(x.i.mesa).replace('Mesa ', '')) + '</td>' : '') + '<td>' + tagsP(x.i, false) + '</td></tr>'; }).join('') + '</tbody></table>'; }],
-  restricciones: ['Restricciones alimentarias', 'Cada restricción con quién la tiene y en qué mesa. Solo los que cenan.', function () {
-    var E = FzPdf.esc, por = {}; confirmados().forEach(function (x) { if (!comePlato(x.i)) return; (x.i.restricciones || []).forEach(function (r) { if (r !== 'Ninguna') (por[r] = por[r] || []).push(x); }); });
-    var ks = Object.keys(por); if (!ks.length) return '<p>No hay restricciones cargadas.</p>';
-    return '<div class="resumen">' + ks.map(function (k) { return E(k) + ': <b>' + por[k].length + '</b>'; }).join(' · ') + '</div>' + ks.map(function (k) {
-      return '<div class="bloque"><h2>' + E(k) + ' (' + por[k].length + ')</h2><table class="t"><thead><tr><th>Apellido, nombre</th><th>Mesa</th><th>Detalle</th><th>Grupo</th></tr></thead><tbody>' +
-        por[k].sort(function (a, b) { return ordenMesa(mesaDe(salonCfg(), a.i.mesa) && mesaDe(salonCfg(), a.i.mesa).nombre) - ordenMesa(mesaDe(salonCfg(), b.i.mesa) && mesaDe(salonCfg(), b.i.mesa).nombre) || porApellido(a.i, b.i); })
-          .map(function (x, j) { return '<tr' + (j % 2 ? ' class="alt"' : '') + '><td><b>' + E(apnom(x.i)) + '</b>' + (x.i.menor ? '<span class="tag">' + E(catDe(x.i)) + '</span>' : '') + '</td><td>' + E(mesaTxt(x.i.mesa) || '—') + '</td><td>' + E(x.i.restriccion_otra || '') + '</td><td class="s">' + E(x.g.nombre) + '</td></tr>'; }).join('') + '</tbody></table></div>'; }).join(''); }],
-  mesas: ['Listado por mesa', 'Mesa por mesa con toda su gente (para el salón, el armado y el catering).', function () {
-    var E = FzPdf.esc, c = salonCfg(), por = {}, sin = [], otros = [];
-    confirmados().forEach(function (x) { if (x.i.momento && !comePlato(x.i)) { otros.push(x); return; } var m = mesaDe(c, x.i.mesa); if (m) (por[m.id] = por[m.id] || []).push(x); else sin.push(x); });
-    var ms = (c.mesas || []).slice().sort(function (a, b) { return ordenMesa(a.nombre) - ordenMesa(b.nombre) || String(a.nombre).localeCompare(String(b.nombre), 'es', { numeric: true }); });
-    function bloque(t, xs, lug) { xs.sort(function (a, b) { return porApellido(a.i, b.i); });
-      return '<div class="bloque"><h2>' + E(t) + ' · ' + xs.length + (lug ? ' de ' + lug : '') + (xs.length === 1 && !lug ? ' persona' : ' personas') + '</h2><table class="t"><tbody>' + xs.map(function (x, j) { return '<tr' + (j % 2 ? ' class="alt"' : '') + '><td style="width:45%"><b>' + E(apnom(x.i)) + '</b></td><td>' + tagsP(x.i, false) + '</td><td class="s">' + E(x.g.nombre) + '</td></tr>'; }).join('') + '</tbody></table></div>'; }
-    var h = ms.filter(function (m) { return (por[m.id] || []).length; }).map(function (m) { return bloque('Mesa ' + m.nombre, por[m.id], m.lugares); }).join('');
-    if (sin.length) h += bloque(c.on && ms.length ? 'Sin mesa asignada' : 'Invitados', sin, 0);
-    if (otros.length) h += bloque('No cenan (solo ceremonia / after)', otros, 0);
-    return h || '<p>No hay invitados confirmados.</p>'; }],
-  catering: ['Resumen para el catering', 'Platos por mesa, menores y restricciones de cada mesa, con el total.', function () {
-    var E = FzPdf.esc, c = salonCfg(), por = {}, orden = [];
-    confirmados().forEach(function (x) { if (!comePlato(x.i)) return; var m = mesaDe(c, x.i.mesa), k = m ? 'Mesa ' + m.nombre : 'Sin mesa';
-      if (!por[k]) { por[k] = { n: 0, c: {}, r: {}, o: m ? ordenMesa(m.nombre) : 99999 }; orden.push(k); } var p = por[k]; p.n++; var ck = catDe(x.i); p.c[ck] = (p.c[ck] || 0) + 1;
-      (x.i.restricciones || []).forEach(function (r) { if (r !== 'Ninguna') p.r[r] = (p.r[r] || 0) + 1; }); });
-    orden.sort(function (a, b) { return por[a].o - por[b].o || a.localeCompare(b, 'es', { numeric: true }); });
-    var T = { n: 0, c: {}, r: {} }; orden.forEach(function (k) { var p = por[k]; T.n += p.n; Object.keys(p.c).forEach(function (c) { T.c[c] = (T.c[c] || 0) + p.c[c]; }); Object.keys(p.r).forEach(function (r) { T.r[r] = (T.r[r] || 0) + p.r[r]; }); });
-    function rs(o) { return Object.keys(o).map(function (r) { return o[r] + ' ' + E(r); }).join(', ') || '—'; }
-    var cols = ['Adulto', 'Adolescente', 'Niño', 'Menor'].filter(function (c) { return T.c[c] || c === 'Adulto'; });
-    return '<table class="t"><thead><tr><th>Mesa</th><th class="num">Platos</th>' + cols.map(function (c) { return '<th class="num">' + CAT_PL[c].replace(/^./, function (z) { return z.toUpperCase(); }) + '</th>'; }).join('') + '<th>Restricciones</th></tr></thead><tbody>' +
-      orden.map(function (k, j) { var p = por[k]; return '<tr' + (j % 2 ? ' class="alt"' : '') + '><td><b>' + E(k) + '</b></td><td class="num">' + p.n + '</td>' + cols.map(function (c) { return '<td class="num">' + (p.c[c] || '') + '</td>'; }).join('') + '<td>' + rs(p.r) + '</td></tr>'; }).join('') +
-      '<tr class="tot"><td>Total</td><td class="num">' + T.n + '</td>' + cols.map(function (c) { return '<td class="num">' + (T.c[c] || '') + '</td>'; }).join('') + '<td>' + rs(T.r) + '</td></tr></tbody></table>'; }]
+  ingreso: { t: 'Listado de ingreso', d: 'Para la puerta: por apellido, con N°, mesa, categoría, menú y casilla para tildar. Separado por letra para encontrar rápido.',
+    op: [['sinResp', 'Sumar a los que todavía no respondieron'], ['grupo', 'Columna "Viene con" (grupo)']],
+    arm: function (o) {
+      var ps = confirmados(o.sinResp), hm = hayMesas(), letra = '', n = 0, nc_ = 5 + (hm ? 1 : 0) + (o.grupo ? 1 : 0) + 1;
+      var h = '<table class="pl"><thead><tr>' + th('N°', 'c', '22px') + th('Apellido') + th('Nombre') + (hm ? th('Mesa', 'c', '34px') : '') + th('Categoría', 'c', '58px') + th('Menú / detalle') + (o.grupo ? th('Viene con') : '') + th('✓', 'c', '22px') + '</tr></thead><tbody>';
+      ps.forEach(function (x) {
+        var l = (x.L.ap || x.L.nom).charAt(0).toUpperCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
+        if (l !== letra) { letra = l; h += '<tr class="le"><td colspan="' + nc_ + '">' + FzPdf.esc(l) + '</td></tr>'; }
+        h += '<tr><td class="n">' + (++n) + '</td>' + tdAp(x) + tdNom(x) + (hm ? '<td class="c"><b>' + FzPdf.esc(mesaCorta(x.i)) + '</b></td>' : '') + '<td class="c">' + FzPdf.esc(catCorta(x.i)) + '</td>' + tdMenu(x.i) +
+          (o.grupo ? '<td class="con">' + FzPdf.esc(x.g.nombre) + '</td>' : '') + '<td class="ok"></td></tr>';
+      });
+      return { resumen: resumenL(ps), cuerpo: ps.length ? h + '</tbody></table>' : '<p>No hay invitados confirmados.</p>' };
+    } },
+  mesas: { t: 'Listado de mesas', d: 'Como el listado de siempre: un bloque por mesa (MP, M1, M2…) con apellido, nombre, cantidad, adultos / menores, menú y el total de cada mesa.',
+    op: [['sinResp', 'Sumar a los que todavía no respondieron']],
+    arm: function (o) {
+      var E = FzPdf.esc, c = salonCfg(), por = {}, sin = [], otros = [], ps = confirmados(o.sinResp), cats = catsPresentes(ps);
+      ps.forEach(function (x) { if (x.i.momento && !comePlato(x.i)) { otros.push(x); return; } var m = mesaDe(c, x.i.mesa); if (m) (por[m.id] = por[m.id] || []).push(x); else sin.push(x); });
+      var ms = (c.mesas || []).slice().sort(function (a, b) { return ordenMesa(a.nombre) - ordenMesa(b.nombre) || String(a.nombre).localeCompare(String(b.nombre), 'es', { numeric: true }); });
+      function bloque(etq, mesaN, xs, lug) {
+        xs.sort(cmpL);
+        var tot = cats.map(function (k) { return xs.filter(function (x) { return catDe(x.i) === k[0]; }).length; });
+        return '<table class="pl"><thead><tr>' + th(E(etq), 'e', '30px') + th('Apellido', '', '19%') + th('Nombre', '', '19%') + th('Mesa', 'c', '34px') + th('Cantidad', 'c', '46px') + cats.map(function (k) { return th(k[1], 'c', '44px'); }).join('') + th('Menú / detalle') + '</tr></thead><tbody>' +
+          xs.map(function (x, j) { return '<tr><td class="n">' + (j + 1) + '</td>' + tdAp(x) + tdNom(x) + '<td class="c">' + E(mesaN) + '</td><td class="c">1</td>' + cats.map(function (k) { return '<td class="c">' + (catDe(x.i) === k[0] ? 1 : '') + '</td>'; }).join('') + tdMenu(x.i) + '</tr>'; }).join('') +
+          '<tr class="tot"><td></td><td>Total</td><td></td><td class="c">' + (lug ? 'de ' + lug : '') + '</td><td class="c">' + xs.length + '</td>' + tot.map(function (v) { return '<td class="c">' + v + '</td>'; }).join('') + '<td></td></tr></tbody></table>';
+      }
+      var h = ms.filter(function (m) { return (por[m.id] || []).length; }).map(function (m) { return bloque(etqMesa(m), etqMesa(m), por[m.id], m.lugares); }).join('');
+      if (sin.length) h += bloque(c.on && ms.length ? 'S/M' : 'N°', '', sin, 0).replace('<table class="pl">', (c.on && ms.length ? '<div class="gen2"><b>Sin mesa asignada</b></div>' : '') + '<table class="pl">');
+      if (otros.length) h += '<div class="gen2"><b>No cenan</b> (solo ceremonia / after)</div>' + bloque('—', '', otros, 0);
+      return { resumen: resumenL(ps) + (ms.length ? ' · ' + ms.filter(function (m) { return (por[m.id] || []).length; }).length + ' mesas' : ''), cuerpo: h || '<p>No hay invitados confirmados.</p>' };
+    } },
+  restricciones: { t: 'Restricciones alimentarias', d: 'Para el catering: cada restricción con quién la tiene, mesa, categoría y detalle. Solo los que cenan.',
+    op: [],
+    arm: function () {
+      var E = FzPdf.esc, por = {}, ps = confirmados(false), hm = hayMesas();
+      ps.forEach(function (x) { if (!comePlato(x.i)) return; (x.i.restricciones || []).forEach(function (r) { if (r !== 'Ninguna') (por[r] = por[r] || []).push(x); }); });
+      var ks = Object.keys(por).sort(function (a, b) { return por[b].length - por[a].length; }); if (!ks.length) return { resumen: '', cuerpo: '<p>No hay restricciones cargadas.</p>' };
+      var cuerpo = ks.map(function (k) {
+        var xs = por[k].sort(function (a, b) { return ordenMesa(mesaCorta(a.i)) - ordenMesa(mesaCorta(b.i)) || cmpL(a, b); });
+        return '<table class="pl"><thead><tr>' + th(E(k), 'e', '74px') + th('Apellido', '', '20%') + th('Nombre', '', '22%') + (hm ? th('Mesa', 'c', '34px') : '') + th('Categoría', 'c', '58px') + th('Detalle') + '</tr></thead><tbody>' +
+          xs.map(function (x, j) { return '<tr><td class="n">' + (j + 1) + '</td>' + tdAp(x) + tdNom(x) + (hm ? '<td class="c"><b>' + E(mesaCorta(x.i)) + '</b></td>' : '') + '<td class="c">' + E(catCorta(x.i)) + '</td><td>' + E(x.i.restriccion_otra || '') + '</td></tr>'; }).join('') +
+          '<tr class="tot"><td></td><td>Total</td><td class="c">' + xs.length + '</td>' + (hm ? '<td></td>' : '') + '<td></td><td></td></tr></tbody></table>';
+      }).join('');
+      return { resumen: ks.map(function (k) { return E(k) + ': <b>' + por[k].length + '</b>'; }).join(' · '), cuerpo: cuerpo };
+    } },
+  catering: { t: 'Resumen para el catering', d: 'Platos por mesa: adultos, menores y restricciones de cada mesa, con el total.',
+    op: [],
+    arm: function () {
+      var E = FzPdf.esc, c = salonCfg(), por = {}, orden = [], ps = confirmados(false).filter(function (x) { return comePlato(x.i); }), cats = catsPresentes(ps);
+      ps.forEach(function (x) { var m = mesaDe(c, x.i.mesa), k = m ? etqMesa(m) : 'S/M';
+        if (!por[k]) { por[k] = { n: 0, c: {}, r: {}, o: m ? ordenMesa(m.nombre) : 99999 }; orden.push(k); } var p = por[k]; p.n++; var ck = catDe(x.i); p.c[ck] = (p.c[ck] || 0) + 1;
+        (x.i.restricciones || []).forEach(function (r) { if (r !== 'Ninguna') p.r[r] = (p.r[r] || 0) + 1; }); });
+      orden.sort(function (a, b) { return por[a].o - por[b].o || a.localeCompare(b, 'es', { numeric: true }); });
+      var T = { n: 0, c: {}, r: {} }; orden.forEach(function (k) { var p = por[k]; T.n += p.n; Object.keys(p.c).forEach(function (q) { T.c[q] = (T.c[q] || 0) + p.c[q]; }); Object.keys(p.r).forEach(function (r) { T.r[r] = (T.r[r] || 0) + p.r[r]; }); });
+      function rs(o) { return Object.keys(o).map(function (r) { return o[r] + ' ' + E(r); }).join(' · '); }
+      return { resumen: '<b>' + T.n + ' platos</b>' + (Object.keys(T.r).length ? ' · ' + rs(T.r) : ''), cuerpo: ps.length ? '<table class="pl"><thead><tr>' + th('Mesa', 'c', '40px') + th('Platos', 'c', '44px') + cats.map(function (k) { return th(k[1], 'c', '50px'); }).join('') + th('Restricciones / menú especial') + '</tr></thead><tbody>' +
+        orden.map(function (k) { var p = por[k]; return '<tr><td class="c"><b>' + E(k) + '</b></td><td class="c"><b>' + p.n + '</b></td>' + cats.map(function (q) { return '<td class="c">' + (p.c[q[0]] || '') + '</td>'; }).join('') + '<td class="' + (Object.keys(p.r).length ? 'r' : '') + '">' + rs(p.r) + '</td></tr>'; }).join('') +
+        '<tr class="tot"><td class="c">Total</td><td class="c">' + T.n + '</td>' + cats.map(function (q) { return '<td class="c">' + (T.c[q[0]] || '') + '</td>'; }).join('') + '<td>' + rs(T.r) + '</td></tr></tbody></table>' : '<p>No hay invitados confirmados que cenen.</p>' };
+    } }
 };
+function opcL(k) { var o = {}; LISTADOS[k].op.forEach(function (x) { var el = document.querySelector('[data-lo="' + k + '|' + x[0] + '"]'); o[x[0]] = !!(el && el.checked); }); return o; }
+function docL(k) { var L = LISTADOS[k], e = S.ev.evento, r = L.arm(opcL(k));
+  return { titulo: L.t + ' — ' + e.nombre, sub: subEv(), marca: !!e.firma_fonzi, cuerpo: r.cuerpo, resumen: r.resumen, modelo: true, nombre: L.t + ' - ' + e.nombre }; }
 function tabListados() {
-  var adm = S.ev.admin && !PUB;
-  $('tab').innerHTML = '<div class="card"><h2>Listados para imprimir</h2><p class="ayuda" style="margin:0">' + (adm ? 'Se guardan como PDF en la carpeta del evento en el Drive de Fonzi y se descargan solos.' : 'Se descargan como PDF (o se abren para imprimir).') +
-    (S.ev.evento.firma_fonzi ? ' Llevan el logo de Fonzi.' : ' Sin marca Fonzi (se cambia en Personalizar → \"Producido por Fonzi\").') + '</p></div>' +
-    Object.keys(LISTADOS).map(function (k) { var L = LISTADOS[k]; return '<div class="card"><div class="fila entre"><div><h2>' + L[0] + '</h2><p class="ayuda" style="margin:4px 0 0">' + L[1] + '</p></div><button class="btn" data-lis="' + k + '">📄 Descargar PDF</button></div></div>'; }).join('');
+  var adm = S.ev.admin && !PUB, du = adm ? dudas() : [];
+  $('tab').innerHTML = '<div class="card"><h2>Listados para imprimir</h2><p class="ayuda" style="margin:0">Salen con el formato de siempre (barra negra, grilla y bloques por mesa con su total). ' + (adm ? 'Se guardan como PDF en la carpeta del evento en el Drive de Fonzi y se descargan solos.' : 'Se descargan como PDF (o se abren para imprimir).') +
+    (S.ev.evento.firma_fonzi ? ' Llevan el logo de Fonzi.' : ' Sin marca Fonzi (se cambia en Personalizar → "Producido por Fonzi").') + '</p></div>' +
+    (du.length ? '<div class="aviso" style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:center"><span><b>Antes de imprimir: ' + du.length + ' nombre' + (du.length > 1 ? 's' : '') + ' para revisar</b> (sin apellido, acompañantes sin nombre, notas pegadas al nombre…).</span><button class="btn sec peq" id="lRev">Revisar nombres</button></div>' : '') +
+    Object.keys(LISTADOS).map(function (k) { var L = LISTADOS[k];
+      return '<div class="card"><div class="fila entre"><div style="flex:1 1 300px"><h2>' + L.t + '</h2><p class="ayuda" style="margin:4px 0 0">' + L.d + '</p>' +
+        (L.op.length ? '<div class="fila" style="margin-top:8px;gap:6px 16px">' + L.op.map(function (x) { return '<label class="chk"><input type="checkbox" data-lo="' + k + '|' + x[0] + '">' + x[1] + '</label>'; }).join('') + '</div>' : '') + '</div>' +
+        '<div class="fila"><button class="btn sec" data-lv="' + k + '">👁 Ver</button><button class="btn" data-lis="' + k + '">📄 PDF</button></div></div></div>'; }).join('');
+  if ($('lRev')) $('lRev').onclick = function () { modalNombres(function () { tabListados(); }); };
+  document.querySelectorAll('[data-lv]').forEach(function (b) { b.onclick = function () {
+    var k = b.getAttribute('data-lv'); ocupado(b, '');
+    FzPdf.armar(docL(k)).then(function (html) { libre(b);
+      abrir('<div class="fila entre"><h2>' + LISTADOS[k].t + '</h2><div class="fila"><button class="btn peq" id="pvPdf">📄 PDF</button><button class="btn sec peq" id="mX">Cerrar</button></div></div><iframe id="pvF" title="Vista previa" style="width:100%;height:72vh;border:1px solid var(--line);border-radius:10px;background:#fff"></iframe>');
+      $('modal').style.maxWidth = '920px'; $('pvF').srcdoc = html.replace('<body>', '<body style="padding:18px">');
+      $('mX').onclick = cerrar;
+      $('pvPdf').onclick = function () { cerrar(); var bb = document.querySelector('[data-lis="' + k + '"]'); if (bb) bb.click(); };
+    }).catch(function (er) { libre(b); falla(er); }); }; });
   document.querySelectorAll('[data-lis]').forEach(function (b) { b.onclick = function () {
-    var k = b.getAttribute('data-lis'), L = LISTADOS[k], e = S.ev.evento; ocupado(b, 'Armando…');
-    FzPdf.generar({ titulo: L[0], sub: e.nombre + (subEv() ? ' · ' + subEv() : ''), marca: !!e.firma_fonzi, cuerpo: L[2](), nombre: L[0] + ' - ' + e.nombre,
-      pedir: adm ? function () { return rpc('panel_pdf_pedir', { p_evento: e.id }); } : null })
-      .then(function (r) { libre(b); toast(r.drive ? '✓ PDF guardado en el Drive y descargado' : 'Se abrió para imprimir o guardar como PDF', false, 4000); }).catch(function (er) { libre(b); falla(er); }); }; });
+    var k = b.getAttribute('data-lis'), e = S.ev.evento, d = docL(k); ocupado(b, 'Armando…');
+    d.pedir = adm ? function () { return rpc('panel_pdf_pedir', { p_evento: e.id }); } : null;
+    FzPdf.generar(d).then(function (r) { libre(b); toast(r.drive ? '✓ PDF guardado en el Drive y descargado' : 'Se abrió para imprimir o guardar como PDF', false, 4000); }).catch(function (er) { libre(b); falla(er); }); }; });
 }
 // ───────── arranque ─────────
 if (!window.FZ || /PEGAR/.test(FZ.url)) verLogin('<div class="aviso mal">Falta configurar la conexión (config.js).</div>');
