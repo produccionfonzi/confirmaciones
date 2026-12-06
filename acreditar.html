@@ -20,7 +20,7 @@
   .btn:disabled { opacity: .5; }
   input { padding: 13px 14px; border: 1px solid #D6D2CA; border-radius: 12px; background: #fff; color: var(--txt); font-size: 17px; width: 100%; min-width: 0; }
   .chip { display: inline-block; padding: 3px 9px; border-radius: 99px; font-size: 12.5px; font-weight: 700; background: #F0EEEA; color: #3A3A3E; white-space: nowrap; }
-  .chip.ok { background: var(--okCl); color: var(--ok); } .chip.av { background: var(--avCl); color: var(--av); } .chip.mal { background: var(--malCl); color: var(--mal); } .chip.az { background: var(--azCl); color: var(--az); } .chip.na { background: #FFE7CC; color: #8A4A00; }
+  .chip.ok { background: var(--okCl); color: var(--ok); } .chip.av { background: var(--avCl); color: var(--av); } .chip.mal { background: var(--malCl); color: var(--mal); } .chip.az { background: var(--azCl); color: var(--az); } .chip.na { background: #FFE7CC; color: #8A4A00; } .chip.cer { background: #EDE4F7; color: #4B2C7A; font-weight: 800; }
   .ayuda { font-size: 14px; color: var(--sub); }
   /* login */
   .login { max-width: 400px; margin: 10vh auto 0; text-align: center; display: flex; flex-direction: column; gap: 12px; padding: 0 20px; }
@@ -279,6 +279,8 @@ function refrescar() {
 function chips(p, largo) {
   var h = '';
   if (p.mesa) h += '<span class="chip">Mesa ' + esc(p.mesa) + '</span>';
+  if (p.silla) h += '<span class="chip cer">⛪ Ceremonia: ' + esc(p.silla) + '</span>';   // v0.35: lugar en la ceremonia
+  if (p.ubic) h += '<span class="chip">📍 ' + esc(p.ubic) + '</span>';
   if (p.restr && p.restr.length) h += '<span class="chip na">' + esc(p.restr.join(', ') + (p.otra ? ': ' + p.otra : '')) + '</span>';
   if (p.menor || (p.cat && p.cat !== 'Adulto')) h += '<span class="chip">' + catP(p) + '</span>';
   if (p.momento) h += '<span class="chip az">' + esc(MOM[p.momento] || p.momento) + '</span>';
