@@ -1421,6 +1421,25 @@ function resumenL(ps) {
   var r = ps.filter(function (x) { return restrTxt(x.i); }).length;
   return '<b>' + ps.length + ' personas</b>' + (cs.length > 1 ? ' (' + cs.join(', ') + ')' : '') + (r ? ' · ' + r + ' con restricción / menú' : '');
 }
+/* Conteo al pie de cada listado: invitados (todos, también ceremonia / after) y MENÚS (lo que se le cobra al cliente: solo los que cenan).
+   Menú adulto = adultos y adolescentes sin restricción · Menú infantil = niños sin restricción · cada menú especial aparte (lo tenga quien lo tenga). */
+function conteoL(ps) {
+  var E = FzPdf.esc, mom = {}, sc = 0, M = { ad: 0, inf: 0, sin: 0, esp: {}, n: 0 };
+  ps.forEach(function (x) { var i = x.i, k = i.momento || ''; mom[k] = (mom[k] || 0) + 1; if (x.sc) sc++;
+    if (!comePlato(i)) return; M.n++; var r = restrTxt(i), c = catDe(i);
+    if (/^otra: *men[uú] *(infantil|de ni[ñn]os?|kids)\.?$/i.test(r)) { r = ''; c = 'Niño'; }   // "Otra: Menú infantil" = menú infantil
+    if (r) { var e = M.esp[r] = M.esp[r] || { n: 0, men: 0 }; e.n++; if (c !== 'Adulto') e.men++; }
+    else if (c === 'Niño') M.inf++; else if (c === 'Menor') M.sin++; else M.ad++; });
+  function f(t, n, cl, nota) { return '<tr' + (cl ? ' class="' + cl + '"' : '') + '><td>' + t + (nota ? ' <span class="con">' + nota + '</span>' : '') + '</td><td class="c" style="width:60px">' + n + '</td></tr>'; }
+  var h = '<div class="bloque" style="margin-top:14px"><table class="pl" style="width:62%"><thead><tr>' + th('Conteo') + th('Cant.', 'c', '60px') + '</tr></thead><tbody>';
+  h += f('<b>Invitados totales</b>', '<b>' + ps.length + '</b>', '', sc ? '(incluye ' + sc + ' sin confirmar)' : '');
+  if (Object.keys(mom).length > 1 || !mom['']) MOMENTOS.forEach(function (m) { if (mom[m[0]]) h += f('&nbsp;&nbsp;' + E(m[1]) + (comePlato({ momento: m[0] }) ? '' : ' <span class="con">(no cena)</span>'), mom[m[0]]); });
+  h += '<tr class="sep"><td colspan="2"></td></tr>' + f('Menús (cubiertos a cobrar)', M.n, 'tot', '— solo los que cenan');
+  if (M.ad) h += f('&nbsp;&nbsp;Menú adulto', M.ad); if (M.inf) h += f('&nbsp;&nbsp;Menú infantil', M.inf);
+  if (M.sin) h += f('&nbsp;&nbsp;Menores sin categoría', M.sin, '', '(definir si es adulto o infantil)');
+  Object.keys(M.esp).sort(function (a, b) { return M.esp[b].n - M.esp[a].n || a.localeCompare(b, 'es'); }).forEach(function (k) { var e = M.esp[k]; h += f('&nbsp;&nbsp;' + E(k), e.n, '', e.men ? '(' + e.men + (e.men === 1 ? ' menor)' : ' menores)') : ''); });
+  return h + '</tbody></table></div>';
+}
 /* o = opciones elegidas en la pantalla (sinResp, grupo) */
 var LISTADOS = {
   ingreso: { t: 'Listado de ingreso', d: 'Para la puerta: por apellido, con N°, mesa, categoría, menú y casilla para tildar. Separado por letra para encontrar rápido.',
@@ -1434,7 +1453,7 @@ var LISTADOS = {
         h += '<tr><td class="n">' + (++n) + '</td>' + tdAp(x) + tdNom(x) + (hm ? '<td class="c"><b>' + FzPdf.esc(mesaCorta(x.i)) + '</b></td>' : '') + '<td class="c">' + FzPdf.esc(catCorta(x.i)) + '</td>' + tdMenu(x.i) +
           (o.grupo ? '<td class="con">' + FzPdf.esc(x.g.nombre) + '</td>' : '') + '<td class="ok"></td></tr>';
       });
-      return { resumen: resumenL(ps), cuerpo: ps.length ? h + '</tbody></table>' : '<p>No hay invitados confirmados.</p>' };
+      return { resumen: resumenL(ps), cuerpo: ps.length ? h + '</tbody></table>' + conteoL(ps) : '<p>No hay invitados confirmados.</p>' };
     } },
   mesas: { t: 'Listado de mesas', d: 'Como el listado de siempre: un bloque por mesa (MP, M1, M2…) con apellido, nombre, cantidad, adultos / menores, menú y el total de cada mesa.',
     op: [['sinResp', 'Sumar a los que todavía no respondieron']],
@@ -1452,7 +1471,7 @@ var LISTADOS = {
       var h = ms.filter(function (m) { return (por[m.id] || []).length; }).map(function (m) { return bloque(etqMesa(m), etqMesa(m), por[m.id], m.lugares); }).join('');
       if (sin.length) h += bloque(c.on && ms.length ? 'S/M' : 'N°', '', sin, 0).replace('<table class="pl">', (c.on && ms.length ? '<div class="gen2"><b>Sin mesa asignada</b></div>' : '') + '<table class="pl">');
       if (otros.length) h += '<div class="gen2"><b>No cenan</b> (solo ceremonia / after)</div>' + bloque('—', '', otros, 0);
-      return { resumen: resumenL(ps) + (ms.length ? ' · ' + ms.filter(function (m) { return (por[m.id] || []).length; }).length + ' mesas' : ''), cuerpo: h || '<p>No hay invitados confirmados.</p>' };
+      return { resumen: resumenL(ps) + (ms.length ? ' · ' + ms.filter(function (m) { return (por[m.id] || []).length; }).length + ' mesas' : ''), cuerpo: h ? h + conteoL(ps) : '<p>No hay invitados confirmados.</p>' };
     } },
   restricciones: { t: 'Restricciones alimentarias', d: 'Para el catering: cada restricción con quién la tiene, mesa, categoría y detalle. Solo los que cenan.',
     op: [],
@@ -1466,7 +1485,7 @@ var LISTADOS = {
           xs.map(function (x, j) { return '<tr><td class="n">' + (j + 1) + '</td>' + tdAp(x) + tdNom(x) + (hm ? '<td class="c"><b>' + E(mesaCorta(x.i)) + '</b></td>' : '') + '<td class="c">' + E(catCorta(x.i)) + '</td><td>' + E(x.i.restriccion_otra || '') + '</td></tr>'; }).join('') +
           '<tr class="tot"><td></td><td>Total</td><td class="c">' + xs.length + '</td>' + (hm ? '<td></td>' : '') + '<td></td><td></td></tr></tbody></table>';
       }).join('');
-      return { resumen: ks.map(function (k) { return E(k) + ': <b>' + por[k].length + '</b>'; }).join(' · '), cuerpo: cuerpo };
+      return { resumen: ks.map(function (k) { return E(k) + ': <b>' + por[k].length + '</b>'; }).join(' · '), cuerpo: cuerpo + conteoL(ps) };
     } },
   catering: { t: 'Resumen para el catering', d: 'Platos por mesa: adultos, menores y restricciones de cada mesa, con el total.',
     op: [],
@@ -1480,7 +1499,7 @@ var LISTADOS = {
       function rs(o) { return Object.keys(o).map(function (r) { return o[r] + ' ' + E(r); }).join(' · '); }
       return { resumen: '<b>' + T.n + ' platos</b>' + (Object.keys(T.r).length ? ' · ' + rs(T.r) : ''), cuerpo: ps.length ? '<table class="pl"><thead><tr>' + th('Mesa', 'c', '40px') + th('Platos', 'c', '44px') + cats.map(function (k) { return th(k[1], 'c', '50px'); }).join('') + th('Restricciones / menú especial') + '</tr></thead><tbody>' +
         orden.map(function (k) { var p = por[k]; return '<tr><td class="c"><b>' + E(k) + '</b></td><td class="c"><b>' + p.n + '</b></td>' + cats.map(function (q) { return '<td class="c">' + (p.c[q[0]] || '') + '</td>'; }).join('') + '<td class="' + (Object.keys(p.r).length ? 'r' : '') + '">' + rs(p.r) + '</td></tr>'; }).join('') +
-        '<tr class="tot"><td class="c">Total</td><td class="c">' + T.n + '</td>' + cats.map(function (q) { return '<td class="c">' + (T.c[q[0]] || '') + '</td>'; }).join('') + '<td>' + rs(T.r) + '</td></tr></tbody></table>' : '<p>No hay invitados confirmados que cenen.</p>' };
+        '<tr class="tot"><td class="c">Total</td><td class="c">' + T.n + '</td>' + cats.map(function (q) { return '<td class="c">' + (T.c[q[0]] || '') + '</td>'; }).join('') + '<td>' + rs(T.r) + '</td></tr></tbody></table>' + conteoL(confirmados(false)) : '<p>No hay invitados confirmados que cenen.</p>' };
     } }
 };
 function opcL(k) { var o = {}; LISTADOS[k].op.forEach(function (x) { var el = document.querySelector('[data-lo="' + k + '|' + x[0] + '"]'); o[x[0]] = !!(el && el.checked); }); return o; }
