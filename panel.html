@@ -56,6 +56,7 @@
     .pp tbody td { border: 0; padding: 0; background: none !important; box-shadow: none !important; } .pp td.ppA, .pp td.ppN { font-size: 15.5px; } .pp td.ppN { flex: 1 1 auto; } .pp td.ppG { flex: 1 1 55%; order: 6; }
     .pp td.ppR:empty, .pp td.ppM:empty { display: none; } .pp td.ppR { order: 8; flex-basis: 100%; font-size: 13px; } .pp td.ppB { order: 7; margin-left: auto; }
     .pp tr.fp.si { background: #E4F5E9; box-shadow: inset 4px 0 0 #1F8A4C; } .pp tr.fp.no { background: #FCEFED; box-shadow: inset 4px 0 0 #D9776B; } .pp tr.fp.pend { background: #FFFDF8; } }
+  .qrT { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; } .qrT img { width: 100%; max-width: 260px; align-self: center; image-rendering: pixelated; } @media (max-width: 600px) { .qrT { grid-template-columns: 1fr; } }
   .qChips { gap: 6px; } .chip.qk { border: 1px solid var(--line); background: #fff; cursor: pointer; font: inherit; font-size: 12.5px; padding: 5px 10px; } .chip.qk b { margin-left: 3px; } .chip.qk.on { background: var(--txt); color: #fff; border-color: var(--txt); }
   .qInfo a { margin-left: 8px; font-weight: 600; color: inherit; }
   .cbD { font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: .5px; color: var(--sub); padding: 12px 0 4px; border-bottom: 1px solid var(--line2); }
@@ -304,7 +305,7 @@ function pintarEvento() {
   var e = S.ev.evento, r = resumen();
   var h = '<div class="fila entre"><div>' + (S.yo.eventos.length > 1 || S.yo.admin ? '<a href="#" id="volver" style="font-weight:600;text-decoration:none;color:var(--acTx)">← Eventos</a>' : '') +
     '<h1 style="margin-top:6px">' + esc(e.nombre) + '</h1><p class="sub">' + fCorta(e.fecha) + (e.salon ? ' · ' + esc(e.salon) : '') + (e.cerrado ? ' · <span class="chip mal">Confirmaciones cerradas</span>' : '') + '</p></div>' +
-    '<div class="fila">' + (S.ev.admin && S.ev.grupos[0] ? '<a class="btn sec" target="_blank" rel="noopener" href="' + esc(linkDe(S.ev.grupos[0])) + '">Ver invitación ↗</a>' : '') + (S.ev.admin ? '<a class="btn sec" href="acreditar.html?e=' + e.id + '">Acreditación ↗</a>' : '') + '<button class="btn sec" id="bExp">Descargar Excel</button></div></div>' +
+    '<div class="fila">' + (S.ev.admin && S.ev.grupos[0] ? '<a class="btn sec" target="_blank" rel="noopener" href="' + esc(linkDe(S.ev.grupos[0])) + '">Ver invitación ↗</a>' : '') + (S.ev.admin ? '<a class="btn sec" href="acreditar.html?e=' + e.id + '">Acreditación ↗</a>' : '') + (S.ev.admin && !PUB ? '<button class="btn sec" id="bQrT" title="QR para abrir la acreditación en las tablets">📱 QR tablets</button>' : '') + '<button class="btn sec" id="bExp">Descargar Excel</button></div></div>' +
     '<div class="nums"><div><b>' + r.inv + '</b><span>invitados</span></div><div class="nSi"><b>' + r.si + '</b><span>confirmados' + (r.men ? ' (' + ['Adolescente', 'Niño', 'Menor'].filter(function (c) { return r.cat[c]; }).map(function (c) { return r.cat[c] + ' ' + (r.cat[c] === 1 ? CAT_UNO[c] : CAT_PL[c]); }).join(', ') + ')' : '') + '</span>' + (Object.keys(r.mom).length ? '<small style="display:block;font-size:12px;color:#2D4A7A;margin-top:3px">' + MOMENTOS.filter(function (o) { return r.mom[o[0]]; }).map(function (o) { return r.mom[o[0]] + ' ' + o[1].toLowerCase(); }).join(' · ') + '</small>' : '') + '</div>' +
     (r.platos !== r.si ? '<div class="nSi" title="Confirmados que cuentan como plato (se configura en Personalizar)"><b>' + r.platos + '</b><span>platos (cena)' + (r.platosMen ? ' · ' + r.platosMen + ' menores' : '') + '</span></div>' : '') +
     '<div class="nNo"><b>' + r.no + '</b><span>no van</span></div><div class="nPe"><b>' + r.pend + '</b><span>sin respuesta</span></div>' + (r.ing ? '<div class="nSi"><b>' + r.ing + '</b><span>ingresaron</span></div>' : '') + '<div><b>' + r.gResp + '/' + r.gTot + '</b><span>grupos respondieron</span></div></div>' +
@@ -316,6 +317,7 @@ function pintarEvento() {
   if ($('volver')) $('volver').onclick = function (x) { x.preventDefault(); inicio(); };
   marcaVista();
   $('bExp').onclick = exportar;
+  if ($('bQrT')) $('bQrT').onclick = modalTablets;
   document.querySelectorAll('[data-rs]').forEach(function (b) { b.onclick = function () { var k = b.getAttribute('data-rs'); S.rs = S.rs === k ? '' : k; pintarEvento(); }; });
   document.querySelectorAll('[data-t]').forEach(function (b) { b.classList.toggle('on', b.getAttribute('data-t') === S.tab); b.onclick = function () { S.tab = b.getAttribute('data-t'); pintarEvento(); }; });
   if (S.ev.admin) cargarPedidos();
@@ -790,7 +792,7 @@ function tabAdmin() {
       e.puerta_token = r.token; e.puerta_pin = r.pin;
       if (!r.token) { $('pta').innerHTML = '<p class="ayuda">Desactivado.</p><button class="btn sec" id="ptaV" style="align-self:flex-start">Crear link y PIN</button>'; $('ptaV').onclick = function () { puerta('nuevo'); }; return; }
       var l = linkAcr() + '#p=' + r.token, msg = 'Acreditación ' + e.nombre + '\n' + l + '\nPIN: ' + r.pin;
-      $('pta').innerHTML = '<input readonly value="' + esc(l) + '" onclick="this.select()"><div style="font-size:26px;font-weight:800;letter-spacing:6px">PIN ' + esc(r.pin) + '</div>' +
+      $('pta').innerHTML = '<input readonly value="' + esc(l) + '" onclick="this.select()"><img alt="QR de la puerta" src="' + qrImagen(l, 220) + '" style="width:180px;height:180px;align-self:flex-start"><div style="font-size:26px;font-weight:800;letter-spacing:6px">PIN ' + esc(r.pin) + '</div>' +
         '<div class="fila"><a class="btn sec" target="fonziwa" href="' + esc(waBase() + 'text=' + encodeURIComponent(msg)) + '">WhatsApp</a><button class="btn sec" id="ptaN">Cambiar link y PIN</button><button class="btn rojo" id="ptaX">Desactivar</button></div>';
       $('ptaN').onclick = function () { if (confirm('El link y el PIN anteriores dejan de andar. ¿Seguir?')) puerta('nuevo'); };
       $('ptaX').onclick = function () { if (confirm('¿Desactivar el link de la puerta?')) puerta('quitar'); };
@@ -1507,6 +1509,44 @@ function tabListados() {
     d.pedir = adm ? function () { return rpc('panel_pdf_pedir', { p_evento: e.id }); } : null;
     FzPdf.generar(d).then(function (r) { libre(b); marcarListado(LISTADOS[k].t); toast(r.drive ? '✓ PDF guardado en el Drive y descargado' : 'Se abrió para imprimir o guardar como PDF', false, 4000); }).catch(function (er) { libre(b); falla(er); }); }; });
 }
+// ───────── QR PARA ABRIR LA ACREDITACIÓN EN LAS TABLETS ─────────
+/* Imagen (data URL) del QR de un texto, dibujada acá mismo (sirve para pantalla y para imprimir) */
+function qrImagen(texto, px) {
+  var q = qrcode(0, 'M'); q.addData(texto); q.make();
+  var n = q.getModuleCount(), cel = Math.max(2, Math.floor((px || 360) / (n + 8))), lado = cel * (n + 8), c = document.createElement('canvas'), x = c.getContext('2d');
+  c.width = c.height = lado; x.fillStyle = '#fff'; x.fillRect(0, 0, lado, lado); x.fillStyle = '#000';
+  for (var r = 0; r < n; r++) for (var k = 0; k < n; k++) if (q.isDark(r, k)) x.fillRect((k + 4) * cel, (r + 4) * cel, cel, cel);
+  return c.toDataURL('image/png');
+}
+function linkTabletUsuario() { return linkAcr() + '?e=' + S.ev.evento.id; }
+function linkTabletPin() { var e = S.ev.evento; return e.puerta_token ? linkAcr() + '#p=' + e.puerta_token : ''; }
+function modalTablets() {
+  var e = S.ev.evento;
+  function pintarM() {
+    var lp = linkTabletPin();
+    abrir('<div class="fila entre"><h2>QR para las tablets</h2><button class="btn sec peq" id="mX">Cerrar</button></div>' +
+      '<p class="ayuda" style="margin:0">Escaneás el QR con la cámara de la tablet o el celu y se abre la acreditación de <b>' + esc(e.nombre) + '</b>. Después podés tocar "Agregar a inicio" para dejarla como app.</p>' +
+      '<div class="qrT"><div class="card"><h3>Con usuario de Fonzi</h3><img alt="QR acreditación con usuario" src="' + qrImagen(linkTabletUsuario(), 320) + '"><p class="ayuda" style="margin:0">Entran con su usuario y contraseña y queda abierto este evento.</p>' +
+        '<button class="btn sec peq" data-cpl="u">Copiar link</button></div>' +
+      '<div class="card"><h3>Sin usuario: link + PIN</h3>' + (lp ? '<img alt="QR acreditación con PIN" src="' + qrImagen(lp, 320) + '"><div style="font-size:24px;font-weight:800;letter-spacing:5px;text-align:center">PIN ' + esc(e.puerta_pin) + '</div><p class="ayuda" style="margin:0">Para tablets compartidas o staff sin usuario. Piden el PIN la primera vez.</p><button class="btn sec peq" data-cpl="p">Copiar link</button>'
+        : '<p class="ayuda" style="margin:0">Todavía no hay link con PIN para este evento.</p><button class="btn" id="qtPin">Crear link y PIN</button>') + '</div></div>' +
+      '<div class="fila entre"><label class="chk"><input type="checkbox" id="qtConPin">Imprimir el PIN en la hoja</label><button class="btn" id="qtImp">🖨 Imprimir hoja con los QR</button></div>' +
+      '<p class="ayuda" style="margin:0">Ojo: si pegás la hoja a la vista de los invitados, imprimila <b>sin</b> el PIN y pasáselo al staff por WhatsApp.</p>');
+    $('mX').onclick = cerrar;
+    document.querySelectorAll('[data-cpl]').forEach(function (b) { b.onclick = function () { copiar(b.getAttribute('data-cpl') === 'u' ? linkTabletUsuario() : linkTabletPin()); }; });
+    if ($('qtPin')) $('qtPin').onclick = function () { var b = this; ocupado(b, ''); rpc('admin_puerta', { p_evento: e.id, p_accion: 'nuevo' }).then(function (r) { e.puerta_token = r.token; e.puerta_pin = r.pin; pintarM(); }).catch(function (er) { libre(b); falla(er); }); };
+    $('qtImp').onclick = function () {
+      var E = FzPdf.esc, lp2 = linkTabletPin(), conPin = $('qtConPin').checked;
+      function bloque(t, img, pie) { return '<td style="width:50%;text-align:center;vertical-align:top;padding:10px;border:1px solid #8E8E8E"><div style="font-size:16px;font-weight:bold;margin-bottom:6px">' + t + '</div><img src="' + img + '" style="width:240px;height:240px"><div style="font-size:12px;margin-top:6px">' + pie + '</div></td>'; }
+      var cuerpo = '<table style="width:100%;border-collapse:collapse;margin-top:10px"><tr>' + bloque('Con usuario de Fonzi', qrImagen(linkTabletUsuario(), 600), 'Entrá con tu usuario y contraseña.') +
+        (lp2 ? bloque('Sin usuario (con PIN)', qrImagen(lp2, 600), conPin ? '<b style="font-size:22px;letter-spacing:4px">PIN ' + E(e.puerta_pin) + '</b>' : 'El PIN te lo pasa el coordinador.') : '') + '</tr></table>' +
+        '<p style="margin-top:14px;font-size:12px">1. Abrí la cámara y apuntá al QR. 2. Tocá el link que aparece. 3. Para dejarla como app: Compartir → Agregar a inicio.</p>';
+      FzPdf.generar({ titulo: 'Acreditación — ' + e.nombre, sub: subEv(), marca: !!e.firma_fonzi, modelo: true, cuerpo: cuerpo, resumen: 'Para abrir la acreditación en las tablets y celulares del staff', pedir: null });
+    };
+  }
+  pintarM();
+}
+
 // ───────── BUSCADOR INTELIGENTE: palabras como "ceremonia", "after", "vegetariano", "mesa 5", "sin qr" filtran por ese dato ─────────
 function norm2(s) { return String(s == null ? '' : s).normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/\s+/g, ' ').trim(); }
 /** Si lo que se escribió es una palabra clave devuelve { t: 'Ceremonia: solo va a la ceremonia', f: function (i, g), g: true si es por grupo }; si no, null. */
