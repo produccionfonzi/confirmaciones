@@ -227,12 +227,18 @@ function partes(det) { // "▶ EN PARALELO 19.30 hs — …" queda resaltado apa
 }
 function horaTarea(k, L) {
   if (k.cuando === 'A la hora') return horaNum(k.hora) != null ? k.hora : '';
-  var m = k.momento ? L.filter(function (x) { return String(x.t.momento).toLowerCase() === String(k.momento || '').toLowerCase(); })[0] : L[0]; if (!m) return '';   // sin momento = el inicio (primer momento del timing)
+  var km = normT(k.momento), m = k.momento ? (L.filter(function (x) { return normT(x.t.momento) === km; })[0] || L.filter(function (x) { return normT(x.t.momento).indexOf(km) >= 0; })[0]) : L[0]; if (!m) return '';   // sin momento = el inicio (primer momento del timing)
   var d = k.cuando === 'Antes de' ? new Date(m.real - (k.min || 0) * 60000) : k.cuando === 'Después de' ? new Date(+(m.fin || m.real) + (k.min || 0) * 60000) : k.cuando === 'Al empezar' ? m.real : null;
   return d ? hhmm(d) : '';
 }
-function esMia(k) { var r = String(k.responsables || '').toLowerCase(); if (!r.trim()) return true; var yo = String(D.yo).replace(/ \(PIN\)$/, '').toLowerCase(), pu = String(D.mio && D.mio.puesto || '').toLowerCase();
-  return r.split(/[,/y]+/).some(function (x) { x = x.trim(); return x && (yo.indexOf(x) >= 0 || x.indexOf(yo.split(' ')[0]) >= 0 || (pu && (pu.indexOf(x) >= 0 || x.indexOf(pu) >= 0)) || /todos|staff/.test(x)); }); }
+function normT(t) { return String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim(); }
+function raiz(t) { return normT(t).replace(/(es|s)$/, ''); }
+function areasDe(k) { return String(k.responsables || '').split(/\s*[,\/]\s*/).map(function (x) { return x.trim(); }).filter(Boolean); }
+function encDe(area) { var E = D.encargados || {}, k = Object.keys(E).filter(function (x) { return normT(x) === normT(area); })[0]; return k ? E[k] : ''; }
+function esMia(k) { var as = areasDe(k); if (!as.length) return true; var yo = normT(String(D.yo).replace(/ \(PIN\)$/, '')), pu = raiz(D.mio && D.mio.puesto || '');
+  return as.some(function (a) { var x = normT(a), en = normT(encDe(a)); if (en) return en === yo || (yo && en.split(' ')[0] === yo.split(' ')[0] && yo.indexOf(en) >= 0);
+    return yo.indexOf(x) >= 0 || (yo && x.indexOf(yo.split(' ')[0]) >= 0) || (pu && (pu.indexOf(raiz(a)) >= 0 || raiz(a).indexOf(pu) >= 0)) || /todos|staff|equipo/.test(x); }); }
+function respTxt(k) { return areasDe(k).map(function (a) { var e = encDe(a); return a + (e ? ' · ' + e : ''); }).join(', '); }
 
 /* ───────── vistas ───────── */
 function pintar() {
@@ -259,6 +265,8 @@ function vAhora() {
   h += '<div class="card ahora" id="reloj"></div>';
   h += '<div id="atrasadas"></div><div id="proximas"></div>';
   var tm = D.tareas.filter(function (k) { return !k.hecho && (D.admin || esMia(k)); }), tc = tm.filter(function (k) { return k.clave; }).length;
+  var dvF = aDevolver().filter(function (r) { return !r.devuelto_at; }), esRem = /remito/i.test(String(D.mio && D.mio.puesto || '')) || D.tareas.some(function (k) { return /devolv/i.test(k.tarea) && esMia(k) && !k.hecho; });
+  if (dvF.length && (D.admin || esRem)) h += '<div class="card noimp" style="flex-direction:row;align-items:center;gap:10px;border-color:var(--oro)"><div class="tx"><b>🔁 Faltan devolver ' + dvF.length + ' cosa' + (dvF.length > 1 ? 's' : '') + ' del cliente</b><small>' + dvF.slice(0, 4).map(function (r) { return esc(r.item); }).join(' · ') + (dvF.length > 4 ? '…' : '') + '</small></div><button class="btn sec peq" id="irDv">Ver</button></div>';
   if (D.tareas.length) h += '<div class="card noimp" style="flex-direction:row;align-items:center;gap:10px"><div class="tx"><b>' + (tm.length ? (D.admin ? 'Faltan ' : 'Te faltan ') + tm.length + ' tarea' + (tm.length > 1 ? 's' : '') : '✓ ' + (D.admin ? 'Todas las tareas hechas' : 'Hiciste todas tus tareas')) + '</b>' +
     (tc ? '<small style="color:var(--mal);font-weight:700">' + tc + ' clave' + (tc > 1 ? 's' : '') + '</small>' : '') + '</div><button class="btn sec peq" id="irT">Ver tareas</button></div>';
   h += '<div class="card"><div class="fila"><h3>Timing</h3><span class="sp"></span><button class="btn sec peq noimp" id="tEd">Editar</button><button class="btn sec peq noimp" id="tImp">📄 PDF</button></div>';
@@ -274,7 +282,7 @@ function vAhora() {
   h += '</div>';
   $('vista').innerHTML = h; enganchesAsis(); pintarReloj();
   if ($('tPl0')) $('tPl0').onclick = plantillas;
-  $('tEd').onclick = function () { EDIT_T = true; pintar(); }; if ($('irT')) $('irT').onclick = function () { TAB = 'tareas'; FILTRO = D.admin ? 'pend' : 'mias'; pintar(); window.scrollTo(0, 0); }; $('tImp').onclick = function () { pdf('timing', this); };
+  $('tEd').onclick = function () { EDIT_T = true; pintar(); }; if ($('irDv')) $('irDv').onclick = function () { TAB = 'remitos'; pintar(); window.scrollTo(0, 0); }; if ($('irT')) $('irT').onclick = function () { TAB = 'tareas'; FILTRO = D.admin ? 'pend' : 'mias'; pintar(); window.scrollTo(0, 0); }; $('tImp').onclick = function () { pdf('timing', this); };
   document.querySelectorAll('[data-emp]').forEach(function (b) { b.onclick = function () { mandar('ev_empezo', { p_id: b.getAttribute('data-emp'), p_ahora: true }, '✓ Arrancó: el resto se corre', true); }; });
   document.querySelectorAll('[data-reset]').forEach(function (b) { b.onclick = function () { mandar('ev_empezo', { p_id: b.getAttribute('data-reset'), p_ahora: false }, 'Volvió a la hora del plan', true); }; });
 }
@@ -312,11 +320,11 @@ function atrasada(k, L) { if (k.hecho) return false; var hh = horaTarea(k, L); i
 function filaTarea(k, L) {
   var hh = horaTarea(k, L), cu = cuandoTxt(k), ps = pasosDe(k), ok = ps.filter(function (x) { return x.ok; }).length, at = atrasada(k, L);
   if (ps.length) return '<div class="tarea' + (k.hecho ? ' hecha' : '') + (at ? ' tarde' : '') + '"><span class="pz' + (k.hecho ? ' ok' : '') + '">' + (k.hecho ? '✓' : ok + '/' + ps.length) + '</span><span class="tx"><b>' + esc(k.tarea) + '</b>' + (k.clave ? ' <span class="chip mal">Clave</span>' : '') + (at ? ' <span class="chip mal">Atrasada</span>' : '') +
-    '<small>' + esc(cu) + (hh && k.cuando !== 'A la hora' ? ' · ' + hh : '') + (k.responsables ? ' · 👤 ' + esc(k.responsables) : '') + '</small>' + (k.detalle ? '<small style="white-space:pre-line">' + esc(k.detalle) + '</small>' : '') +
+    '<small>' + esc(cu) + (hh && k.cuando !== 'A la hora' ? ' · ' + hh : '') + (k.responsables ? ' · 👤 ' + esc(respTxt(k)) : '') + '</small>' + (k.detalle ? '<small style="white-space:pre-line">' + esc(k.detalle) + '</small>' : '') +
     '<span class="pasos">' + ps.map(function (x, i) { return '<label class="paso' + (x.ok ? ' ok' : '') + '"><input type="checkbox" data-tp="' + esc(k.id) + '|' + i + '"' + (x.ok ? ' checked' : '') + '><span>' + esc(x.t) + (x.ok && x.por ? '<small>' + esc(x.por) + (x.at ? ' · ' + hhmm(x.at) : '') + '</small>' : '') + '</span></label>'; }).join('') + '</span>' +
     (k.hecho ? '<small>✓ Completa · ' + esc(k.hecho_por) + (k.hecho_at ? ' · ' + hhmm(k.hecho_at) : '') + '</small>' : '') + '</span>' + (TAB === 'tareas' ? '<button class="x noimp" data-ted="' + esc(k.id) + '" title="Editar">✎</button>' : '') + '</div>';
   return '<label class="tarea' + (k.hecho ? ' hecha' : '') + (at ? ' tarde' : '') + '"><input type="checkbox" data-tk="' + esc(k.id) + '"' + (k.hecho ? ' checked' : '') + '><span class="tx"><b>' + esc(k.tarea) + '</b>' + (k.clave ? ' <span class="chip mal">Clave</span>' : '') + (at ? ' <span class="chip mal">Atrasada</span>' : '') +
-    '<small>' + esc(cu) + (hh && k.cuando !== 'A la hora' ? ' · ' + hh : '') + (k.responsables ? ' · 👤 ' + esc(k.responsables) : '') + (k.lleva ? ' · lleva ' + k.lleva + ' min' : '') + '</small>' +
+    '<small>' + esc(cu) + (hh && k.cuando !== 'A la hora' ? ' · ' + hh : '') + (k.responsables ? ' · 👤 ' + esc(respTxt(k)) : '') + (k.lleva ? ' · lleva ' + k.lleva + ' min' : '') + '</small>' +
     (k.detalle ? '<small style="white-space:pre-line">' + esc(k.detalle) + '</small>' : '') + (k.hecho ? '<small>✓ ' + esc(k.hecho_por) + (k.hecho_at ? ' · ' + hhmm(k.hecho_at) : '') + '</small>' : '') + '</span>' +
     (TAB === 'tareas' ? '<button class="x noimp" data-ted="' + esc(k.id) + '" title="Editar">✎</button>' : '') + '</label>';
 }
@@ -350,9 +358,23 @@ function vTimingEditar() {
 }
 
 /* Plantillas de timing (con sus tareas): se cargan corriendo los horarios a la hora de inicio que digas */
-function plantillas() {
+function plantillas(solo) {
   rpc('ev_plantillas', { p_evento: EV, a: ACC }).then(function (r) {
     var ini = (D.timing[0] && D.timing[0].hora) || '';
+    var AR = r.plantillas.filter(function (p) { return p.tipo === 'Área' || !p.timing.length; }); r.plantillas = r.plantillas.filter(function (p) { return AR.indexOf(p) < 0; });
+    if (solo === 'areas') {
+      var ya = {}; D.tareas.forEach(function (k) { areasDe(k).forEach(function (a) { ya[normT(a)] = 1; }); });
+      modal('<div class="fila"><h3>Tareas por área</h3><span class="sp"></span><button class="x" id="mX">✕</button></div><div class="ayuda">Elegí las áreas que tiene este evento. Se suman sus tareas con los pasos (las que ya están no se duplican). Después asignás los encargados.</div>' +
+        '<div style="display:grid;grid-template-columns:1fr 1fr;gap:6px">' + AR.map(function (p) { var n = p.nombre.replace(/^Área · /, ''), on = ya[normT(n)];
+          return '<label class="paso' + (on ? ' ok' : '') + '"><input type="checkbox" data-ar="' + p.id + '"' + (on ? ' checked disabled' : '') + '><span>' + esc(n) + '<small>' + p.tareas + ' tarea' + (p.tareas > 1 ? 's' : '') + (on ? ' · ya está' : '') + '</small></span></label>'; }).join('') + '</div>' +
+        '<button class="btn" id="arOk">Sumar las elegidas</button>');
+      $('arOk').onclick = function () { var b = this, ids = [].slice.call(document.querySelectorAll('[data-ar]:checked:not(:disabled)')).map(function (c) { return c.getAttribute('data-ar'); });
+        if (!ids.length) return toast('Elegí al menos un área', true); b.disabled = true; b.innerHTML = '<span class="spin"></span>';
+        ids.reduce(function (pr, id) { return pr.then(function () { return rpc('ev_plantilla_usar', { p_evento: EV, p_id: id, p_desde: '', p_modo: 'sumar', a: ACC }); }); }, Promise.resolve())
+          .then(function () { cerrar(); toast('✓ ' + ids.length + ' área' + (ids.length > 1 ? 's' : '') + ' sumada' + (ids.length > 1 ? 's' : '') + '. Ahora asigná los encargados.'); cargar(); TAB = 'tareas'; FILTRO = 'todas'; })
+          .catch(function (e) { b.disabled = false; b.textContent = 'Sumar las elegidas'; toast(e.message, true); }); };
+      return;
+    }
     modal('<div class="fila"><h3>Plantillas de timing</h3><span class="sp"></span><button class="x" id="mX">✕</button></div>' +
       (r.plantillas.length ? '<label class="c">Arranca a las (corre todos los horarios)<input id="plH" value="' + esc(ini) + '" placeholder="ej. 20:30" inputmode="numeric"></label>' +
         '<div class="ops"><button data-pm="reemplazar" class="on">Reemplazar el timing</button><button data-pm="sumar">Sumar al que hay</button></div>' +
@@ -385,18 +407,21 @@ function versiones() {
 function vTareas() {
   var L = linea(), T = D.tareas.filter(function (k) { return FILTRO === 'todas' || (FILTRO === 'mias' ? esMia(k) : !k.hecho); });
   var gu = D.guias.length;
-  var h = '<div class="card"><div class="fila"><div class="ops"><button data-f="mias"' + (FILTRO === 'mias' ? ' class="on"' : '') + '>Mías</button><button data-f="pend"' + (FILTRO === 'pend' ? ' class="on"' : '') + '>Pendientes</button><button data-f="todas"' + (FILTRO === 'todas' ? ' class="on"' : '') + '>Todas</button></div><span class="sp"></span><button class="btn sec peq noimp" id="kPdf">📄 PDF por responsable</button>' + (D.admin ? '<button class="btn sec peq noimp" id="kMod">Tareas modelo</button>' : '') + '<button class="btn sec peq" id="kN">+ Tarea</button></div>' +
+  var h = '<div class="card"><div class="fila"><div class="ops"><button data-f="mias"' + (FILTRO === 'mias' ? ' class="on"' : '') + '>Mías</button><button data-f="pend"' + (FILTRO === 'pend' ? ' class="on"' : '') + '>Pendientes</button><button data-f="todas"' + (FILTRO === 'todas' ? ' class="on"' : '') + '>Todas</button></div><span class="sp"></span><button class="btn sec peq noimp" id="kPdf">📄 PDF por responsable</button>' + (D.admin ? '<button class="btn sec peq noimp" id="kMod">Tareas por área</button><button class="btn sec peq noimp" id="kEnc">👥 Encargados</button>' : '') + '<button class="btn sec peq" id="kN">+ Tarea</button></div>' +
     (FILTRO === 'mias' && !D.tareas.some(esMia) && D.tareas.length ? '<div class="ayuda">No tenés tareas asignadas. Mirá "Todas".</div>' : '') +
+    '<div class="ayuda" style="background:var(--oroCl);padding:8px 10px;border-radius:10px">💡 Ser encargado de un área no es hacerlo solo: es ser responsable de que se haga. Si hay alguien libre, pedí una mano. Todo se hace en equipo.</div>' +
     (T.length ? '' : '<div class="ayuda">No hay tareas acá.</div>');
   // ordenadas por la hora en que tocan (las de "todo el evento" al principio)
   T = T.slice().sort(function (a, b) { var x = horaTarea(a, L), y = horaTarea(b, L); var nx = x ? horaNum(x) : -1, ny = y ? horaNum(y) : -1; var b0 = L.length ? horaNum(L[0].t.hora) : 0; if (nx >= 0 && nx < b0 - 3) nx += 24; if (ny >= 0 && ny < b0 - 3) ny += 24; return (a.hecho - b.hecho) || nx - ny; });
   h += T.map(function (k) { return filaTarea(k, L); }).join('') + '</div>';
+  if (D.admin || D.tareas.some(function (k) { return /acredit/i.test(k.responsables || '') && esMia(k); })) h += cardImprimir();
   if (gu) h += '<button class="btn sec" id="irG">📋 Guías y listas de chequeo (' + gu + ')</button>';
   $('vista').innerHTML = h; engTareas();
   document.querySelectorAll('[data-f]').forEach(function (b) { b.onclick = function () { FILTRO = b.getAttribute('data-f'); pintar(); }; });
   $('kN').onclick = function () { editarTarea(null); };
   if ($('kPdf')) $('kPdf').onclick = function () { pdf('tareas', this); };
-  if ($('kMod')) $('kMod').onclick = plantillas;
+  if ($('kMod')) $('kMod').onclick = function () { plantillas('areas'); };
+  if ($('kEnc')) $('kEnc').onclick = encargados;
   if ($('irG')) $('irG').onclick = function () { TAB = 'guias'; pintar(); };
 }
 function editarTarea(k) {
@@ -414,6 +439,54 @@ function editarTarea(k) {
   $('kC').onchange = vis; vis();
   $('kOk').onclick = function () { mandar('ev_tarea_guardar', { p: { id: k.id || '', tarea: $('kT').value, responsables: $('kR').value, cuando: $('kC').value, momento: $('kM').value, min: $('kMi').value, hora: $('kH').value, detalle: $('kD').value, lleva: $('kL').value, clave: $('kK').checked, pasos: $('kP').value.split('\n').map(function (x) { return x.trim(); }).filter(Boolean) } }, '✓ Tarea guardada').then(cerrar).catch(function () {}); };
   if ($('kB')) $('kB').onclick = function () { if (confirm('¿Borrar la tarea?')) mandar('ev_tarea_guardar', { p: { id: k.id, borrar: true } }, 'Tarea borrada').then(cerrar).catch(function () {}); };
+}
+/* v0.37: quién es el encargado de cada área en este evento */
+function encargados() {
+  var as = {}; D.tareas.forEach(function (k) { areasDe(k).forEach(function (a) { if (!/todos|staff|equipo/i.test(a)) as[a] = 1; }); }); Object.keys(D.encargados || {}).forEach(function (a) { as[a] = 1; });
+  var L = Object.keys(as).sort(function (a, b) { return a.localeCompare(b, 'es'); }), P = D.staff.map(function (x) { return x.persona; });
+  modal('<div class="fila"><h3>👥 Encargados de cada área</h3><span class="sp"></span><button class="x" id="mX">✕</button></div><div class="ayuda">Cada uno ve en la app sus tareas, y salen con su nombre en el PDF. Las áreas salen de las tareas cargadas.</div>' +
+    '<datalist id="dlP">' + P.map(function (n) { return '<option value="' + esc(n) + '">'; }).join('') + '</datalist>' +
+    (L.length ? L.map(function (a, i) { return '<div class="dos" style="align-items:center"><b>' + esc(a) + '</b><input data-en="' + i + '" list="dlP" value="' + esc(encDe(a)) + '" placeholder="Nombre del equipo"></div>'; }).join('') : '<div class="ayuda">Primero sumá tareas (Tareas por área).</div>') +
+    '<button class="btn" id="enOk">Guardar</button>');
+  $('enOk').onclick = function () { var o = {}; L.forEach(function (a, i) { var v = document.querySelector('[data-en="' + i + '"]').value.trim(); if (v) o[a] = v; });
+    mandar('ev_encargados', { p: o }, '✓ Encargados guardados').then(cerrar).catch(function () {}); };
+}
+/* Cuánto imprimir: timings = equipo + 10 · mesas = equipo + 2 · ingreso = equipo + 2 */
+function cardImprimir() { var n = D.staff.length;
+  return '<div class="card"><h3>🖨 Para imprimir (equipo de ' + n + ')</h3><div class="tres" style="text-align:center"><div><div class="grande">' + (n + 10) + '</div><div class="ayuda">Timings<br>(equipo + 10 para las áreas)</div></div>' +
+    '<div><div class="grande">' + (n + 2) + '</div><div class="ayuda">Listado de mesas<br>(equipo + 2 para catering)</div></div><div><div class="grande">' + (n + 2) + '</div><div class="ayuda">Listado de ingreso<br>(equipo + 2: seguridad y backup)</div></div></div>' +
+    '<div class="ayuda">Todo impreso y en los portablocks 1 h 15 antes de abrir puertas.</div></div>'; }
+/* Handies: número, a quién, entrega y devolución (con planilla para firmar) */
+function cardHandies() {
+  var H = D.handies || [], eq = D.staff.length, as = H.filter(function (h) { return h.persona; }).length, en = H.filter(function (h) { return h.entregado_at && !h.devuelto_at; }).length, dv = H.filter(function (h) { return h.devuelto_at; }).length;
+  var h = '<div class="card"><div class="fila"><h3>📻 Handies</h3><span class="sp"></span>' + (H.length ? '<span class="chip">' + H.length + ' · ' + as + ' asignados · ' + en + ' afuera · ' + dv + ' devueltos</span>' : '') + '</div>';
+  var mar = D.staff.filter(function (x) { return x.handy; }), tiene = function (n) { return H.some(function (x) { return normT(x.persona) === normT(n); }); }, faltan = mar.filter(function (x) { return !tiene(x.persona); }), libres = H.filter(function (x) { return !x.persona; });
+  if (mar.length) h += '<div class="ayuda">📻 Con handy (marcado en la previa): ' + mar.map(function (x) { return (tiene(x.persona) ? '✓ ' : '') + esc(x.persona); }).join(' · ') + '</div>' +
+    (faltan.length && libres.length && D.admin ? '<button class="btn sec peq" id="hyAut">Asignar los handies libres a los ' + Math.min(faltan.length, libres.length) + ' marcados que no tienen</button>' : '');
+  else if (H.length && H.length < eq) h += '<div class="aviso">Hay ' + H.length + ' handies para un equipo de ' + eq + ': marcá en Producción → previa (columna 📻 Handy) a quién le toca, o definilo con Gero o Adri.</div>';
+  h += H.map(function (x) { var st = x.devuelto_at ? '<span class="chip ok">Devuelto ' + hhmm(x.devuelto_at) + '</span>' : x.entregado_at ? '<span class="chip av">Afuera desde ' + hhmm(x.entregado_at) + '</span>' : '';
+    return '<div class="persona"><b style="min-width:44px;font-size:18px">N° ' + esc(x.numero) + '</b><div class="tx" data-hy="' + esc(x.id) + '" style="cursor:pointer"><b>' + (x.persona ? esc(x.persona) : '<span class="ayuda">Sin asignar · tocá para asignar</span>') + '</b><small>' + esc([x.area, x.externo ? 'externo' : ''].filter(Boolean).join(' · ')) + '</small></div>' + st +
+      (!x.entregado_at ? '<button class="btn sec peq" data-hq="entregar|' + esc(x.id) + '">Entregar</button>' : !x.devuelto_at ? '<button class="btn sec peq" data-hq="devolver|' + esc(x.id) + '">Devolvió</button>' : '<button class="x" data-hq="deshacer|' + esc(x.id) + '" title="Deshacer">↺</button>') + '</div>'; }).join('');
+  return h + '<div class="fila"><button class="btn sec peq" id="hyN">+ Cargar handies</button>' + (H.length ? '<button class="btn sec peq" id="hyP">📄 Planilla para firmar</button>' : '') + '</div></div>';
+}
+function engHandies() {
+  if ($('hyN')) $('hyN').onclick = function () { modal('<div class="fila"><h3>Cargar handies</h3><span class="sp"></span><button class="x" id="mX">✕</button></div><label class="c">Números de las etiquetas<input id="hyNum" placeholder="Ej. 1-20 o 1-15, 21, 22"></label><button class="btn" id="hyOk">Cargar</button>');
+    $('hyOk').onclick = function () { mandar('ev_handy', { p: { que: 'cargar', numeros: $('hyNum').value } }, '✓ Handies cargados').then(cerrar).catch(function () {}); }; };
+  if ($('hyP')) $('hyP').onclick = function () { pdf('handies', this); };
+  if ($('hyAut')) $('hyAut').onclick = function () { var b = this, H = D.handies, tiene = function (n) { return H.some(function (x) { return normT(x.persona) === normT(n); }); };
+    var faltan = D.staff.filter(function (x) { return x.handy && !tiene(x.persona); }), libres = H.filter(function (x) { return !x.persona; }), pares = faltan.slice(0, libres.length).map(function (x, i) { return [libres[i], x]; });
+    b.disabled = true; b.innerHTML = '<span class="spin"></span>';
+    pares.reduce(function (pr, par) { return pr.then(function () { return rpc('ev_handy', { p_evento: EV, a: ACC, p: { que: 'asignar', id: par[0].id, persona: par[1].persona, area: par[1].puesto || 'Equipo Fonzi', externo: false, obs: '' } }); }); }, Promise.resolve())
+      .then(function () { toast('✓ ' + pares.length + ' handies asignados'); cargar(); }).catch(function (e) { b.disabled = false; toast(e.message, true); }); };
+  document.querySelectorAll('[data-hq]').forEach(function (b) { b.onclick = function () { var x = b.getAttribute('data-hq').split('|');
+    mandar('ev_handy', { p: { que: x[0], id: x[1] } }, x[0] === 'entregar' ? '✓ Entregado (que firme en la planilla)' : x[0] === 'devolver' ? '✓ Devuelto (que firme en la planilla)' : 'Deshecho', true).catch(function () {}); }; });
+  document.querySelectorAll('[data-hy]').forEach(function (d) { d.onclick = function () { var x = D.handies.filter(function (h) { return h.id === d.getAttribute('data-hy'); })[0];
+    modal('<div class="fila"><h3>Handy N° ' + esc(x.numero) + '</h3><span class="sp"></span><button class="x" id="mX">✕</button></div><datalist id="dlH">' + D.staff.map(function (s) { return '<option value="' + esc(s.persona) + '">'; }).join('') + '</datalist>' +
+      '<label class="c">Se le da a<input id="hyPe" list="dlH" value="' + esc(x.persona) + '" placeholder="Persona del equipo o externo"></label><label class="c">Área / empresa<input id="hyAr" value="' + esc(x.area) + '" placeholder="Ej. Hobby, Catering, Seguridad"></label>' +
+      '<label class="c" style="flex-direction:row;gap:8px;align-items:center;color:var(--txt)"><input type="checkbox" id="hyEx" style="width:22px;height:22px"' + (x.externo ? ' checked' : '') + '> Es externo al equipo</label><label class="c">Nota<input id="hyOb" value="' + esc(x.obs) + '"></label>' +
+      '<div class="dos">' + (D.admin ? '<button class="btn mal" id="hyB">Borrar</button>' : '<span></span>') + '<button class="btn" id="hyG">Guardar</button></div>');
+    $('hyG').onclick = function () { mandar('ev_handy', { p: { que: 'asignar', id: x.id, persona: $('hyPe').value, area: $('hyAr').value, externo: $('hyEx').checked, obs: $('hyOb').value } }, '✓ Guardado').then(cerrar).catch(function () {}); };
+    if ($('hyB')) $('hyB').onclick = function () { if (confirm('¿Borrar el handy N° ' + x.numero + '?')) mandar('ev_handy', { p: { que: 'borrar', id: x.id } }, 'Borrado').then(cerrar).catch(function () {}); }; }; });
 }
 function vGuias() {
   var G = {}, pu = String(D.mio && D.mio.puesto || '').toLowerCase();
@@ -434,23 +507,45 @@ function vRemitos() {
   var ks = Object.keys(C).sort(function (a, b) { return b - a; });
   var h = '<div class="fila noimp"><button class="btn" id="rN" style="flex:1">+ Cargar remito</button><button class="btn sec" id="rP">📄 PDF</button></div>';
   h += '<div class="card"><h3>Remitos de ' + esc(D.evento.nombre) + '</h3><div class="ayuda">' + D.remitos.length + ' ítems en ' + ks.length + ' cargas</div></div>';
+  h += cardDevolver() + cardHandies();
   h += ks.map(function (k) { var it = C[k], f = it[0];
     return '<div class="card"><div class="fila"><b>Carga N° ' + k + '</b><span class="ayuda">' + esc(f.cargo) + ' · ' + new Date(f.fecha).toLocaleString('es-AR', { day: 'numeric', month: 'numeric', hour: '2-digit', minute: '2-digit' }) + '</span><span class="sp"></span><button class="btn sec peq noimp" data-rc="' + k + '">Sumar / editar</button></div>' +
-      '<table class="t"><tr><th>Cant.</th><th>Ítem</th><th>Categoría</th><th>Mesa</th></tr>' + it.map(function (r) { return '<tr><td><b>' + num(r.cant) + '</b></td><td>' + esc(r.item) + (r.obs ? '<div class="ayuda">' + esc(r.obs) + '</div>' : '') + (r.editado ? '<div class="ayuda">editó ' + esc(r.editado) + '</div>' : '') + '</td><td>' + esc(r.categoria) + '</td><td>' + esc(r.mesa) + '</td></tr>'; }).join('') + '</table>' + fotos(f.fotos) + '</div>'; }).join('');
+      '<table class="t"><tr><th>Cant.</th><th>Ítem</th><th>Categoría</th><th>Mesa</th></tr>' + it.map(function (r) { return '<tr><td><b>' + num(r.cant) + '</b></td><td>' + esc(r.item) + (r.devolver ? ' <span class="chip ' + (r.devuelto_at ? 'ok">🔁 devuelto' : 'av">🔁 devolver') + '</span>' : '') + (r.obs ? '<div class="ayuda">' + esc(r.obs) + '</div>' : '') + (r.editado ? '<div class="ayuda">editó ' + esc(r.editado) + '</div>' : '') + '</td><td>' + esc(r.categoria) + '</td><td>' + esc(r.mesa) + '</td></tr>'; }).join('') + '</table>' + fotos(f.fotos) + '</div>'; }).join('');
   $('vista').innerHTML = h;
   $('rN').onclick = function () { cargaRemito(null); }; $('rP').onclick = function () { pdf('remito', this); };
   document.querySelectorAll('[data-rc]').forEach(function (b) { b.onclick = function () { cargaRemito(+b.getAttribute('data-rc')); }; });
+  engDevolver(); engHandies();
+}
+/* v0.37: cosas del cliente que vinieron en los remitos y hay que devolverle (canasta, bolso, portarretratos…) */
+function aDevolver() { return D.remitos.filter(function (r) { return r.devolver; }); }
+function cardDevolver() {
+  var L = aDevolver(); if (!L.length) return '';
+  var f = L.filter(function (r) { return !r.devuelto_at; }).length;
+  return '<div class="card" style="border-color:' + (f ? 'var(--oro)' : 'var(--ok)') + '"><div class="fila"><h3>🔁 Para devolver al cliente</h3><span class="sp"></span><span class="chip ' + (f ? 'av' : 'ok') + '">' + (L.length - f) + ' de ' + L.length + ' devueltas</span></div>' +
+    '<div class="ayuda">Cosas del cliente que vinieron con los remitos. Al final, quien esté a cargo de remitos las junta, se las entrega y las marca.</div>' +
+    L.map(function (r) { return '<label class="tarea' + (r.devuelto_at ? ' hecha' : '') + '"><input type="checkbox" data-dvok="' + esc(r.id) + '"' + (r.devuelto_at ? ' checked' : '') + '><span class="tx"><b>' + num(r.cant) + ' · ' + esc(r.item) + '</b>' +
+      (r.obs ? '<small>' + esc(r.obs) + '</small>' : '') + (r.devuelto_at ? '<small>✓ Devuelto' + (r.devuelto_a ? ' a ' + esc(r.devuelto_a) : '') + ' · ' + esc(r.devuelto_por) + ' · ' + hhmm(r.devuelto_at) + '</small>' : '<small>Carga N° ' + r.carga + ' · trajo ' + esc(r.cargo) + '</small>') + '</span></label>'; }).join('') + '</div>';
+}
+function engDevolver(root) {
+  (root || document).querySelectorAll('[data-dvok]').forEach(function (c) { c.onchange = function () { var id = c.getAttribute('data-dvok');
+    if (!c.checked) return mandar('ev_devuelto', { p_id: id, p_ok: false, p_a: '' }, 'Devolución deshecha', true).catch(function () {});
+    c.checked = false; var r = D.remitos.filter(function (x) { return x.id === id; })[0];
+    modal('<div class="fila"><h3>🔁 Devolver: ' + esc(r ? r.item : '') + '</h3><span class="sp"></span><button class="x" id="mX">✕</button></div><label class="c">¿A quién se lo entregaste?<input id="dvA" placeholder="Ej. la mamá de la novia, Laura (organizadora)…" value="' + esc(ls('dv_a_' + EV) || '') + '"></label><button class="btn ok" id="dvOk">✓ Devuelto</button>');
+    setTimeout(function () { $('dvA').focus(); }, 50);
+    $('dvOk').onclick = function () { var a = $('dvA').value.trim(); ls('dv_a_' + EV, a); mandar('ev_devuelto', { p_id: id, p_ok: true, p_a: a }, '✓ Devuelto', true).then(cerrar).catch(function () {}); }; }; });
 }
 function selOpc(lista, v) { return '<option value=""></option>' + (lista || []).concat(v && (lista || []).indexOf(v) < 0 ? [v] : []).map(function (x) { return '<option' + (x === v ? ' selected' : '') + '>' + esc(x) + '</option>'; }).join(''); }
 function cargaRemito(carga) {
-  var ex = carga ? D.remitos.filter(function (r) { return r.carga === carga; }) : [], I = ex.length ? ex.map(function (r) { return { id: r.id, cant: r.cant, item: r.item, categoria: r.categoria, mesa: r.mesa, obs: r.obs }; }) : [{ cant: '', item: '', categoria: '', mesa: '' }], F = [];
+  var ex = carga ? D.remitos.filter(function (r) { return r.carga === carga; }) : [], I = ex.length ? ex.map(function (r) { return { id: r.id, cant: r.cant, item: r.item, categoria: r.categoria, mesa: r.mesa, obs: r.obs, devolver: !!r.devolver }; }) : [{ cant: '', item: '', categoria: '', mesa: '' }], F = [];
   function dib() {
     modal('<div class="fila"><h3>' + (carga ? 'Carga N° ' + carga : 'Remito nuevo') + '</h3><span class="sp"></span><button class="x" id="mX">✕</button></div>' + '<div id="rI">' + I.map(function (x, i) {
       return '<div class="card" data-i="' + i + '" style="padding:10px;gap:6px"><div style="display:grid;grid-template-columns:70px 1fr 34px;gap:6px"><input data-k="cant" inputmode="decimal" placeholder="Cant." value="' + esc(num(x.cant)) + '"><input data-k="item" placeholder="Ítem" value="' + esc(x.item) + '">' + (x.id ? '<span></span>' : '<button class="x" data-q="' + i + '">✕</button>') + '</div>' +
         '<div class="dos"><select data-k="categoria">' + selOpc(D.listas.remitos, x.categoria) + '</select><select data-k="mesa">' + selOpc(D.listas.mesas, x.mesa) + '</select></div><input data-k="obs" placeholder="Observaciones" value="' + esc(x.obs || '') + '">' +
+        '<label class="ayuda" style="display:flex;gap:8px;align-items:center;color:var(--txt)"><input type="checkbox" data-dv="' + i + '" style="width:22px;height:22px"' + (x.devolver ? ' checked' : '') + '> 🔁 Es del cliente: hay que devolverlo al final</label>' +
         (x.id && (D.admin || String(ex[0] && ex[0].cargo).toLowerCase() === String(D.yo).toLowerCase()) ? '<button class="btn mal peq" data-bo="' + esc(x.id) + '">Borrar este ítem</button>' : '') + '</div>';
     }).join('') + '</div><button class="btn sec peq" id="rMas">+ Otro ítem</button>' +
       '<label class="c">Fotos del remito (las vemos en el Drive de Fonzi)<input type="file" id="rF" accept="image/*" multiple></label><div id="rFo" class="ayuda"></div><button class="btn" id="rOk">Guardar</button>');
+    document.querySelectorAll('#rI [data-dv]').forEach(function (el) { el.onchange = function () { I[+el.getAttribute('data-dv')].devolver = el.checked; }; });
     document.querySelectorAll('#rI [data-k]').forEach(function (el) { el.oninput = el.onchange = function () { I[+el.closest('[data-i]').getAttribute('data-i')][el.getAttribute('data-k')] = el.value; }; });
     document.querySelectorAll('[data-q]').forEach(function (b) { b.onclick = function () { I.splice(+b.getAttribute('data-q'), 1); if (!I.length) I.push({ cant: '', item: '' }); dib(); }; });
     document.querySelectorAll('[data-bo]').forEach(function (b) { b.onclick = function () { if (confirm('¿Borrar este ítem del remito?')) mandar('ev_remito_guardar', { p: { borrar_id: b.getAttribute('data-bo') } }, 'Ítem borrado').then(cerrar).catch(function () {}); }; });
@@ -549,13 +644,19 @@ function mapa(u) { var m = String(u).match(/^(-?[\d.]+),(-?[\d.]+)/); return m ?
 function pdf(que, b) {
   var E = FzPdf.esc, ev = D.evento, sub = ev.nombre + ' · ' + fechaTxt(ev.fecha) + (ev.salon ? ' · ' + ev.salon : ''), t, cu = '';
   var firmas = function (a, b2) { return '<table class="firmas"><tr><td>' + a + '</td><td class="sp"></td><td>' + b2 + '</td><td class="sp"></td><td>Aclaración y fecha</td></tr></table>'; };
-  if (que === 'tareas') {   // v0.37: una hoja por responsable, con los pasos para tildar a mano
+  if (que === 'handies') {
+    t = 'Handies · entrega y devolución';
+    var sig = '<td style="height:30px"></td>';
+    cu = '<table class="t"><thead><tr><th style="width:34px">N°</th><th>Se le da a</th><th>Área / empresa</th><th>Entrega · firma de quien recibe</th><th>Entrega · firma Fonzi</th><th>Devolución · firma de quien devuelve</th><th>Devolución · firma Fonzi</th></tr></thead><tbody>' +
+      (D.handies || []).map(function (x, j) { return '<tr' + (j % 2 ? ' class="alt"' : '') + '><td><b>' + E(x.numero) + '</b></td><td><b>' + E(x.persona) + '</b></td><td>' + E(x.area) + (x.externo ? '<div class="s">externo</div>' : '') + '</td>' + sig + sig + sig + sig + '</tr>'; }).join('') + '</tbody></table>' +
+      '<div class="s" style="margin-top:8px">Al final: foto de todos los handies juntos y guardarlos desarmados, tal como vinieron.</div>';
+  } else if (que === 'tareas') {   // v0.37: una hoja por responsable, con los pasos para tildar a mano
     t = 'Tareas por responsable'; var L = linea(), G = {};
-    D.tareas.forEach(function (k) { var rs = String(k.responsables || '').split(/\s*(?:,|\/|\sy\s)\s*/).map(function (x) { return x.trim(); }).filter(Boolean); if (!rs.length) rs = ['Todo el equipo'];
+    D.tareas.forEach(function (k) { var rs = areasDe(k); if (!rs.length) rs = ['Todo el equipo'];
       rs.forEach(function (r) { var key = r.charAt(0).toUpperCase() + r.slice(1); (G[key] = G[key] || []).push(k); }); });
     var hn = function (k) { var x = horaTarea(k, L), n = x ? horaNum(x) : -1, b = L.length ? horaNum(L[0].t.hora) : 0; return n >= 0 && n < b - 3 ? n + 24 : n; };
-    cu = Object.keys(G).sort(function (a, b) { return a.localeCompare(b, 'es'); }).map(function (r, gi) { var ks = G[r].slice().sort(function (a, b) { return hn(a) - hn(b); });
-      return '<div class="' + (gi ? 'salto' : '') + '"><h2>👤 ' + E(r) + ' · ' + ks.length + ' tarea' + (ks.length > 1 ? 's' : '') + '</h2><table class="t"><thead><tr><th style="width:52px">Hora</th><th>Tarea</th><th style="width:22px">✓</th></tr></thead><tbody>' +
+    cu = '<div class="s" style="margin-bottom:6px">Ser encargado no es hacerlo solo: es ser responsable de que se haga. Todo se hace en equipo.</div>' + Object.keys(G).sort(function (a, b) { return a.localeCompare(b, 'es'); }).map(function (r, gi) { var ks = G[r].slice().sort(function (a, b) { return hn(a) - hn(b); });
+      return '<div class="' + (gi ? 'salto' : '') + '"><h2>👤 ' + E(r) + (encDe(r) ? ' — ' + E(encDe(r)) : '') + ' · ' + ks.length + ' tarea' + (ks.length > 1 ? 's' : '') + '</h2><table class="t"><thead><tr><th style="width:52px">Hora</th><th>Tarea</th><th style="width:22px">✓</th></tr></thead><tbody>' +
         ks.map(function (k, j) { var hh = horaTarea(k, L), ps = pasosDe(k);
           return '<tr' + (j % 2 ? ' class="alt"' : '') + '><td><b>' + E(hh || '—') + '</b></td><td><b>' + E(k.tarea) + '</b>' + (k.clave ? ' <span class="tag r">CLAVE</span>' : '') + '<div class="s">' + E(cuandoTxt(k)) + '</div>' +
             (k.detalle ? '<div class="s">' + E(k.detalle) + '</div>' : '') + (ps.length ? '<div style="margin-top:4px">' + ps.map(function (x) { return '<div style="margin:3px 0"><span class="ck"></span>&nbsp; ' + E(x.t) + '</div>'; }).join('') + '</div>' : '') +
@@ -575,7 +676,7 @@ function pdf(que, b) {
     cu = '<div class="resumen">' + D.remitos.length + ' ítems en ' + Object.keys(C).length + ' cargas · ' + Object.keys(tot).map(function (k) { return E(k) + ': ' + num(tot[k]); }).join(' · ') + '</div>' +
       Object.keys(C).sort(function (a, b) { return a - b; }).map(function (k) { var it = C[k];
         return '<div class="bloque"><h2>Carga N° ' + k + ' · ' + E(it[0].cargo) + ' · ' + new Date(it[0].fecha).toLocaleString('es-AR', { day: 'numeric', month: 'numeric', hour: '2-digit', minute: '2-digit' }) + '</h2><table class="t"><thead><tr><th class="num" style="width:50px">Cant.</th><th>Ítem</th><th>Categoría</th><th>Mesa</th><th>Obs.</th></tr></thead><tbody>' +
-          it.map(function (r, j) { return '<tr' + (j % 2 ? ' class="alt"' : '') + '><td class="num"><b>' + num(r.cant) + '</b></td><td>' + E(r.item) + '</td><td>' + E(r.categoria) + '</td><td>' + E(r.mesa) + '</td><td class="s">' + E(r.obs) + '</td></tr>'; }).join('') + '</tbody></table>' +
+          it.map(function (r, j) { return '<tr' + (j % 2 ? ' class="alt"' : '') + '><td class="num"><b>' + num(r.cant) + '</b></td><td>' + E(r.item) + (r.devolver ? ' <span class="tag r">DEVOLVER</span>' : '') + '</td><td>' + E(r.categoria) + '</td><td>' + E(r.mesa) + '</td><td class="s">' + E(r.obs) + '</td></tr>'; }).join('') + '</tbody></table>' +
           ((it[0].fotos || []).length ? '<div class="s">Fotos: ' + it[0].fotos.length + ' (en la carpeta del evento)</div>' : '') + '</div>'; }).join('') + firmas('Entregó', 'Recibió');
   } else {
     t = 'Remito de sobrantes';
@@ -586,6 +687,8 @@ function pdf(que, b) {
     if (otr.length) cu += '<div class="bloque"><h2>Otros</h2><table class="t"><thead><tr><th>Ítem</th><th>Categoría</th><th class="num">Cantidad</th><th>Obs.</th></tr></thead><tbody>' + otr.map(function (x, j) {
       return '<tr' + (j % 2 ? ' class="alt"' : '') + '><td><b>' + E(x.item) + '</b></td><td>' + E(x.categoria) + '</td><td class="num">' + num(x.total_sueltas || x.total_cajas) + ' ' + E(x.unidad || 'unidades') + '</td><td class="s">' + E(x.obs) + '</td></tr>'; }).join('') + '</tbody></table></div>';
     if (!D.sobrantes.length) cu += '<p>No hay sobrantes cargados.</p>';
+    var dvs = aDevolver(); if (dvs.length) cu += '<div class="bloque"><h2>Devuelto al cliente</h2><table class="t"><thead><tr><th class="num" style="width:50px">Cant.</th><th>Ítem</th><th>Se entregó a</th><th>Hora</th></tr></thead><tbody>' +
+      dvs.map(function (r, j) { return '<tr' + (j % 2 ? ' class="alt"' : '') + '><td class="num">' + num(r.cant) + '</td><td><b>' + E(r.item) + '</b>' + (r.obs ? '<div class="s">' + E(r.obs) + '</div>' : '') + '</td><td>' + (r.devuelto_at ? E(r.devuelto_a || '—') : '<span class="tag r">FALTA DEVOLVER</span>') + '</td><td>' + (r.devuelto_at ? hhmm(r.devuelto_at) : '') + '</td></tr>'; }).join('') + '</tbody></table></div>';
     cu += firmas('Entregó' + (ev.sob_entrega ? ': ' + E(ev.sob_entrega) : ''), 'Recibió' + (ev.sob_recibe ? ': ' + E(ev.sob_recibe) : ''));
   }
   var txt = b.innerHTML; b.disabled = true; b.innerHTML = '<span class="spin"></span>';
