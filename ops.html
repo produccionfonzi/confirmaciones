@@ -51,6 +51,13 @@
   .eqp { border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; display: flex; flex-direction: column; gap: 6px; background: #fff; } .eqp.d-Disponible { border-color: #7CC495; background: #F3FBF5; } .eqp.d-No.disponible { opacity: .6; }
   .eqp .fila { gap: 6px; } .eqp select { padding: 5px 8px; font-size: 13px; }
   .vacio { text-align: center; color: var(--sub); padding: 22px; }
+  .cvT { max-height: 72vh; overflow: auto; } .cvT table { width: auto; min-width: 100%; } .cvT th, .cvT td { white-space: nowrap; }
+  .cvT thead th { position: sticky; top: 0; z-index: 2; } .cvT tfoot td { position: sticky; bottom: 0; background: #FAF9F6; font-weight: 700; z-index: 2; }
+  .cvT .cvN { position: sticky; left: 0; background: #fff; z-index: 1; min-width: 170px; box-shadow: 1px 0 0 var(--line); } .cvT thead .cvN, .cvT tfoot .cvN { z-index: 3; background: #FAF9F6; }
+  .cvT .cvN a { color: var(--txt); font-weight: 600; text-decoration: none; } .cvT .cvN a:hover { text-decoration: underline; }
+  .cvT th.cvE { vertical-align: bottom; text-transform: none; letter-spacing: 0; min-width: 58px; max-width: 90px; } .cvT th.cvE span { display: block; font-size: 10.5px; } .cvT th.cvE b { display: block; font-size: 11.5px; color: var(--txt); white-space: normal; line-height: 1.15; max-height: 3.5em; overflow: hidden; }
+  .cvT td.cvC { text-align: center; cursor: pointer; padding: 4px; min-width: 58px; } .cvT td.cvC b { display: block; font-size: 15px; } .cvT td.cvC small { font-size: 10.5px; color: var(--ok); }
+  .cvT td.cvC.ok { background: #EEF8F1; color: var(--ok); } .cvT td.cvC.av { background: #FFF6E3; color: var(--av); } .cvT td.cvC.mal { background: #FCEFED; color: var(--mal); } .cvT td.cvC:empty { cursor: default; }
   @media (max-width: 700px) { main { padding: 16px 12px 70px; } .hw { padding: 10px 12px; } }
 </style>
 </head>
@@ -66,8 +73,8 @@
 </section>
 <div id="app" class="oculto">
   <header class="top"><div class="hw"><img src="logo-fonzi.png" alt="Fonzi" style="height:28px">
-    <div class="nav" id="nav"><button data-v="eventos">Eventos</button><button data-v="pagos">Pagos</button><button data-v="equipo">Equipo</button><button data-v="facturas">Facturas</button><button data-v="listados">Listados</button><button data-v="ajustes">Ajustes</button></div>
-    <div class="yo"><span id="yoN"></span><a href="panel.html">Confirmaciones</a><a href="acreditar.html">Acreditación</a><button id="salir">Salir</button></div></div></header>
+    <div class="nav" id="nav"><button data-v="eventos">Eventos</button><button data-v="conv">Convocatorias</button><button data-v="pagos">Pagos</button><button data-v="equipo">Equipo</button><button data-v="facturas">Facturas</button><button data-v="listados">Listados</button><button data-v="ajustes">Ajustes</button></div>
+    <div class="yo"><span id="yoN"></span><a href="panel.html">Invitados</a><a href="acreditar.html">Puerta</a><button id="salir">Salir</button></div></div></header>
   <main id="vista"></main>
 </div>
 <div id="velo" class="velo oculto"><div class="modal" id="modal"></div></div>
@@ -116,14 +123,101 @@ function entrar() {
   if (ENTRANDO) return; ENTRANDO = true;
   $('vLogin').classList.add('oculto'); $('app').classList.remove('oculto');
   rpc('ops_inicio').then(function (r) { S.ini = r; sb.auth.getUser().then(function (u) { $('yoN').textContent = (u.data.user && u.data.user.email || '').replace('@staff.fonzievents.com', ''); });
-    var q = new URLSearchParams(location.search).get('e'); if (q) abrirEvento(q); else ir('eventos'); })
+    var Q = new URLSearchParams(location.search), q = Q.get('e'); if (q) abrirEvento(q); else ir(['conv', 'pagos', 'equipo', 'facturas', 'listados', 'ajustes'].indexOf(Q.get('v')) >= 0 ? Q.get('v') : 'eventos'); })
     .catch(function (e) { ENTRANDO = false; verLogin('<div class="aviso mal">' + esc(e.message) + '</div>'); });
 }
 document.querySelectorAll('#nav [data-v]').forEach(function (b) { b.onclick = function () { ir(b.getAttribute('data-v')); }; });
-function ir(v) { S.v = v; S.ev = null; history.replaceState(null, '', location.pathname); document.querySelectorAll('#nav [data-v]').forEach(function (b) { b.classList.toggle('on', b.getAttribute('data-v') === v); });
-  if (v === 'pagos') vPagos(); else if (v === 'ajustes') vAjustes(); else if (v === 'equipo') vEquipo(); else if (v === 'facturas') vFacturas(); else if (v === 'listados') vListados(); else vEventos(); }
+function ir(v) { S.v = v; S.ev = null; history.replaceState(null, '', location.pathname + (v === 'conv' ? '?v=conv' : '')); if (window.fzNavMarcar) fzNavMarcar(v === 'conv' ? 'ops.html?v=conv' : 'ops.html'); document.querySelectorAll('#nav [data-v]').forEach(function (b) { b.classList.toggle('on', b.getAttribute('data-v') === v); });
+  if (v === 'pagos') vPagos(); else if (v === 'ajustes') vAjustes(); else if (v === 'equipo') vEquipo(); else if (v === 'facturas') vFacturas(); else if (v === 'listados') vListados(); else if (v === 'conv') vConv(); else vEventos(); }
 function cfg() { return (S.ini && S.ini.config) || {}; }
 function fuentePlanilla() { return !S.ini || S.ini.fuente !== 'plataforma'; }
+
+// ───────── v0.37 · CONVOCATORIAS: planilla del año (personas × eventos) y quién falta responder ─────────
+var CV = { anio: new Date().getFullYear(), tab: 'matriz', orden: 'mas', puesto: '', q: '', sin: false, d: null };
+var EST_CV = { confirmada: ['✓', 'ok', 'Confirmó'], enviada: ['?', 'av', 'Sin responder'], propuesta: ['·', '', 'Sin mandar'], rechazada: ['✕', 'mal', 'No pudo'], baja: ['—', 'mal', 'Baja'] };
+function vConv() {
+  $('vista').innerHTML = '<div class="vacio"><span class="spin"></span></div>';
+  rpc('ops_matriz', { p_anio: CV.anio }).then(function (d) { CV.d = d; pintarConv(); }).catch(falla);
+}
+function datosConv() {
+  var d = CV.d, P = {}, evs = d.eventos, hoy = hoyIso();
+  d.conv.forEach(function (c) {
+    var k = c.p.trim().toLowerCase(), p = P[k] = P[k] || { nombre: c.p.trim(), cel: '', c: {}, conv: 0, fue: 0, no: 0, plata: 0, ult: '', pu: {} };
+    var est = c.baja ? 'baja' : c.estado; p.c[c.e] = { est: est, total: +c.total || 0, puesto: c.puesto, id: c.id };
+    if (est !== 'propuesta' && est !== 'baja') p.conv++;
+    var ev = evs.filter(function (x) { return x.id === c.e; })[0] || {};
+    if (est === 'confirmada') { p.fue++; p.plata += +c.total || 0; if ((ev.fecha || '') > p.ult && (ev.fecha || '') <= hoy) p.ult = ev.fecha; }
+    if (est === 'rechazada') p.no++;
+    if (c.puesto) p.pu[c.puesto] = (p.pu[c.puesto] || 0) + 1;
+  });
+  d.staff.forEach(function (s) { var k = s.nombre.trim().toLowerCase(); if (P[k]) P[k].cel = s.celular; else if (s.activo && !s.admin) P[k] = { nombre: s.nombre.trim(), cel: s.celular, c: {}, conv: 0, fue: 0, no: 0, plata: 0, ult: '', pu: {}, nunca: true }; });
+  return Object.keys(P).map(function (k) { var p = P[k]; p.puesto = Object.keys(p.pu).sort(function (a, b) { return p.pu[b] - p.pu[a]; })[0] || ''; return p; });
+}
+function pintarConv() {
+  var d = CV.d, evs = d.eventos, ps = datosConv(), hoy = hoyIso();
+  var puestos = {}; ps.forEach(function (p) { if (p.puesto) puestos[p.puesto] = 1; });
+  var lista = ps.filter(function (p) { return (CV.sin || !p.nunca) && (!CV.puesto || p.puesto === CV.puesto || Object.keys(p.pu).indexOf(CV.puesto) >= 0) && (!CV.q || p.nombre.toLowerCase().indexOf(CV.q.toLowerCase()) >= 0); });
+  var ord = { mas: function (a, b) { return b.fue - a.fue || b.conv - a.conv || a.nombre.localeCompare(b.nombre, 'es'); }, menos: function (a, b) { return a.fue - b.fue || a.conv - b.conv || a.nombre.localeCompare(b.nombre, 'es'); },
+    plata: function (a, b) { return b.plata - a.plata || a.nombre.localeCompare(b.nombre, 'es'); }, az: function (a, b) { return a.nombre.localeCompare(b.nombre, 'es'); },
+    ult: function (a, b) { return String(a.ult || '0').localeCompare(String(b.ult || '0')) || a.nombre.localeCompare(b.nombre, 'es'); } };
+  lista.sort(ord[CV.orden] || ord.mas);
+  var pend = []; d.conv.forEach(function (c) { var ev = evs.filter(function (x) { return x.id === c.e; })[0]; if (ev && !c.baja && c.estado === 'enviada' && (!ev.fecha || ev.fecha >= hoy)) pend.push({ c: c, ev: ev }); });
+  var sinMandar = d.conv.filter(function (c) { var ev = evs.filter(function (x) { return x.id === c.e; })[0]; return ev && !c.baja && c.estado === 'propuesta' && (!ev.fecha || ev.fecha >= hoy); }).length;
+  var tot = { fue: 0, plata: 0 }; ps.forEach(function (p) { tot.fue += p.fue; tot.plata += p.plata; });
+  var h = '<div class="fila entre"><div><h1>Convocatorias</h1><p class="sub">Quién vino a cada evento del año, cuánto cobró y a quién venís convocando mucho o poco.</p></div>' +
+    '<div class="fila"><select id="cvA">' + (d.anios.length ? d.anios : [CV.anio]).sort().map(function (a) { return '<option' + (a === CV.anio ? ' selected' : '') + '>' + a + '</option>'; }).join('') + '</select></div></div>' +
+    '<div class="nums"><div><b>' + evs.length + '</b><span>eventos con staff</span></div><div><b>' + ps.filter(function (p) { return p.fue; }).length + '</b><span>personas trabajaron</span></div><div><b>' + tot.fue + '</b><span>convocatorias confirmadas</span></div>' +
+    '<div><b>' + plata(tot.plata) + '</b><span>honorarios del año</span></div><div' + (pend.length ? ' style="background:var(--avCl)"' : '') + '><b>' + pend.length + '</b><span>falta que respondan' + (sinMandar ? ' · ' + sinMandar + ' sin mandar' : '') + '</span></div></div>' +
+    '<div class="tabs"><button data-cvt="matriz" class="' + (CV.tab === 'matriz' ? 'on' : '') + '">Planilla del año</button><button data-cvt="pend" class="' + (CV.tab === 'pend' ? 'on' : '') + '">Falta que respondan (' + pend.length + ')</button></div>';
+  if (CV.tab === 'pend') h += pendientesConv(pend);
+  else {
+    h += '<div class="fila"><input id="cvQ" placeholder="Buscar persona" value="' + esc(CV.q) + '" style="width:200px"><select id="cvO">' + [['mas', 'Más convocados primero'], ['menos', 'Menos convocados primero'], ['ult', 'Hace más que no viene'], ['plata', 'Más cobró'], ['az', 'A-Z']].map(function (o) { return '<option value="' + o[0] + '"' + (CV.orden === o[0] ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') + '</select>' +
+      '<select id="cvP"><option value="">Todos los puestos</option>' + Object.keys(puestos).sort().map(function (p) { return '<option' + (CV.puesto === p ? ' selected' : '') + '>' + esc(p) + '</option>'; }).join('') + '</select>' +
+      '<label class="ayuda" style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="cvS"' + (CV.sin ? ' checked' : '') + '> Mostrar staff que no vino este año</label><span style="flex:1"></span><button class="btn sec peq" id="cvX">⬇ Descargar (Excel)</button></div>' +
+      '<div class="ayuda">✓ confirmó (con lo que cobró) · ? sin responder · · sin mandar · ✕ no pudo. Tocá un casillero para abrir el evento y un nombre para ver su ficha.</div>' +
+      '<div class="tabla cvT"><table><thead><tr><th class="cvN">Persona</th><th class="num">Vino</th><th class="num">Conv.</th><th class="num">Cobró</th><th>Último</th>' +
+      evs.map(function (e) { return '<th class="cvE" title="' + esc(e.nombre) + '"><span>' + esc(fCorta(e.fecha).replace(/ \d\d$/, '')) + '</span><b>' + esc(e.nombre) + '</b></th>'; }).join('') + '</tr></thead><tbody>' +
+      lista.map(function (p) { return '<tr><td class="cvN"><a href="#" data-cvp="' + esc(p.nombre) + '">' + esc(p.nombre) + '</a>' + (p.puesto ? '<div class="ayuda">' + esc(p.puesto) + '</div>' : '') + '</td>' +
+        '<td class="num"><b>' + p.fue + '</b></td><td class="num">' + p.conv + '</td><td class="num">' + (p.plata ? plata(p.plata) : '—') + '</td><td class="ayuda" style="white-space:nowrap">' + (p.ult ? esc(fCorta(p.ult)) : '—') + '</td>' +
+        evs.map(function (e) { var c = p.c[e.id]; if (!c) return '<td class="cvC"></td>'; var s = EST_CV[c.est] || ['?', '', c.est];
+          return '<td class="cvC ' + s[1] + '" data-cve="' + e.id + '" title="' + esc(p.nombre + ' · ' + e.nombre + ' · ' + s[2] + (c.puesto ? ' · ' + c.puesto : '') + (c.total ? ' · ' + plata(c.total) : '')) + '"><b>' + s[0] + '</b>' + (c.est === 'confirmada' && c.total ? '<small>' + Math.round(c.total / 1000) + 'k</small>' : '') + '</td>'; }).join('') + '</tr>'; }).join('') +
+      '</tbody><tfoot><tr><td class="cvN">Total (' + lista.length + ')</td><td class="num">' + lista.reduce(function (a, p) { return a + p.fue; }, 0) + '</td><td></td><td class="num">' + plata(lista.reduce(function (a, p) { return a + p.plata; }, 0)) + '</td><td></td>' +
+      evs.map(function (e) { var n = lista.filter(function (p) { return p.c[e.id] && p.c[e.id].est === 'confirmada'; }).length; return '<td class="cvC"><b>' + (n || '') + '</b></td>'; }).join('') + '</tr></tfoot></table></div>';
+  }
+  $('vista').innerHTML = h;
+  $('cvA').onchange = function () { CV.anio = +this.value; vConv(); };
+  document.querySelectorAll('[data-cvt]').forEach(function (b) { b.onclick = function () { CV.tab = b.getAttribute('data-cvt'); pintarConv(); }; });
+  if ($('cvQ')) { $('cvQ').oninput = function () { CV.q = this.value; var p = this.selectionStart; pintarConv(); $('cvQ').focus(); $('cvQ').setSelectionRange(p, p); };
+    $('cvO').onchange = function () { CV.orden = this.value; pintarConv(); }; $('cvP').onchange = function () { CV.puesto = this.value; pintarConv(); }; $('cvS').onchange = function () { CV.sin = this.checked; pintarConv(); };
+    $('cvX').onclick = function () { bajarConv(lista, evs); }; }
+  document.querySelectorAll('[data-cve]').forEach(function (t) { t.onclick = function () { S.tab = 'previa'; abrirEvento(t.getAttribute('data-cve')); }; });
+  document.querySelectorAll('[data-cvp]').forEach(function (a) { a.onclick = function (x) { x.preventDefault(); fichaPersona(a.getAttribute('data-cvp')); }; });
+  document.querySelectorAll('[data-cvw]').forEach(function (b) { b.onclick = function () { var x = pend[+b.getAttribute('data-cvw')], tel = telWa(celDe(x.c.p));
+    window.open((/Android|iPhone|iPad/i.test(navigator.userAgent) ? 'https://api.whatsapp.com/send?' : 'https://web.whatsapp.com/send?') + (tel ? 'phone=' + tel + '&' : '') + 'text=' + encodeURIComponent(recordatorioConv(x)), 'fonziwa');
+    if (!tel) toast('No tiene celular cargado: elegí el chat en WhatsApp', true); }; });
+  document.querySelectorAll('[data-cvg]').forEach(function (b) { b.onclick = function () { var id = b.getAttribute('data-cvg'), xs = pend.filter(function (x) { return x.ev.id === id; });
+    copiar('Hola equipo! Para ' + xs[0].ev.nombre + ' (' + fLarga(xs[0].ev.fecha) + ') nos falta que nos confirmen:\n' + xs.map(function (x) { return '• ' + x.c.p; }).join('\n') + '\n\nLo confirman en ' + linkMi() + ' (Convocatorias → Confirmo). ¡Gracias!',
+      '✓ Mensaje copiado. En el grupo, cambiá cada nombre por @ y elegí a la persona para que le llegue el aviso.'); }; });
+}
+function celDe(n) { var s = (CV.d.staff || []).filter(function (x) { return x.nombre.trim().toLowerCase() === String(n).trim().toLowerCase(); })[0]; return s ? s.celular : ''; }
+function recordatorioConv(x) { return 'Hola ' + String(x.c.p).split(' ')[0] + '! Te escribo de Fonzi por ' + x.ev.nombre + ' (' + fLarga(x.ev.fecha) + (x.ev.salon ? ', ' + x.ev.salon : '') + ').' +
+  (x.c.puesto ? ' Puesto: ' + x.c.puesto + '.' : '') + ' ¿Nos confirmás si venís? Lo podés hacer acá: ' + linkMi() + ' (Convocatorias → Confirmo). ¡Gracias!'; }
+function pendientesConv(pend) {
+  if (!pend.length) return '<div class="card vacio">✓ Todos los convocados a eventos próximos ya respondieron.</div>';
+  var por = {}; pend.forEach(function (x, i) { x.i = i; (por[x.ev.id] = por[x.ev.id] || []).push(x); });
+  return Object.keys(por).sort(function (a, b) { return String(por[a][0].ev.fecha).localeCompare(String(por[b][0].ev.fecha)); }).map(function (k) { var xs = por[k], e = xs[0].ev;
+    return '<div class="card"><div class="fila entre"><div><h2>' + esc(e.nombre) + '</h2><p class="sub">' + esc(fCorta(e.fecha)) + (e.salon ? ' · ' + esc(e.salon) : '') + ' · ' + xs.length + ' sin responder</p></div>' +
+      '<div class="fila"><button class="btn sec peq" data-cvg="' + e.id + '">Copiar mensaje para el grupo</button><button class="btn sec peq" data-cve="' + e.id + '">Abrir evento</button></div></div>' +
+      '<div class="tabla"><table><tbody>' + xs.map(function (x) { return '<tr><td><b>' + esc(x.c.p) + '</b>' + (x.c.puesto ? ' <span class="ayuda">· ' + esc(x.c.puesto) + '</span>' : '') + '</td><td class="num">' +
+        (celDe(x.c.p) ? '' : '<span class="chip mal">Sin celular</span> ') + '<button class="btn peq" data-cvw="' + x.i + '">💬 Recordarle</button></td></tr>'; }).join('') + '</tbody></table></div></div>'; }).join('');
+}
+function bajarConv(lista, evs) {
+  var q = function (v) { v = String(v == null ? '' : v); return /[";\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; };
+  var filas = [['Persona', 'Puesto', 'Vino', 'Convocado', 'Cobró', 'Último'].concat(evs.map(function (e) { return e.nombre + ' (' + e.fecha + ')'; }))].concat(lista.map(function (p) {
+    return [p.nombre, p.puesto, p.fue, p.conv, Math.round(p.plata), p.ult || ''].concat(evs.map(function (e) { var c = p.c[e.id]; return !c ? '' : c.est === 'confirmada' ? (c.total ? Math.round(c.total) : 'Vino') : (EST_CV[c.est] || ['', '', c.est])[2]; })); }));
+  var a = document.createElement('a'); a.href = URL.createObjectURL(new Blob(['﻿' + filas.map(function (f) { return f.map(q).join(';'); }).join('\n')], { type: 'text/csv;charset=utf-8' }));
+  a.download = 'Convocatorias ' + CV.anio + '.csv'; document.body.appendChild(a); a.click(); setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 3000);
+}
 
 // ───────── EVENTOS ─────────
 function estadoEv(e) { if (e.cerrado) return ['🔒 Cerrado', '']; if (e.fecha && e.fecha < hoyIso()) return ['✅ Realizado', 'ok']; return ['⏳ Próximo', 'az']; }
@@ -185,7 +279,7 @@ function pintarEvento() {
   var e = S.ev.evento, st = estadoEv(e);
   $('vista').innerHTML = '<div class="fila entre"><div><a href="#" id="volver" style="font-weight:600;color:var(--acTx);text-decoration:none">← Eventos</a><h1 style="margin-top:6px">' + esc(e.nombre) + '</h1>' +
     '<p class="sub">' + fCorta(e.fecha) + (e.salon ? ' · ' + esc(e.salon) : '') + (e.horario ? ' · ' + esc(e.horario) : '') + ' · <span class="chip ' + st[1] + '">' + st[0] + '</span></p></div>' +
-    '<div class="fila">' + (e.rsvp ? '<a class="btn sec" href="panel.html?e=' + e.rsvp + '">Invitados ↗</a><a class="btn sec" href="panel.html?e=' + e.rsvp + '&t=lis">Listados PDF ↗</a><a class="btn sec" href="acreditar.html?e=' + e.rsvp + '">Acreditación ↗</a>' : '') + '<a class="btn sec" href="evento.html?e=' + e.id + '">App del evento ↗</a><button class="btn sec" id="bApp">PIN y app</button><button class="btn sec" id="bDat">Datos del evento</button></div></div>' +
+    '<div class="fila">' + (e.rsvp ? '<a class="btn sec" href="panel.html?e=' + e.rsvp + '">👥 Invitados</a><a class="btn sec" href="panel.html?e=' + e.rsvp + '&t=lis">📄 Listados</a><a class="btn sec" href="acreditar.html?e=' + e.rsvp + '">🚪 Puerta</a>' : '<span class="ayuda" title="Se crea sola cuando hay planilla del cliente (Listado) o al vincular el evento de Invitados">Sin lista de invitados</span>') + '<a class="btn sec" href="evento.html?e=' + e.id + '">⏱ Timing y tareas</a><button class="btn sec" id="bApp">PIN y app</button><button class="btn sec" id="bDat">Datos del evento</button></div></div>' +
     '<div class="tabs">' + [['previa', 'Previa y convocatoria'], ['dispo', 'Disponibilidad del equipo'], ['gastos', 'Gastos (' + S.ev.gastos.length + ')']].map(function (t) { return '<button data-t="' + t[0] + '" class="' + (S.tab === t[0] ? 'on' : '') + '">' + t[1] + '</button>'; }).join('') + '</div><div id="tab"></div>';
   $('volver').onclick = function (x) { x.preventDefault(); ir('eventos'); };
   $('bDat').onclick = function () { modalEvento(e); };

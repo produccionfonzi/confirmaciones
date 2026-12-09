@@ -295,7 +295,7 @@ function resumen() {
       if (st === 'si') { r.si++; if (i.menor) r.men++; var ck = catDe(i); r.cat[ck] = (r.cat[ck] || 0) + 1; if (i.momento) r.mom[i.momento] = (r.mom[i.momento] || 0) + 1;
         if (comePlato(i)) { r.platos++; if (i.menor) r.platosMen++; }
         if (comePlato(i)) (i.restricciones || []).forEach(function (x) { if (x === 'Ninguna') return; (r.restr[x] = r.restr[x] || []).push({ i: i, g: g }); }); }
-      else if (st === 'no') r.no++; else r.pend++;
+      else if (st === 'no') r.no++; else { r.pend++; if (i.menor) r.men++; var cl = catDe(i); r.catL = r.catL || {}; r.catL[cl] = (r.catL[cl] || 0) + 1; }
       if (S.ev.admin && esRev(i)) r.revisar++;
     });
   });
@@ -304,11 +304,13 @@ function resumen() {
 function pintarEvento() {
   var e = S.ev.evento, r = resumen();
   var h = '<div class="fila entre"><div>' + (S.yo.eventos.length > 1 || S.yo.admin ? '<a href="#" id="volver" style="font-weight:600;text-decoration:none;color:var(--acTx)">← Eventos</a>' : '') +
-    '<h1 style="margin-top:6px">' + esc(e.nombre) + '</h1><p class="sub">' + fCorta(e.fecha) + (e.salon ? ' · ' + esc(e.salon) : '') + (e.cerrado ? ' · <span class="chip mal">Confirmaciones cerradas</span>' : '') + '</p></div>' +
-    '<div class="fila">' + (S.ev.admin && S.ev.grupos[0] ? '<a class="btn sec" target="_blank" rel="noopener" href="' + esc(linkDe(S.ev.grupos[0])) + '">Ver invitación ↗</a>' : '') + (S.ev.admin ? '<a class="btn sec" href="acreditar.html?e=' + e.id + '">Acreditación ↗</a>' : '') + (S.ev.admin && !PUB ? '<button class="btn sec" id="bQrT" title="QR para abrir la acreditación en las tablets">📱 QR tablets</button>' : '') + '<button class="btn sec" id="bExp">Descargar Excel</button></div></div>' +
-    '<div class="nums"><div><b>' + r.inv + '</b><span>invitados</span></div><div class="nSi"><b>' + r.si + '</b><span>confirmados' + (r.men ? ' (' + ['Adolescente', 'Niño', 'Menor'].filter(function (c) { return r.cat[c]; }).map(function (c) { return r.cat[c] + ' ' + (r.cat[c] === 1 ? CAT_UNO[c] : CAT_PL[c]); }).join(', ') + ')' : '') + '</span>' + (Object.keys(r.mom).length ? '<small style="display:block;font-size:12px;color:#2D4A7A;margin-top:3px">' + MOMENTOS.filter(function (o) { return r.mom[o[0]]; }).map(function (o) { return r.mom[o[0]] + ' ' + o[1].toLowerCase(); }).join(' · ') + '</small>' : '') + '</div>' +
+    '<h1 style="margin-top:6px">' + esc(e.nombre) + '</h1><p class="sub">' + fCorta(e.fecha) + (e.salon ? ' · ' + esc(e.salon) : '') + (esLista() ? ' · <span class="chip" style="background:#E3ECF8;color:#1F4A80">📋 Lista del cliente</span>' : e.cerrado ? ' · <span class="chip mal">Confirmaciones cerradas</span>' : '') + '</p></div>' +
+    '<div class="fila">' + (S.ev.admin && S.ev.grupos[0] && !esLista() ? '<a class="btn sec" target="_blank" rel="noopener" href="' + esc(linkDe(S.ev.grupos[0])) + '">Ver invitación ↗</a>' : '') + (S.ev.admin ? '<a class="btn sec" href="acreditar.html?e=' + e.id + '">Acreditación ↗</a>' : '') + (S.ev.admin && !PUB ? '<button class="btn sec" id="bQrT" title="QR para abrir la acreditación en las tablets">📱 QR tablets</button>' : '') + '<button class="btn sec" id="bExp">Descargar Excel</button></div></div>' +
+    (esLista() ? '<div class="nums"><div class="nSi"><b>' + r.pend + '</b><span>en la lista' + (r.men ? ' (' + ['Adolescente', 'Niño', 'Menor'].filter(function (c) { return r.catL && r.catL[c]; }).map(function (c) { return r.catL[c] + ' ' + (r.catL[c] === 1 ? CAT_UNO[c] : CAT_PL[c]); }).join(', ') + ')' : '') + '</span></div>' +
+      '<div class="nSi"><b>' + r.ing + '</b><span>ingresaron</span></div><div class="nPe"><b>' + Math.max(r.pend - r.ing, 0) + '</b><span>faltan llegar</span></div>' + (r.no ? '<div class="nNo"><b>' + r.no + '</b><span>sacados de la lista</span></div>' : '') + '</div>' : '') +
+    (esLista() ? '' : '<div class="nums"><div><b>' + r.inv + '</b><span>invitados</span></div><div class="nSi"><b>' + r.si + '</b><span>confirmados' + (r.men ? ' (' + ['Adolescente', 'Niño', 'Menor'].filter(function (c) { return r.cat[c]; }).map(function (c) { return r.cat[c] + ' ' + (r.cat[c] === 1 ? CAT_UNO[c] : CAT_PL[c]); }).join(', ') + ')' : '') + '</span>' + (Object.keys(r.mom).length ? '<small style="display:block;font-size:12px;color:#2D4A7A;margin-top:3px">' + MOMENTOS.filter(function (o) { return r.mom[o[0]]; }).map(function (o) { return r.mom[o[0]] + ' ' + o[1].toLowerCase(); }).join(' · ') + '</small>' : '') + '</div>' +
     (r.platos !== r.si ? '<div class="nSi" title="Confirmados que cuentan como plato (se configura en Personalizar)"><b>' + r.platos + '</b><span>platos (cena)' + (r.platosMen ? ' · ' + r.platosMen + ' menores' : '') + '</span></div>' : '') +
-    '<div class="nNo"><b>' + r.no + '</b><span>no van</span></div><div class="nPe"><b>' + r.pend + '</b><span>sin respuesta</span></div>' + (r.ing ? '<div class="nSi"><b>' + r.ing + '</b><span>ingresaron</span></div>' : '') + '<div><b>' + r.gResp + '/' + r.gTot + '</b><span>grupos respondieron</span></div></div>' +
+    '<div class="nNo"><b>' + r.no + '</b><span>no van</span></div><div class="nPe"><b>' + r.pend + '</b><span>sin respuesta</span></div>' + (r.ing ? '<div class="nSi"><b>' + r.ing + '</b><span>ingresaron</span></div>' : '') + '<div><b>' + r.gResp + '/' + r.gTot + '</b><span>grupos respondieron</span></div></div>') +
     (Object.keys(r.restr).length ? '<div class="fila">' + Object.keys(r.restr).map(function (k) { return '<button type="button" class="chip rsB' + (S.rs === k ? ' on' : '') + '" data-rs="' + esc(k) + '">' + esc(k) + ': ' + r.restr[k].length + ' ▾</button>'; }).join('') + '</div>' : '') +
     (S.rs && r.restr[S.rs] ? '<div class="card rsL"><div class="fila entre"><b>' + esc(S.rs) + ' · ' + r.restr[S.rs].length + '</b><button class="btn sec peq" data-rs="">Cerrar</button></div>' +
       r.restr[S.rs].slice().sort(function (a, b) { return porApellido(a.i, b.i); }).map(function (x) { return '<div class="rsF"><span><b>' + esc(apnom(x.i)) + '</b> <small class="ayuda">' + esc(x.g.nombre) + '</small></span>' + (x.i.restriccion_otra && (S.rs === 'Alergias' || S.rs === 'Otra') ? '<span class="ayuda">' + esc(x.i.restriccion_otra) + '</span>' : '') + '</div>'; }).join('') + '</div>' : '') +
@@ -393,11 +395,43 @@ function marcarEnvio(g, que, valor) {
     .catch(falla);
 }
 function estadoG(g) { return g.fuera ? 'no' : !g.respondido ? 'pend' : activos(g).some(function (i) { return i.asiste; }) ? 'si' : 'no'; }
+// ───────── v0.37 · LISTA QUE VIENE DE LA PLANILLA DEL CLIENTE (Google): se trae sola cada 10 min o con "Traer ahora" ─────────
+function esLista() { return !!(S.ev && S.ev.evento.cliente_hoja); }   // lista del cliente: no hay confirmaciones, todos los de la lista vienen
+function hojaLink(t) { var m = String(t || '').match(/[-\w]{25,}/); return m ? 'https://docs.google.com/spreadsheets/d/' + m[0] : ''; }
+function cuandoC(iso) { if (!iso) return ''; var d = new Date(iso), hoy = new Date(); return (d.toDateString() === hoy.toDateString() ? 'hoy' : d.getDate() + '/' + (d.getMonth() + 1)) + ' ' + horaC(iso); }
+function cartelCliente() {
+  var e = S.ev.evento; if (!S.ev.admin || PUB || !e.cliente_hoja) return '';
+  return '<div class="aviso" style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;justify-content:space-between;background:#E3ECF8;color:#1F4A80"><span>📋 <b>Esta lista viene de la planilla del cliente</b> y se actualiza sola cada 10 minutos. ' +
+    (e.cliente_sync ? 'Última vez: <b>' + esc(cuandoC(e.cliente_sync)) + '</b> — ' + esc(e.cliente_sync_txt) + '.' : 'Todavía no se trajo.') + ' Si corregís a alguien acá, tu cambio se respeta.</span>' +
+    '<span class="fila"><a class="btn sec peq" target="_blank" rel="noopener" href="' + esc(e.cliente_hoja) + '">Abrir planilla ↗</a><button class="btn peq" data-cl-traer="1">↻ Traer ahora</button></span></div>';
+}
+function traerCliente(b) {
+  if (b) ocupado(b, 'Leyendo la planilla…');
+  return rpc('panel_cliente_pedir', { p_evento: S.ev.evento.id }).then(function (t) {
+    if (!t.url) throw new Error('Falta el link de la app de Gastos (Producción → Ajustes → Link de archivos).');
+    return fetch(t.url, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ plat: 1, token: t.token }) }).then(function (r) { return r.json(); });
+  }).then(function (j) { if (!j.ok) throw new Error(j.error || 'No se pudo leer la planilla del cliente.'); toast('✓ ' + (j.r && j.r.resumen || 'Lista actualizada'), false, 5000); return recargar(); })
+    .catch(function (e) { if (b) libre(b); falla(e); });
+}
+function recargar() { return rpc('panel_evento', { p_evento: S.ev.evento.id }).then(function (r) { S.ev = r; pintarEvento(); }); }
+function enganchesCliente() { document.querySelectorAll('[data-cl-traer]').forEach(function (b) { b.onclick = function () { traerCliente(b); }; }); }
+function cardCliente() {
+  var e = S.ev.evento;
+  return '<div class="card"><h2>Planilla del cliente (Google)</h2><p class="ayuda" style="margin:0">Para corporativos o cualquier evento donde el cliente carga la lista en una planilla de Google (Apellido, Nombre, Mesa, Categoría, Restricción). La lista de acá se arma sola desde esa planilla cada 10 minutos. Tiene que estar compartida con la cuenta de Fonzi. Si el evento tiene Listado en Gastos, ya se vincula solo.</p>' +
+    '<div class="fila"><input id="clH" value="' + esc(e.cliente_hoja || '') + '" placeholder="https://docs.google.com/spreadsheets/d/…" style="flex:1;min-width:240px"><button class="btn sec" id="clG">Guardar</button>' + (e.cliente_hoja ? '<button class="btn" data-cl-traer="1">↻ Traer ahora</button>' : '') + '</div>' +
+    (e.cliente_sync ? '<p class="ayuda" style="margin:0">Última vez: ' + esc(cuandoC(e.cliente_sync)) + ' — ' + esc(e.cliente_sync_txt) + '</p>' : '') + '</div>';
+}
+function enganchesCardCliente() {
+  if ($('clG')) $('clG').onclick = function () { var b = this, l = $('clH').value.trim() ? hojaLink($('clH').value) : '';
+    if ($('clH').value.trim() && !l) return toast('Pegá el link de la planilla de Google del cliente.', true);
+    ocupado(b); rpc('panel_cliente_hoja', { p_evento: S.ev.evento.id, p_link: l }).then(function () { S.ev.evento.cliente_hoja = l; libre(b); toast(l ? '✓ Vinculada. Tocá "Traer ahora" para cargar la lista.' : 'Desvinculada'); tabAdmin(); }).catch(function (e) { libre(b); falla(e); }); };
+  enganchesCliente();
+}
 function tabInvitados() {
   var rev = S.ev.admin ? resumen().revisar : 0;
   if (S.filtro === 'rev' && !rev) S.filtro = 'todos';
   if ((S.filtro === 'sinenv' && !S.ev.admin) || (S.filtro === 'sinqr' && !(S.ev.admin && S.ev.evento.usar_qr)) || (S.filtro === 'sinmail' && !(S.ev.admin && S.ev.evento.mail_qr))) S.filtro = 'todos';
-  var h = (S.ev.admin && usaYo() && !yoNombre() ? '<div class="aviso" style="display:flex;gap:10px;flex-wrap:wrap;align-items:center"><span>Los mensajes dicen <b>"Mi nombre es …"</b>. Tu nombre:</span><input id="yoIn" value="' + esc(yoNombre()) + '" placeholder="Ej: Gero" style="width:160px"><button class="btn sec peq" id="yoOk">Listo</button><span class="ayuda">Queda guardado en esta compu.</span></div>' : '') +
+  var h = cartelCliente() + (S.ev.admin && usaYo() && !yoNombre() ? '<div class="aviso" style="display:flex;gap:10px;flex-wrap:wrap;align-items:center"><span>Los mensajes dicen <b>"Mi nombre es …"</b>. Tu nombre:</span><input id="yoIn" value="' + esc(yoNombre()) + '" placeholder="Ej: Gero" style="width:160px"><button class="btn sec peq" id="yoOk">Listo</button><span class="ayuda">Queda guardado en esta compu.</span></div>' : '') +
     (rev ? '<div class="aviso" style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:center"><span><b>' + rev + ' nombre' + (rev > 1 ? 's' : '') + ' para revisar:</b> apellido mal separado, sin apellido, acompañantes sin nombre o notas pegadas al nombre. Así salen prolijos en los listados.</span><span class="fila"><button class="btn peq" id="bRevC">Corregir</button><button class="btn sec peq" id="bRev">Ver cuáles</button></span></div>' : '') +
     '<div class="fila entre"><div class="fila"><input id="q" placeholder="Buscar persona, grupo o: ceremonia, after, vegetariano, mesa 5…" value="' + esc(S.q) + '" style="width:300px;max-width:100%"><select id="fil">' +
     [['todos', 'Todos'], ['pend', 'Sin respuesta'], ['si', 'Vienen'], ['no', 'No vienen']].concat(S.ev.admin ? [['sinenv', 'Falta mandar mensaje (' + S.ev.grupos.filter(function (g) { return filtroEnvio(g, 'sinenv'); }).length + ')']] : [])
@@ -413,6 +447,7 @@ function tabInvitados() {
   if ($('bRevC')) $('bRevC').onclick = function () { modalNombres(function () { pintarEvento(); }); };
   if ($('yoOk')) $('yoOk').onclick = function () { yoGuardar($('yoIn').value); toast('✓ Listo: los mensajes salen con tu nombre'); tabInvitados(); };
   if ($('bPegar')) { $('bPegar').onclick = modalPegar; $('bGrupo').onclick = function () { modalGrupo(null); }; }
+  enganchesCliente();
   lista();
 }
 function lista() {
@@ -430,7 +465,7 @@ function lista() {
   });
   $('lista').innerHTML = cartelClave(K, K ? (K.g ? gs.length : gs.reduce(function (n, g) { return n + g.invitados.filter(function (i) { return !i.fuera && K.f(i, g); }).length; }, 0)) : 0) + gs.map(function (g) {
     var st = estadoG(g), act = activos(g), van = act.filter(function (i) { return i.asiste; }).length;
-    return '<div class="gr ' + st + '"><div class="c"><b>' + esc(g.nombre) + '</b> <span class="chip ' + (g.fuera ? 'mal">Fuera de la lista' : st === 'si' ? 'ok">Vienen ' + van + ' de ' + g.cupo : st === 'no' ? 'mal">No vienen' : 'av">Sin respuesta · ' + g.cupo + ' lugar' + (g.cupo > 1 ? 'es' : '')) + '</span>' +
+    return '<div class="gr ' + st + '"><div class="c"><b>' + esc(g.nombre) + '</b> <span class="chip ' + (g.fuera ? 'mal">Fuera de la lista' : st === 'si' ? 'ok">Vienen ' + van + ' de ' + g.cupo : st === 'no' ? 'mal">No vienen' : esLista() ? '" style="background:#E3ECF8;color:#1F4A80">En la lista' : 'av">Sin respuesta · ' + g.cupo + ' lugar' + (g.cupo > 1 ? 'es' : '')) + '</span>' +
       (g.ver_alias ? ' <span class="chip ac" title="Ve la urna y los datos para transferencia">🎁 ve info de regalos</span>' : '') +
       (S.ev.admin && !g.fuera && g.enviado ? ' <span class="chip" style="background:#E3ECF8;color:#1F4A80" title="Mensaje de confirmación enviado el ' + esc(fDia(g.enviado)) + '">✉ Mensaje enviado ' + esc(fDia(g.enviado).split(' ')[0]) + '</span>' : '') +
       (S.ev.admin && S.ev.evento.mail_qr && !g.fuera ? chipMail(g) : '') +
@@ -440,7 +475,7 @@ function lista() {
         return '<i class="' + (es === 'pend' ? '' : es) + '">' + esc(nc(i) || '(sin nombre)') + '</i>' + chipCat(i) + chipMom(i) + (i.ingreso ? ' <span class="chip ok" style="font-size:11px;padding:1px 6px">✓ Ingresó ' + horaC(i.ingreso) + '</span>' : '') + (i.puerta ? ' <span class="chip" style="font-size:11px;padding:1px 6px">en puerta</span>' : '') + (i.souvenir_hora ? ' <span class="chip" style="font-size:11px;padding:1px 6px">🎁</span>' : '') + (i.fuera && !g.fuera ? ' <small>(fuera de la lista)</small>' : '') +
         (rr.length ? ' <span class="chip" style="font-size:11px;padding:1px 6px">' + esc(rr.join(', ') + (i.restriccion_otra ? ': ' + i.restriccion_otra : '')) + '</span>' : '') + (i.agregado ? ' <small>(lo sumó el invitado)</small>' : '') + (mesaTxt(i.mesa) ? ' <span class="chip" style="font-size:11px;padding:1px 6px">🍽 ' + esc(mesaTxt(i.mesa)) + '</span>' : '') + (sillaTxt(i.silla) ? ' <span class="chip" style="font-size:11px;padding:1px 6px" title="' + esc(sillaTxt(i.silla)) + '">💺 ' + esc(sillaTxt(i.silla, null, true)) + '</span>' : ''); }).join(' · ') : '<i>Sin nombres: los completa el invitado</i>') + '</div>' +
       (g.nota ? '<div class="ayuda" style="margin-top:4px">💬 “' + esc(g.nota) + '”</div>' : '') + '</div>' +
-      (!S.ev.admin ? '' : '<div class="acc">' + (g.fuera ? '' : '<button class="btn sec peq" data-c="' + g.id + '">Copiar link</button><a class="btn sec peq" target="fonziwa" data-env="' + g.id + '" href="' + esc(wa(g)) + '">WhatsApp</a>' + (S.ev.evento.usar_qr && vieneAlguno(g) ? '<button class="btn sec peq" data-envqr="' + g.id + '" title="Copia la imagen del QR y abre el chat con el mensaje: pegás la imagen (Cmd+V) y mandás">Mandar QR</button>' : '') + '' + (st === 'pend' ? '<a class="btn sec peq" target="fonziwa" href="' + esc(wa(g, 'rec')) + '" title="Mensaje de recordatorio">Recordar</a>' : '')) + '<button class="btn sec peq" data-ed="' + g.id + '">Editar</button></div>') + '</div>';
+      (!S.ev.admin ? '' : '<div class="acc">' + (g.fuera || esLista() ? '' : '<button class="btn sec peq" data-c="' + g.id + '">Copiar link</button><a class="btn sec peq" target="fonziwa" data-env="' + g.id + '" href="' + esc(wa(g)) + '">WhatsApp</a>' + (S.ev.evento.usar_qr && vieneAlguno(g) ? '<button class="btn sec peq" data-envqr="' + g.id + '" title="Copia la imagen del QR y abre el chat con el mensaje: pegás la imagen (Cmd+V) y mandás">Mandar QR</button>' : '') + '' + (st === 'pend' ? '<a class="btn sec peq" target="fonziwa" href="' + esc(wa(g, 'rec')) + '" title="Mensaje de recordatorio">Recordar</a>' : '')) + '<button class="btn sec peq" data-ed="' + g.id + '">Editar</button></div>') + '</div>';
   }).join('') || '<div class="card vacio">' + (S.ev.grupos.length ? 'No hay grupos con ese filtro.' : (S.ev.admin ? 'Todavía no hay invitados. Tocá <b>Pegar lista</b> para cargar todos de una vez.' : 'Todavía no hay invitados cargados.')) + '</div>';
   engancheX();
   document.querySelectorAll('[data-c]').forEach(function (b) { b.onclick = function () { copiar(linkDe(grupo(b.getAttribute('data-c')))); }; });
@@ -765,7 +800,7 @@ function achicar(f) {
 }
 function tabAdmin() {
   var e = S.ev.evento;
-  $('tab').innerHTML = '<div class="card"><h2>Datos del evento (solo Fonzi)</h2><div class="grid">' +
+  $('tab').innerHTML = cardCliente() + '<div class="card"><h2>Datos del evento (solo Fonzi)</h2><div class="grid">' +
     '<label class="f">Nombre<input id="aN" value="' + esc(e.nombre) + '"></label><label class="f">Fecha<input id="aF" type="date" value="' + esc(e.fecha || '') + '"></label><label class="f">Hora<input id="aH" value="' + esc(e.hora) + '"></label>' +
     '<label class="f">Salón<input id="aS" value="' + esc(e.salon) + '"></label><label class="f">Dirección<input id="aD" value="' + esc(e.direccion) + '"></label><label class="f">Link de Google Maps<input id="aM" value="' + esc(e.mapa) + '"></label></div>' +
     '<button class="btn" id="aOk" style="align-self:flex-start">Guardar datos</button></div>' +
@@ -787,6 +822,7 @@ function tabAdmin() {
       (e.ronda_desde ? '<p class="ayuda" style="margin:0">Última vez: ' + new Date(e.ronda_desde).toLocaleString('es-AR') + '.</p>' : '') + '<button class="btn sec" id="aRonda" style="align-self:flex-start">Empezar de nuevo…</button></div>' +
     '<div class="card"><h2>Borrar evento</h2><p class="ayuda" style="margin:0">Borra el evento con todos sus invitados y respuestas. No se puede deshacer.</p><button class="btn rojo" id="aDel" style="align-self:flex-start">Borrar evento</button></div>';
   $('ptaV').onclick = function () { puerta('ver'); };
+  enganchesCardCliente();
   function puerta(acc) {
     (acc === 'ver' && e.puerta_token ? Promise.resolve({ token: e.puerta_token, pin: e.puerta_pin }) : rpc('admin_puerta', { p_evento: e.id, p_accion: acc === 'quitar' ? 'quitar' : 'nuevo' })).then(function (r) {
       e.puerta_token = r.token; e.puerta_pin = r.pin;
@@ -1606,7 +1642,7 @@ function cuentaClave(K) {
 }
 /** Atajos visibles con su número. Solo aparecen los que tienen gente. */
 function chipsBusqueda() {
-  var ks = [['sin respuesta', 'Sin respuesta']].concat(S.ev.admin && !PUB ? [['sin mensaje', 'Falta mensaje']] : []).concat(S.ev.admin && !PUB && S.ev.evento.usar_qr ? [['sin qr', 'Falta QR']] : [])
+  var ks = (esLista() ? [] : [['sin respuesta', 'Sin respuesta']]).concat(S.ev.admin && !PUB && !esLista() ? [['sin mensaje', 'Falta mensaje']] : []).concat(S.ev.admin && !PUB && S.ev.evento.usar_qr ? [['sin qr', 'Falta QR']] : [])
     .concat([['ceremonia', 'Solo ceremonia'], ['recepcion', 'Solo recepción'], ['after', 'After'], ['menu', 'Menú especial'], ['menores', 'Menores']])
     .concat(salonCfg().on ? [['sin mesa', 'Sin mesa']] : []).concat([['ingresaron', 'Ingresaron'], ['faltan llegar', 'Faltan llegar']]);
   var act = norm2(S.q), hay = S.ev.grupos.some(function (g) { return g.invitados.some(function (i) { return i.ingreso; }); });

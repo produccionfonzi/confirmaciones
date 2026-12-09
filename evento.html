@@ -45,7 +45,10 @@
   .det { white-space: pre-line; font-size: 14.5px; color: #3A3A3E; }
   .tarea { display: flex; gap: 10px; align-items: flex-start; padding: 9px 0; border-top: 1px solid var(--line2); } .tarea:first-child { border-top: 0; }
   .tarea input[type=checkbox] { width: 24px; height: 24px; flex: none; margin-top: 1px; accent-color: #1F8A4C; } .tarea.hecha .tx { text-decoration: line-through; color: var(--sub); }
-  .tx { flex: 1; min-width: 0; } .tx small { display: block; color: var(--sub); font-size: 13px; margin-top: 2px; }
+  .tx { flex: 1; min-width: 0; }
+  .tarea.tarde { background: #FFF8F7; margin: 0 -14px; padding: 9px 14px; } .pz { flex: none; min-width: 38px; height: 26px; border-radius: 99px; background: var(--avCl); color: var(--av); font-weight: 800; font-size: 13px; display: flex; align-items: center; justify-content: center; } .pz.ok { background: var(--okCl); color: var(--ok); }
+  .pasos { display: flex; flex-direction: column; gap: 2px; margin-top: 6px; } .paso { display: flex; gap: 9px; align-items: flex-start; padding: 6px 8px; border-radius: 9px; background: #F7F5F1; font-size: 14.5px; cursor: pointer; }
+  .paso input { width: 22px; height: 22px; flex: none; accent-color: #1F8A4C; } .paso.ok { background: var(--okCl); } .paso.ok span { color: var(--sub); text-decoration: line-through; } .paso small { display: block; text-decoration: none; font-size: 12px; } .tx small { display: block; color: var(--sub); font-size: 13px; margin-top: 2px; }
   .ops { display: flex; gap: 6px; flex-wrap: wrap; } .ops button { border: 1px solid #D6D2CA; background: #fff; border-radius: 99px; padding: 7px 12px; font: inherit; font-size: 13.5px; cursor: pointer; } .ops button.on { background: var(--txt); color: #fff; border-color: var(--txt); font-weight: 700; }
   table.t { width: 100%; border-collapse: collapse; font-size: 14px; } table.t td, table.t th { padding: 7px 5px; border-top: 1px solid var(--line2); text-align: left; vertical-align: top; } table.t th { font-size: 12px; color: var(--sub); font-weight: 600; border-top: 0; }
   .fotos { display: flex; gap: 6px; flex-wrap: wrap; } .fotos a img { width: 64px; height: 64px; object-fit: cover; border-radius: 8px; border: 1px solid var(--line); display: block; background: #eee; }
@@ -224,7 +227,7 @@ function partes(det) { // "▶ EN PARALELO 19.30 hs — …" queda resaltado apa
 }
 function horaTarea(k, L) {
   if (k.cuando === 'A la hora') return horaNum(k.hora) != null ? k.hora : '';
-  var m = L.filter(function (x) { return String(x.t.momento).toLowerCase() === String(k.momento || '').toLowerCase(); })[0]; if (!m) return '';
+  var m = k.momento ? L.filter(function (x) { return String(x.t.momento).toLowerCase() === String(k.momento || '').toLowerCase(); })[0] : L[0]; if (!m) return '';   // sin momento = el inicio (primer momento del timing)
   var d = k.cuando === 'Antes de' ? new Date(m.real - (k.min || 0) * 60000) : k.cuando === 'Después de' ? new Date(+(m.fin || m.real) + (k.min || 0) * 60000) : k.cuando === 'Al empezar' ? m.real : null;
   return d ? hhmm(d) : '';
 }
@@ -254,7 +257,10 @@ function vAhora() {
   if (EDIT_T) return vTimingEditar();
   var L = linea(), h = miAsistencia();
   h += '<div class="card ahora" id="reloj"></div>';
-  h += '<div id="proximas"></div>';
+  h += '<div id="atrasadas"></div><div id="proximas"></div>';
+  var tm = D.tareas.filter(function (k) { return !k.hecho && (D.admin || esMia(k)); }), tc = tm.filter(function (k) { return k.clave; }).length;
+  if (D.tareas.length) h += '<div class="card noimp" style="flex-direction:row;align-items:center;gap:10px"><div class="tx"><b>' + (tm.length ? (D.admin ? 'Faltan ' : 'Te faltan ') + tm.length + ' tarea' + (tm.length > 1 ? 's' : '') : '✓ ' + (D.admin ? 'Todas las tareas hechas' : 'Hiciste todas tus tareas')) + '</b>' +
+    (tc ? '<small style="color:var(--mal);font-weight:700">' + tc + ' clave' + (tc > 1 ? 's' : '') + '</small>' : '') + '</div><button class="btn sec peq" id="irT">Ver tareas</button></div>';
   h += '<div class="card"><div class="fila"><h3>Timing</h3><span class="sp"></span><button class="btn sec peq noimp" id="tEd">Editar</button><button class="btn sec peq noimp" id="tImp">📄 PDF</button></div>';
   if (!L.length) h += '<div class="ayuda">Todavía no hay timing cargado.</div><button class="btn noimp" id="tPl0">Cargar desde una plantilla</button>';
   L.forEach(function (x) {
@@ -268,7 +274,7 @@ function vAhora() {
   h += '</div>';
   $('vista').innerHTML = h; enganchesAsis(); pintarReloj();
   if ($('tPl0')) $('tPl0').onclick = plantillas;
-  $('tEd').onclick = function () { EDIT_T = true; pintar(); }; $('tImp').onclick = function () { pdf('timing', this); };
+  $('tEd').onclick = function () { EDIT_T = true; pintar(); }; if ($('irT')) $('irT').onclick = function () { TAB = 'tareas'; FILTRO = D.admin ? 'pend' : 'mias'; pintar(); window.scrollTo(0, 0); }; $('tImp').onclick = function () { pdf('timing', this); };
   document.querySelectorAll('[data-emp]').forEach(function (b) { b.onclick = function () { mandar('ev_empezo', { p_id: b.getAttribute('data-emp'), p_ahora: true }, '✓ Arrancó: el resto se corre', true); }; });
   document.querySelectorAll('[data-reset]').forEach(function (b) { b.onclick = function () { mandar('ev_empezo', { p_id: b.getAttribute('data-reset'), p_ahora: false }, 'Volvió a la hora del plan', true); }; });
 }
@@ -290,21 +296,35 @@ function pintarReloj() {
     el.classList.toggle('actual', act === x); el.classList.toggle('pasado', !!act && x.real < act.real); });
   // tareas que tocan ahora (de 15 min antes a 30 después) y no están hechas
   var P = $('proximas'); if (!P) return;
+  var tar = D.tareas.filter(function (k) { return k.clave && atrasada(k, L) && (D.admin || esMia(k)); });
+  var A = $('atrasadas'), ka = tar.map(function (k) { return k.id; }).join(',');
+  if (A && A.getAttribute('data-k') !== ka) { A.setAttribute('data-k', ka); A.innerHTML = tar.length ? '<div class="card" style="border-color:var(--mal);background:#FFF8F7"><h3 style="color:var(--mal)">⚠ Tareas clave atrasadas (' + tar.length + ')</h3>' + tar.map(function (k) { return filaTarea(k, L); }).join('') + '</div>' : ''; engTareas(A); }
   var pr = D.tareas.filter(function (k) { if (k.hecho || !esMia(k)) return false; var hh = horaTarea(k, L); if (!hh) return false; var t = horaNum(hh), n = now.getHours() + now.getMinutes() / 60, dif = (t - n) * 60; if (dif < -720) dif += 1440; return dif <= 15 && dif >= -30; });
   var key = pr.map(function (k) { return k.id; }).join(',');
   if (P.getAttribute('data-k') === key) return; P.setAttribute('data-k', key);
   P.innerHTML = pr.length ? '<div class="card" style="border-color:var(--oro)"><h3>Para hacer ahora</h3>' + pr.map(function (k) { return filaTarea(k, L); }).join('') + '</div>' : '';
   engTareas(P);
 }
+function cuandoTxt(k) { return k.cuando === 'Todo el evento' ? 'Todo el evento' : k.cuando === 'A la hora' ? 'A las ' + (k.hora || '?') : (k.min ? k.min + ' min ' : '') + (k.cuando === 'Antes de' ? 'antes ' : k.cuando === 'Después de' ? 'después ' : 'al empezar ') + (k.momento ? (k.cuando === 'Al empezar' ? '' : 'de ') + k.momento : (k.cuando === 'Al empezar' ? 'el evento' : 'del inicio')); }
+function pasosDe(k) { return Array.isArray(k.pasos) ? k.pasos : []; }
+function atrasada(k, L) { if (k.hecho) return false; var hh = horaTarea(k, L); if (!hh || !L.length) return false; var d = new Date(L[0].plan), h = horaNum(hh), b = horaNum(L[0].t.hora); if (h == null) return false;
+  d.setHours(0, 0, 0, 0); var t = new Date(d.getTime() + ((h < b - 3 ? 24 : 0) + h) * 3600000); return t < new Date(); }
 function filaTarea(k, L) {
-  var hh = horaTarea(k, L), cu = k.cuando === 'Todo el evento' ? 'Todo el evento' : k.cuando === 'A la hora' ? 'A las ' + (k.hora || '?') : k.cuando + ' ' + (k.momento || '') + (k.min ? ' (' + k.min + ' min)' : '');
-  return '<label class="tarea' + (k.hecho ? ' hecha' : '') + '"><input type="checkbox" data-tk="' + esc(k.id) + '"' + (k.hecho ? ' checked' : '') + '><span class="tx"><b>' + esc(k.tarea) + '</b>' +
+  var hh = horaTarea(k, L), cu = cuandoTxt(k), ps = pasosDe(k), ok = ps.filter(function (x) { return x.ok; }).length, at = atrasada(k, L);
+  if (ps.length) return '<div class="tarea' + (k.hecho ? ' hecha' : '') + (at ? ' tarde' : '') + '"><span class="pz' + (k.hecho ? ' ok' : '') + '">' + (k.hecho ? '✓' : ok + '/' + ps.length) + '</span><span class="tx"><b>' + esc(k.tarea) + '</b>' + (k.clave ? ' <span class="chip mal">Clave</span>' : '') + (at ? ' <span class="chip mal">Atrasada</span>' : '') +
+    '<small>' + esc(cu) + (hh && k.cuando !== 'A la hora' ? ' · ' + hh : '') + (k.responsables ? ' · 👤 ' + esc(k.responsables) : '') + '</small>' + (k.detalle ? '<small style="white-space:pre-line">' + esc(k.detalle) + '</small>' : '') +
+    '<span class="pasos">' + ps.map(function (x, i) { return '<label class="paso' + (x.ok ? ' ok' : '') + '"><input type="checkbox" data-tp="' + esc(k.id) + '|' + i + '"' + (x.ok ? ' checked' : '') + '><span>' + esc(x.t) + (x.ok && x.por ? '<small>' + esc(x.por) + (x.at ? ' · ' + hhmm(x.at) : '') + '</small>' : '') + '</span></label>'; }).join('') + '</span>' +
+    (k.hecho ? '<small>✓ Completa · ' + esc(k.hecho_por) + (k.hecho_at ? ' · ' + hhmm(k.hecho_at) : '') + '</small>' : '') + '</span>' + (TAB === 'tareas' ? '<button class="x noimp" data-ted="' + esc(k.id) + '" title="Editar">✎</button>' : '') + '</div>';
+  return '<label class="tarea' + (k.hecho ? ' hecha' : '') + (at ? ' tarde' : '') + '"><input type="checkbox" data-tk="' + esc(k.id) + '"' + (k.hecho ? ' checked' : '') + '><span class="tx"><b>' + esc(k.tarea) + '</b>' + (k.clave ? ' <span class="chip mal">Clave</span>' : '') + (at ? ' <span class="chip mal">Atrasada</span>' : '') +
     '<small>' + esc(cu) + (hh && k.cuando !== 'A la hora' ? ' · ' + hh : '') + (k.responsables ? ' · 👤 ' + esc(k.responsables) : '') + (k.lleva ? ' · lleva ' + k.lleva + ' min' : '') + '</small>' +
     (k.detalle ? '<small style="white-space:pre-line">' + esc(k.detalle) + '</small>' : '') + (k.hecho ? '<small>✓ ' + esc(k.hecho_por) + (k.hecho_at ? ' · ' + hhmm(k.hecho_at) : '') + '</small>' : '') + '</span>' +
     (TAB === 'tareas' ? '<button class="x noimp" data-ted="' + esc(k.id) + '" title="Editar">✎</button>' : '') + '</label>';
 }
 function engTareas(root) {
   (root || document).querySelectorAll('[data-tk]').forEach(function (c) { c.onchange = function () { mandar('ev_tarea_hecho', { p_id: c.getAttribute('data-tk'), p_hecho: c.checked }, c.checked ? '✓ Hecha' : 'Desmarcada', true); }; });
+  (root || document).querySelectorAll('[data-tp]').forEach(function (c) { c.onchange = function () { var x = c.getAttribute('data-tp').split('|'), k = D.tareas.filter(function (t) { return t.id === x[0]; })[0];
+    var falta = k ? pasosDe(k).filter(function (p, i) { return !p.ok && i !== +x[1]; }).length : 1;
+    mandar('ev_tarea_paso', { p_id: x[0], p_i: +x[1], p_ok: c.checked }, c.checked ? (falta ? '✓ Paso tildado · faltan ' + falta : '✓ ¡Tarea completa!') : 'Paso destildado', true); }; });
   (root || document).querySelectorAll('[data-ted]').forEach(function (b) { b.onclick = function (e) { e.preventDefault(); editarTarea(D.tareas.filter(function (k) { return k.id === b.getAttribute('data-ted'); })[0]); }; });
 }
 function vTimingEditar() {
@@ -337,13 +357,14 @@ function plantillas() {
       (r.plantillas.length ? '<label class="c">Arranca a las (corre todos los horarios)<input id="plH" value="' + esc(ini) + '" placeholder="ej. 20:30" inputmode="numeric"></label>' +
         '<div class="ops"><button data-pm="reemplazar" class="on">Reemplazar el timing</button><button data-pm="sumar">Sumar al que hay</button></div>' +
         r.plantillas.map(function (p) { return '<div class="card" style="padding:10px"><div class="fila"><b>' + esc(p.nombre) + '</b><span class="ayuda">' + p.timing.length + ' momentos · ' + p.tareas + ' tareas</span><span class="sp"></span>' +
-          (r.admin ? '<button class="x" data-pb="' + p.id + '" title="Borrar plantilla">🗑</button>' : '') + '<button class="btn peq" data-pu="' + p.id + '">Usar</button></div>' +
+          (r.admin ? '<button class="x" data-pb="' + p.id + '" title="Borrar plantilla">🗑</button>' : '') + '<button class="btn peq" data-pu="' + p.id + '"' + (p.timing.length ? '' : ' data-solo="1"') + '>' + (p.timing.length ? 'Usar' : 'Sumar tareas') + '</button></div>' +
           '<div class="ayuda">' + p.timing.slice(0, 8).map(function (t) { return esc((t.hora || '') + ' ' + (t.momento || '')); }).join(' · ') + (p.timing.length > 8 ? '…' : '') + '</div></div>'; }).join('')
         : '<div class="ayuda">Todavía no hay plantillas.' + (r.admin ? ' Armá un timing y guardalo acá abajo.' : ' Las guarda Fonzi.') + '</div>') +
       (r.admin && D.timing.length ? '<div class="card" style="padding:10px"><b>Guardar este timing como plantilla</b><div class="fila"><input id="plN" placeholder="ej. Boda · noche" style="flex:1"><button class="btn sec peq" id="plG">Guardar</button></div><div class="ayuda">Se guarda con sus tareas (sin tildar). Si el nombre ya existe, se actualiza.</div></div>' : ''));
     var modo = 'reemplazar';
     document.querySelectorAll('[data-pm]').forEach(function (b) { b.onclick = function () { modo = b.getAttribute('data-pm'); document.querySelectorAll('[data-pm]').forEach(function (x) { x.classList.toggle('on', x === b); }); }; });
     document.querySelectorAll('[data-pu]').forEach(function (b) { b.onclick = function () {
+      if (b.getAttribute('data-solo')) return mandar('ev_plantilla_usar', { p_id: b.getAttribute('data-pu'), p_desde: '', p_modo: 'sumar' }, '✓ Tareas sumadas (las que ya estaban no se duplican)').then(function () { cerrar(); TAB = 'tareas'; pintar(); }).catch(function () {});
       if (modo === 'reemplazar' && D.timing.length && !confirm('¿Reemplazar el timing actual? (queda guardado en Versiones; las tareas ya hechas no se borran)')) return;
       mandar('ev_plantilla_usar', { p_id: b.getAttribute('data-pu'), p_desde: $('plH') ? $('plH').value.trim() : '', p_modo: modo }, '✓ Plantilla cargada').then(function () { cerrar(); EDIT_T = false; pintar(); }).catch(function () {}); }; });
     document.querySelectorAll('[data-pb]').forEach(function (b) { b.onclick = function () { if (!confirm('¿Borrar esta plantilla? Los eventos que ya la usaron no cambian.')) return;
@@ -364,7 +385,8 @@ function versiones() {
 function vTareas() {
   var L = linea(), T = D.tareas.filter(function (k) { return FILTRO === 'todas' || (FILTRO === 'mias' ? esMia(k) : !k.hecho); });
   var gu = D.guias.length;
-  var h = '<div class="card"><div class="fila"><div class="ops"><button data-f="mias"' + (FILTRO === 'mias' ? ' class="on"' : '') + '>Mías</button><button data-f="pend"' + (FILTRO === 'pend' ? ' class="on"' : '') + '>Pendientes</button><button data-f="todas"' + (FILTRO === 'todas' ? ' class="on"' : '') + '>Todas</button></div><span class="sp"></span><button class="btn sec peq" id="kN">+ Tarea</button></div>' +
+  var h = '<div class="card"><div class="fila"><div class="ops"><button data-f="mias"' + (FILTRO === 'mias' ? ' class="on"' : '') + '>Mías</button><button data-f="pend"' + (FILTRO === 'pend' ? ' class="on"' : '') + '>Pendientes</button><button data-f="todas"' + (FILTRO === 'todas' ? ' class="on"' : '') + '>Todas</button></div><span class="sp"></span><button class="btn sec peq noimp" id="kPdf">📄 PDF por responsable</button>' + (D.admin ? '<button class="btn sec peq noimp" id="kMod">Tareas modelo</button>' : '') + '<button class="btn sec peq" id="kN">+ Tarea</button></div>' +
+    (FILTRO === 'mias' && !D.tareas.some(esMia) && D.tareas.length ? '<div class="ayuda">No tenés tareas asignadas. Mirá "Todas".</div>' : '') +
     (T.length ? '' : '<div class="ayuda">No hay tareas acá.</div>');
   // ordenadas por la hora en que tocan (las de "todo el evento" al principio)
   T = T.slice().sort(function (a, b) { var x = horaTarea(a, L), y = horaTarea(b, L); var nx = x ? horaNum(x) : -1, ny = y ? horaNum(y) : -1; var b0 = L.length ? horaNum(L[0].t.hora) : 0; if (nx >= 0 && nx < b0 - 3) nx += 24; if (ny >= 0 && ny < b0 - 3) ny += 24; return (a.hecho - b.hecho) || nx - ny; });
@@ -373,6 +395,8 @@ function vTareas() {
   $('vista').innerHTML = h; engTareas();
   document.querySelectorAll('[data-f]').forEach(function (b) { b.onclick = function () { FILTRO = b.getAttribute('data-f'); pintar(); }; });
   $('kN').onclick = function () { editarTarea(null); };
+  if ($('kPdf')) $('kPdf').onclick = function () { pdf('tareas', this); };
+  if ($('kMod')) $('kMod').onclick = plantillas;
   if ($('irG')) $('irG').onclick = function () { TAB = 'guias'; pintar(); };
 }
 function editarTarea(k) {
@@ -380,13 +404,15 @@ function editarTarea(k) {
   modal('<div class="fila"><h3>' + (k.id ? 'Editar tarea' : 'Tarea nueva') + '</h3><span class="sp"></span><button class="x" id="mX">✕</button></div>' +
     '<label class="c">Tarea<input id="kT" value="' + esc(k.tarea) + '"></label><label class="c">Responsable(s)<input id="kR" value="' + esc(k.responsables || '') + '" placeholder="Nombre o puesto"></label>' +
     '<label class="c">Cuándo<select id="kC">' + ['Todo el evento', 'Antes de', 'Al empezar', 'Después de', 'A la hora'].map(function (c) { return '<option' + (k.cuando === c ? ' selected' : '') + '>' + c + '</option>'; }).join('') + '</select></label>' +
-    '<div id="kMo" class="dos"><label class="c">Momento<select id="kM"><option value=""></option>' + M.map(function (m) { return '<option' + (k.momento === m ? ' selected' : '') + '>' + esc(m) + '</option>'; }).join('') + '</select></label><label class="c">Minutos<input id="kMi" inputmode="numeric" value="' + esc(k.min == null ? '' : k.min) + '"></label></div>' +
+    '<div id="kMo" class="dos"><label class="c">Momento<select id="kM"><option value="">El inicio (primer momento)</option>' + M.map(function (m) { return '<option' + (k.momento === m ? ' selected' : '') + '>' + esc(m) + '</option>'; }).join('') + '</select></label><label class="c">Minutos<input id="kMi" inputmode="numeric" value="' + esc(k.min == null ? '' : k.min) + '"></label></div>' +
     '<label class="c" id="kHo">Hora<input id="kH" value="' + esc(k.hora || '') + '" placeholder="21:30"></label>' +
-    '<label class="c">Detalle<textarea id="kD">' + esc(k.detalle || '') + '</textarea></label><label class="c">Cuánto lleva (min)<input id="kL" inputmode="numeric" value="' + esc(k.lleva == null ? '' : k.lleva) + '"></label>' +
+    '<label class="c">Detalle<textarea id="kD">' + esc(k.detalle || '') + '</textarea></label>' +
+    '<label class="c">Pasos obligatorios (uno por renglón) · la tarea queda hecha recién cuando están todos tildados<textarea id="kP" rows="4" placeholder="Candado puesto&#10;Llaves: la suelta para el cliente&#10;Urna bajo cámara">' + esc(pasosDe(k).map(function (x) { return x.t; }).join('\n')) + '</textarea></label>' +
+    '<div class="dos"><label class="c">Cuánto lleva (min)<input id="kL" inputmode="numeric" value="' + esc(k.lleva == null ? '' : k.lleva) + '"></label><label class="c" style="flex-direction:row;align-items:center;gap:8px;color:var(--txt)"><input type="checkbox" id="kK" style="width:22px;height:22px"' + (k.clave ? ' checked' : '') + '> Tarea clave (si se atrasa, producción la ve en rojo)</label></div>' +
     '<div class="dos">' + (k.id ? '<button class="btn mal" id="kB">Borrar</button>' : '<span></span>') + '<button class="btn" id="kOk">Guardar</button></div>');
   function vis() { var c = $('kC').value; $('kMo').classList.toggle('oculto', c === 'Todo el evento' || c === 'A la hora'); $('kHo').classList.toggle('oculto', c !== 'A la hora'); $('kMi').parentNode.classList.toggle('oculto', c === 'Al empezar'); }
   $('kC').onchange = vis; vis();
-  $('kOk').onclick = function () { mandar('ev_tarea_guardar', { p: { id: k.id || '', tarea: $('kT').value, responsables: $('kR').value, cuando: $('kC').value, momento: $('kM').value, min: $('kMi').value, hora: $('kH').value, detalle: $('kD').value, lleva: $('kL').value } }, '✓ Tarea guardada').then(cerrar).catch(function () {}); };
+  $('kOk').onclick = function () { mandar('ev_tarea_guardar', { p: { id: k.id || '', tarea: $('kT').value, responsables: $('kR').value, cuando: $('kC').value, momento: $('kM').value, min: $('kMi').value, hora: $('kH').value, detalle: $('kD').value, lleva: $('kL').value, clave: $('kK').checked, pasos: $('kP').value.split('\n').map(function (x) { return x.trim(); }).filter(Boolean) } }, '✓ Tarea guardada').then(cerrar).catch(function () {}); };
   if ($('kB')) $('kB').onclick = function () { if (confirm('¿Borrar la tarea?')) mandar('ev_tarea_guardar', { p: { id: k.id, borrar: true } }, 'Tarea borrada').then(cerrar).catch(function () {}); };
 }
 function vGuias() {
@@ -523,7 +549,18 @@ function mapa(u) { var m = String(u).match(/^(-?[\d.]+),(-?[\d.]+)/); return m ?
 function pdf(que, b) {
   var E = FzPdf.esc, ev = D.evento, sub = ev.nombre + ' · ' + fechaTxt(ev.fecha) + (ev.salon ? ' · ' + ev.salon : ''), t, cu = '';
   var firmas = function (a, b2) { return '<table class="firmas"><tr><td>' + a + '</td><td class="sp"></td><td>' + b2 + '</td><td class="sp"></td><td>Aclaración y fecha</td></tr></table>'; };
-  if (que === 'timing') {
+  if (que === 'tareas') {   // v0.37: una hoja por responsable, con los pasos para tildar a mano
+    t = 'Tareas por responsable'; var L = linea(), G = {};
+    D.tareas.forEach(function (k) { var rs = String(k.responsables || '').split(/\s*(?:,|\/|\sy\s)\s*/).map(function (x) { return x.trim(); }).filter(Boolean); if (!rs.length) rs = ['Todo el equipo'];
+      rs.forEach(function (r) { var key = r.charAt(0).toUpperCase() + r.slice(1); (G[key] = G[key] || []).push(k); }); });
+    var hn = function (k) { var x = horaTarea(k, L), n = x ? horaNum(x) : -1, b = L.length ? horaNum(L[0].t.hora) : 0; return n >= 0 && n < b - 3 ? n + 24 : n; };
+    cu = Object.keys(G).sort(function (a, b) { return a.localeCompare(b, 'es'); }).map(function (r, gi) { var ks = G[r].slice().sort(function (a, b) { return hn(a) - hn(b); });
+      return '<div class="' + (gi ? 'salto' : '') + '"><h2>👤 ' + E(r) + ' · ' + ks.length + ' tarea' + (ks.length > 1 ? 's' : '') + '</h2><table class="t"><thead><tr><th style="width:52px">Hora</th><th>Tarea</th><th style="width:22px">✓</th></tr></thead><tbody>' +
+        ks.map(function (k, j) { var hh = horaTarea(k, L), ps = pasosDe(k);
+          return '<tr' + (j % 2 ? ' class="alt"' : '') + '><td><b>' + E(hh || '—') + '</b></td><td><b>' + E(k.tarea) + '</b>' + (k.clave ? ' <span class="tag r">CLAVE</span>' : '') + '<div class="s">' + E(cuandoTxt(k)) + '</div>' +
+            (k.detalle ? '<div class="s">' + E(k.detalle) + '</div>' : '') + (ps.length ? '<div style="margin-top:4px">' + ps.map(function (x) { return '<div style="margin:3px 0"><span class="ck"></span>&nbsp; ' + E(x.t) + '</div>'; }).join('') + '</div>' : '') +
+            '</td><td><span class="ck"></span></td></tr>'; }).join('') + '</tbody></table></div>'; }).join('') || '<p>No hay tareas cargadas.</p>';
+  } else if (que === 'timing') {
     t = 'Timing';
     cu = '<table class="t"><thead><tr><th style="width:52px">Hora</th><th>Momento</th><th>Detalle / producción</th><th>Responsables</th></tr></thead><tbody>' + linea().map(function (x, k) { var pp = partes(x.t.detalle);
       return '<tr' + (k % 2 ? ' class="alt"' : '') + '><td><b>' + E(x.t.hora) + '</b>' + (x.corr && Math.abs(x.corr) >= 60000 ? '<div class="s">→ ' + hhmm(x.real) + '</div>' : '') + '</td><td><b>' + E(x.t.momento) + '</b>' + (x.t.duracion ? '<div class="s">' + x.t.duracion + ' min</div>' : '') + (x.t.parte ? '<div class="s">' + E(x.t.parte) + '</div>' : '') + '</td>' +
@@ -552,7 +589,7 @@ function pdf(que, b) {
     cu += firmas('Entregó' + (ev.sob_entrega ? ': ' + E(ev.sob_entrega) : ''), 'Recibió' + (ev.sob_recibe ? ': ' + E(ev.sob_recibe) : ''));
   }
   var txt = b.innerHTML; b.disabled = true; b.innerHTML = '<span class="spin"></span>';
-  FzPdf.generar({ titulo: t, sub: sub, marca: D.marca !== false, cuerpo: cu, nombre: t + ' - ' + ev.nombre, pedir: function () { return rpc('ev_pdf_pedir', { p_evento: EV, a: ACC }); } })
+  FzPdf.generar({ titulo: t, sub: sub, marca: D.marca !== false, color: D.color, css: '.salto{page-break-before:always}', cuerpo: cu, nombre: t + ' - ' + ev.nombre, pedir: function () { return rpc('ev_pdf_pedir', { p_evento: EV, a: ACC }); } })
     .then(function (r) { b.disabled = false; b.innerHTML = txt; toast(r.drive ? '✓ PDF guardado en el Drive y descargado' : 'Se abrió para imprimir o guardar como PDF'); })
     .catch(function (e) { b.disabled = false; b.innerHTML = txt; toast(e.message, true); });
 }

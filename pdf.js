@@ -29,14 +29,16 @@ window.FzPdf = (function () {
     '.pl tr.tot td{background:#BFBFBF;font-weight:bold}.pl tr.le td{background:#E7E7E7;font-weight:bold;font-size:11px;padding:2px 6px}.pl tr.sep td{border:0;height:8px;padding:0}' +
     '.pl .con{color:#6B6B70;font-size:9px;font-weight:normal}.pl .ac{font-style:italic}.pl .sc{color:#8A4A00;font-size:8.5px;font-weight:bold}.pl .mo{color:#2D4A7A;font-size:9px}';
   /* o = { titulo, sub, marca, cuerpo, fecha (texto opcional), modelo (formato planilla de los listados), resumen (html corto debajo de la barra) } */
+  /* v0.37: o.color = color del evento (acentos del documento); o.css = estilos extra */
+  function extra(o) { var c = /^#[0-9a-f]{6}$/i.test(o.color || '') ? o.color : ''; return (c ? '.cab{border-bottom-color:' + c + '}h2{background:' + c + '1F;border-left:4px solid ' + c + '}.par{border-left-color:' + c + '}' : '') + (o.css || ''); }
   function documento(o, logoUri) {
     var d = new Date(), gen = 'Generado ' + d.toLocaleDateString('es-AR') + ' ' + ('0' + d.getHours()).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2);
-    if (o.modelo) return '<!DOCTYPE html><html><head><meta charset="utf-8"><title>' + esc(o.titulo) + '</title><style>' + CSS + '</style></head><body>' +
+    if (o.modelo) return '<!DOCTYPE html><html><head><meta charset="utf-8"><title>' + esc(o.titulo) + '</title><style>' + CSS + extra(o) + '</style></head><body>' +
       (o.marca && logoUri ? '<div style="margin-bottom:6px"><img src="' + logoUri + '" style="height:30px" alt=""></div>' : '') +
       '<table class="barra"><tr><td>' + esc(o.titulo) + '</td><td class="bs">' + esc(o.sub || '') + '</td></tr></table>' +
       '<div class="gen2">' + (o.resumen ? o.resumen + ' · ' : '') + gen + '</div>' +
       o.cuerpo + (o.marca ? '<div class="pie">Fonzi Event Planners · fonzievents.com</div>' : '') + '</body></html>';
-    return '<!DOCTYPE html><html><head><meta charset="utf-8"><title>' + esc(o.titulo) + '</title><style>' + CSS + '</style></head><body>' +
+    return '<!DOCTYPE html><html><head><meta charset="utf-8"><title>' + esc(o.titulo) + '</title><style>' + CSS + extra(o) + '</style></head><body>' +
       '<table class="cab"><tr>' + (o.marca && logoUri ? '<td style="width:120px"><img src="' + logoUri + '" style="height:34px" alt=""></td>' : '') +
       '<td><h1>' + esc(o.titulo) + '</h1>' + (o.sub ? '<div class="sub">' + esc(o.sub) + '</div>' : '') + '</td><td class="gen">' + gen + '</td></tr></table>' +
       o.cuerpo + (o.marca ? '<div class="pie">Fonzi Event Planners · fonzievents.com</div>' : '') + '</body></html>';
