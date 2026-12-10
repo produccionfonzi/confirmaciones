@@ -124,7 +124,7 @@ function entrar() {
   if (ENTRANDO) return; ENTRANDO = true;
   $('vLogin').classList.add('oculto'); $('app').classList.remove('oculto');
   rpc('ops_inicio').then(function (r) { S.ini = r; sb.auth.getUser().then(function (u) { $('yoN').textContent = (u.data.user && u.data.user.email || '').replace('@staff.fonzievents.com', ''); });
-    var Q = new URLSearchParams(location.search), q = Q.get('e'); if (q) abrirEvento(q); else ir(['conv', 'pagos', 'equipo', 'facturas', 'listados', 'ajustes'].indexOf(Q.get('v')) >= 0 ? Q.get('v') : 'eventos'); })
+    var Q = new URLSearchParams(location.search), q = Q.get('e'); if (['previa', 'dispo', 'gastos'].indexOf(Q.get('t')) >= 0) S.tab = Q.get('t'); window.SEG_AUTO = Q.get('seguro') === '1'; if (q) abrirEvento(q); else ir(['conv', 'pagos', 'equipo', 'facturas', 'listados', 'ajustes'].indexOf(Q.get('v')) >= 0 ? Q.get('v') : 'eventos'); })
     .catch(function (e) { ENTRANDO = false; verLogin('<div class="aviso mal">' + esc(e.message) + '</div>'); });
 }
 document.querySelectorAll('#nav [data-v]').forEach(function (b) { b.onclick = function () { ir(b.getAttribute('data-v')); }; });
@@ -278,11 +278,11 @@ function abrirEvento(id) {
 }
 function pintarEvento() {
   var e = S.ev.evento, st = estadoEv(e);
-  $('vista').innerHTML = '<div class="fila entre"><div><a href="#" id="volver" style="font-weight:600;color:var(--acTx);text-decoration:none">← Eventos</a><h1 style="margin-top:6px">' + esc(e.nombre) + '</h1>' +
+  $('vista').innerHTML = '<div class="fila entre opsCab"><div><a href="#" id="volver" style="font-weight:600;color:var(--acTx);text-decoration:none">← Eventos</a><h1 style="margin-top:6px">' + esc(e.nombre) + '</h1>' +
     '<p class="sub">' + fCorta(e.fecha) + (e.salon ? ' · ' + esc(e.salon) : '') + (e.horario ? ' · ' + esc(e.horario) : '') + ' · <span class="chip ' + st[1] + '">' + st[0] + '</span></p></div>' +
     '<div class="fila">' + (e.rsvp ? '<a class="btn sec" href="panel.html?e=' + e.rsvp + '">' + ico('gente', 16) + ' Invitados</a><a class="btn sec" href="panel.html?e=' + e.rsvp + '&t=lis">' + ico('doc', 16) + ' Listados</a><a class="btn sec" href="acreditar.html?e=' + e.rsvp + '">' + ico('puerta', 16) + ' Puerta</a>' : '<span class="ayuda" title="Se crea sola cuando hay planilla del cliente (Listado) o al vincular el evento de Invitados">Sin lista de invitados</span>') + '<a class="btn sec" href="evento.html?e=' + e.id + '">' + ico('reloj', 16) + ' Timing y tareas</a><a class="btn sec" href="reporte.html?e=' + e.id + '">' + ico('grafico', 16) + ' Reporte</a><button class="btn sec" id="bApp">PIN y app</button><button class="btn sec" id="bDat">Datos del evento</button></div></div>' +
     '<div id="fichaRes"></div>' +
-    '<div class="tabs">' + [['previa', 'Previa y convocatoria'], ['dispo', 'Disponibilidad del equipo'], ['gastos', 'Gastos (' + S.ev.gastos.length + ')']].map(function (t) { return '<button data-t="' + t[0] + '" class="' + (S.tab === t[0] ? 'on' : '') + '">' + t[1] + '</button>'; }).join('') + '</div><div id="tab"></div>';
+    '<div class="tabs"' + (FZ_EMB && S.tab === 'gastos' ? ' style="display:none"' : '') + '>' + [['previa', 'Previa y convocatoria'], ['dispo', 'Disponibilidad del equipo'], ['gastos', 'Gastos (' + S.ev.gastos.length + ')']].filter(function (t) { return !FZ_EMB || t[0] !== 'gastos'; }).map(function (t) { return '<button data-t="' + t[0] + '" class="' + (S.tab === t[0] ? 'on' : '') + '">' + t[1] + '</button>'; }).join('') + '</div><div id="tab"></div>';
   $('volver').onclick = function (x) { x.preventDefault(); ir('eventos'); };
   $('bDat').onclick = function () { modalEvento(e); };
   $('bApp').onclick = function () { modalApp(e); };
@@ -291,8 +291,9 @@ function pintarEvento() {
   fichaResumen(e);
 }
 // v0.38: la ficha del evento muestra el timing, los encargados y qué falta, sin tener que ir a otra app
+var FZ_EMB = new URLSearchParams(location.search).get('embed') === '1' || (function () { try { return window.self !== window.top; } catch (x) { return true; } })();
 function fichaResumen(e) {
-  var R = $('fichaRes'); if (!R) return;
+  var R = $('fichaRes'); if (!R || FZ_EMB) return;
   Promise.all([rpc('ev_ver', { p_evento: e.id, a: null }), rpc('ev_listo', { p_evento: e.id }), rpc('ev_sugerido', { p_evento: e.id }).catch(function () { return null; })]).then(function (x) { var d = x[0], L = x[1], SG = x[2]; if (!$('fichaRes') || d.error) return;
     var E = d.encargados || {}, ks = Object.keys(E), tp = d.tareas.filter(function (t) { return t.clave && !t.hecho; }).length;
     R.innerHTML = '<div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:12px;margin:12px 0">' +
@@ -459,6 +460,7 @@ function tabGastos() {
   // v0.40: el seguro del evento (archivo + monto + quién lo pagó) queda como gasto del evento
   $('gSe').onclick = function () { var ya = gs.filter(function (g) { return /seguro/i.test(g.categoria + ' ' + g.concepto); })[0];
     gastoModal(ya || { fecha: hoyIso(), estado: 'Pago directo', evento: S.ev.evento.nombre, concepto: 'Seguro', categoria: 'Seguros', seguro: true }); };
+  if (window.SEG_AUTO && $('gSe') && !$('gSe').disabled) { window.SEG_AUTO = false; $('gSe').click(); }
   document.querySelectorAll('[data-gi]').forEach(function (t) { t.onclick = function (e) { if (e.target.closest('a')) return; gastoModal(gs[+t.getAttribute('data-gi')]); }; });
 }
 function gastoModal(g) {
@@ -650,7 +652,7 @@ function verListado(id) {
         .sort(function (a, b) { return ord === 'mesa' ? mesaN(a.mesa) - mesaN(b.mesa) || (a.apellido || '').localeCompare(b.apellido || '') : (a.apellido + a.nombre).localeCompare(b.apellido + b.nombre); });
       $('lTab').innerHTML = G.map(function (f) { return '<tr><td>' + (f.ok ? '✅' : '') + '</td><td><b>' + esc(f.apellido) + '</b> ' + esc(f.nombre) + '</td><td>' + esc(f.mesa) + '</td><td>' + esc(f.categoria) + '</td><td>' + esc(f.restriccion) + '</td><td>' + esc(f.hora) + (f.por ? ' · ' + esc(f.por) : '') + '</td><td>' + esc(f.nota) + '</td></tr>'; }).join('');
     }
-    $('vista').innerHTML = '<div class="fila entre"><div><a href="#" id="volver" style="font-weight:600;color:var(--acTx);text-decoration:none">← Listados</a><h1 style="margin-top:6px">' + esc(l.nombre) + '</h1>' +
+    $('vista').innerHTML = '<div class="fila entre opsCab"><div><a href="#" id="volver" style="font-weight:600;color:var(--acTx);text-decoration:none">← Listados</a><h1 style="margin-top:6px">' + esc(l.nombre) + '</h1>' +
       '<p class="sub">' + fCorta(l.fecha) + (l.salon ? ' · ' + esc(l.salon) : '') + ' · ' + l.total + ' invitados · ' + l.ingresaron + ' ingresaron · ' + l.mesas + ' mesas</p></div>' +
       '<div class="fila"><a class="btn sec" target="_blank" rel="noopener" href="https://docs.google.com/spreadsheets/d/' + esc(l.archivo) + '">Planilla original ↗</a><button class="btn sec" id="lCsv">Descargar Excel (CSV)</button></div></div>' +
       '<div class="card"><div class="fila"><input id="lq" placeholder="Buscar invitado o mesa…" style="flex:1"><button class="btn sec peq" id="lOrd">Ordenar por apellido</button></div>' +

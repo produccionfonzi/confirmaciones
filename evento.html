@@ -108,7 +108,7 @@ function hhmm(d) { d = new Date(d); return ('0' + d.getHours()).slice(-2) + ':' 
 function num(v) { return v == null || v === '' ? '' : String(+v).replace('.', ','); }
 var sb = window.supabase.createClient(FZ.url, FZ.key);
 function rpc(fn, a) { return sb.rpc(fn, a || {}).then(function (r) { if (r.error) throw new Error(r.error.message); if (r.data && r.data.error) { var e = new Error(r.data.error); e.acceso = true; throw e; } return r.data; }); }
-var Q = new URLSearchParams(location.search), EV = Q.get('e') || '', D = null, TAB = 'ahora', ACC = null, FILTRO = 'mias', EDIT_T = false;
+var Q = new URLSearchParams(location.search), EV = Q.get('e') || '', D = null, TAB = Q.get('t') || 'ahora', ACC = null, FILTRO = 'mias', EDIT_T = false;
 function ls(k, v) { try { if (v === undefined) return JSON.parse(localStorage.getItem(k) || 'null'); if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, JSON.stringify(v)); } catch (x) { return null; } }
 function mailDe(u) { u = String(u || '').trim().toLowerCase(); return u.indexOf('@') >= 0 ? u : u + '@staff.fonzievents.com'; }
 function funcionAcceso(d) { return fetch(FZ.url.replace(/\/+$/, '') + '/functions/v1/staff-acceso', { method: 'POST', headers: { 'Content-Type': 'application/json', apikey: FZ.key, Authorization: 'Bearer ' + FZ.key }, body: JSON.stringify(d) })

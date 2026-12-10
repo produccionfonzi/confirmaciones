@@ -17,8 +17,41 @@
   var aqui = (location.pathname.split('/').pop() || '').toLowerCase(), ultimo = '';
   var q = new URLSearchParams(location.search), aquiV = aqui === 'ops.html' && q.get('v') === 'conv' ? 'ops.html?v=conv' : aqui;
   // [link, texto, quién: 0 todos · 1 Fonzi · 2 dueños · 3 solo staff (a Fonzi le va a la derecha), lado]
-  var APPS = [['inicio.html', 'Inicio', 1], ['ops.html', 'Eventos', 1], ['ops.html?v=conv', 'Convocatorias', 1], ['panel.html', 'Invitados', 1], ['mi.html', 'Mi Fonzi', 3], ['evento.html', 'App del evento', 0], ['acreditar.html', 'Puerta', 0], ['proveedores.html', 'Proveedores', 1], ['staff.html', 'Staff', 1], ['valija.html', 'Valija', 1]];
-  var MIO = [['mi.html', 'Mi Fonzi', 1], ['cuenta.html', 'Mi cuenta', 2]];   // 2 = solo los dueños (Gero y Adri)
+  // v0.44: arquitectura nueva. Fonzi: Inicio · Eventos · Equipo · Plata · Directorio (y lo personal a la derecha). Staff: Mi Fonzi · App del evento · Puerta.
+  // [link, texto, quién: 0 todos · 1 Fonzi · 2 dueños · 3 solo staff, páginas que cuentan como esa sección]
+  var APPS = [['inicio.html', 'Inicio', 1, ['inicio.html']], ['eventos.html', 'Eventos', 1, ['eventos.html', 'ev.html', 'reporte.html']], ['equipo.html', 'Equipo', 1, ['equipo.html', 'staff.html']],
+    ['plata.html', 'Plata', 1, ['plata.html', 'cuenta.html']], ['directorio.html', 'Directorio', 1, ['directorio.html', 'proveedores.html', 'valija.html']],
+    ['mi.html', 'Mi Fonzi', 3, ['mi.html']], ['evento.html', 'App del evento', 3, ['evento.html']], ['acreditar.html', 'Puerta', 3, ['acreditar.html']]];
+  var MIO = [['mi.html', 'Mi Fonzi', 1]];
+  APPS.forEach(function (a) { if (a[3].indexOf(aqui) >= 0) aquiV = a[0]; });
+  if (aqui === 'ops.html') aquiV = q.get('v') === 'pagos' || q.get('v') === 'facturas' ? 'plata.html' : q.get('v') === 'conv' || q.get('v') === 'equipo' ? 'equipo.html' : 'eventos.html';
+  // Adentro de una sección (pestaña): sin barra, y sin la cabecera propia de la pantalla vieja
+  var EMB = q.get('embed') === '1' || (function () { try { return window.self !== window.top; } catch (x) { return true; } })();
+  if (EMB) { var ce = document.createElement('style'); ce.textContent = 'header.top{display:none!important}#fzNav{display:none!important}.fzTop{display:none!important}body{background:#F6F4F0}.opsCab>div:first-child{display:none!important}.opsCab a.btn{display:none!important}.opsCab{justify-content:flex-end!important}#fichaRes{display:none!important}'; document.head.appendChild(ce); }
+  // Los links a las pantallas viejas llevan a su lugar nuevo (solo Fonzi)
+  function nuevo(href) {
+    var u; try { u = new URL(href, location.href); } catch (x) { return null; } if (u.origin !== location.origin) return null;
+    var p = u.pathname.split('/').pop().toLowerCase(), e = u.searchParams.get('e'), v = u.searchParams.get('v'), t = u.searchParams.get('t');
+    if (p === 'ops.html' && e) return 'ev.html?e=' + e + '&t=' + (t === 'gastos' ? 'plata' : 'equipo');
+    if (p === 'ops.html' && (v === 'pagos' || v === 'facturas')) return 'plata.html?t=' + v;
+    if (p === 'ops.html' && (v === 'conv' || v === 'equipo')) return 'equipo.html?t=' + (v === 'conv' ? 'conv' : 'datos');
+    if (p === 'ops.html' && !v) return 'eventos.html';
+    if (p === 'evento.html' && e) return 'ev.html?e=' + e + '&t=' + (t === 'logistica' || t === 'remitos' || t === 'sobrantes' ? 'logistica' : 'tareas');
+    if (p === 'reporte.html' && e) return 'ev.html?e=' + e + '&t=reporte';
+    if (p === 'panel.html' && e) return 'ev.html?r=' + e + '&t=invitados';
+    if (p === 'staff.html' && !u.searchParams.get('p')) return 'equipo.html?t=staff';
+    if (p === 'proveedores.html') return 'directorio.html?t=' + (u.searchParams.get('vista') === 'mapa' ? 'mapa' : 'proveedores') + (u.searchParams.get('p') ? '&p=' + u.searchParams.get('p') : '');
+    if (p === 'valija.html') return 'directorio.html?t=valija';
+    if (p === 'cuenta.html') return 'plata.html?t=cuenta';
+    return null;
+  }
+  var ADM = false;
+  document.addEventListener('click', function (ev) {
+    if (!ADM || ev.defaultPrevented || ev.metaKey || ev.ctrlKey) return;
+    var a = ev.target.closest && ev.target.closest('a[href]'); if (!a || a.target === '_blank' || a.hasAttribute('data-directo')) return;
+    var n = nuevo(a.getAttribute('href')); if (!n) return;
+    ev.preventDefault(); try { window.top.location.href = n; } catch (x) { location.href = n; }
+  });
   var css = document.createElement('style');
   css.textContent = '#fzNav{background:#0E0E10;color:#fff;font:600 13px Inter,system-ui,sans-serif;position:relative;z-index:20}' +
     '#fzNav .w{max-width:1400px;margin:0 auto;display:flex;gap:4px;align-items:center;overflow-x:auto;padding:6px 10px;scrollbar-width:none}#fzNav .w::-webkit-scrollbar{display:none}' +
@@ -32,7 +65,7 @@
   document.head.appendChild(css);
   function quitar() { var x = document.getElementById('fzNav'); if (x) x.remove(); }
   function pintar(r) {
-    quitar(); if (!r || !r.staff) return;
+    quitar(); if (!r || !r.staff) return; ADM = !!r.admin; if (EMB) return;
     var d = document.createElement('div'); d.id = 'fzNav'; d.setAttribute('role', 'navigation'); d.setAttribute('aria-label', 'Apps de Fonzi');
     var ver = function (a) { return !a[2] || (a[2] === 1 && r.admin) || (a[2] === 2 && r.duenio) || (a[2] === 3 && !r.admin); };
     var lnk = function (a) { return '<a href="' + a[0] + '"' + (aquiV === a[0] ? ' class="on"' : '') + '>' + a[1] + '</a>'; };

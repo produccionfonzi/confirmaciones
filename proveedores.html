@@ -35,7 +35,7 @@
 <script src="fz.js"></script>
 <script>
 var L0 = null, VISTA = 'lista', MAP = null, CAPA = null, EST = { radar: ['En el radar', 'av'], trabajamos: ['Ya trabajamos', 'ok'], no: ['No volver a llamar', 'mal'] };
-window.FZ_PAGE = { titulo: 'Proveedores', soloFonzi: true, arrancar: function () { $('app').classList.remove('oculto'); $('radar').innerHTML = ico('estrella', 16) + ' Al radar'; $('nuevo').innerHTML = ico('mas', 16) + ' Nuevo'; cargar(function () { var p = new URLSearchParams(location.search).get('p'); if (p) ficha(p); }); } };
+window.FZ_PAGE = { titulo: 'Proveedores', soloFonzi: true, arrancar: function () { $('app').classList.remove('oculto'); $('radar').innerHTML = ico('estrella', 16) + ' Al radar'; $('nuevo').innerHTML = ico('mas', 16) + ' Nuevo'; cargar(function () { var u = new URLSearchParams(location.search), p = u.get('p'); if (u.get('vista') === 'mapa') document.querySelector('#vistas [data-v="mapa"]').click(); if (p) ficha(p); }); } };
 function cargar(cb) { cargando('lista'); rpc('prov_lista').then(function (r) { L0 = r;
   $('fc').innerHTML = '<option value="">Todas las categorías</option>' + r.categorias.map(function (c) { return '<option>' + esc(c) + '</option>'; }).join('');
   $('fz').innerHTML = '<option value="">Todas las zonas</option>' + r.zonas.map(function (c) { return '<option>' + esc(c) + '</option>'; }).join('');

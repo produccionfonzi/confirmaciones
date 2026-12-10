@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8"><link rel="icon" type="image/png" href="favicon.png"><link rel="apple-touch-icon" href="icono.png"><link rel="manifest" href="manifest.webmanifest">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="robots" content="noindex, nofollow"><meta name="theme-color" content="#1C1C1E">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Fonzi">
+<title>Evento · Fonzi</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>.etapas{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}.etapas div{border:1px solid var(--line);border-radius:12px;padding:8px 10px;background:#fff;font-size:13px;color:var(--sub)}.etapas div b{display:block;color:var(--txt);font-size:14px}.etapas div.on{border:2px solid var(--oro);background:#FFFBF3}
+.falta{display:flex;align-items:center;gap:8px;border-top:1px solid var(--line2);padding-top:7px}.falta span{flex:1}
+.tl{display:grid;grid-template-columns:54px 1fr;gap:4px 8px;font-size:14px}.tl b{font-variant-numeric:tabular-nums}</style>
+</head>
+<body>
+<div id="app" class="oculto">
+  <div class="fzTop"><div class="w"><div style="flex:1;min-width:200px"><h1 id="tit">Evento</h1><div class="ayuda" id="sub"></div></div>
+    <a class="btn sec peq" id="bDia" data-directo="1" target="_blank" rel="noopener">Modo día del evento ↗</a></div></div>
+  <div id="hub"></div>
+</div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script src="config.js"></script>
+<script src="iconos.js"></script>
+<script src="fz.js"></script>
+<script src="hub.js"></script>
+<script>
+var Q = new URLSearchParams(location.search), EID = Q.get('e'), D = null, YO = null, SEG = false;
+window.FZ_PAGE = { titulo: 'Evento', soloFonzi: true, arrancar: function (y) { YO = y; $('app').classList.remove('oculto');
+  (EID ? Promise.resolve(EID) : Q.get('r') ? rpc('ops_evento_de_rsvp', { p_rsvp: Q.get('r') }) : Promise.resolve(null)).then(function (id) {
+    if (!id) { $('hub').innerHTML = '<main><div class="card vacio">No encontré el evento. Volvé a <a href="eventos.html">Eventos</a>.</div></main>'; return; }
+    EID = id; return rpc('ev_ver', { p_evento: EID, a: null }).then(function (d) { D = d; armar(); }); }).catch(function (e) { $('hub').innerHTML = '<main><div class="aviso mal">' + esc(e.message) + '</div></main>'; }); } };
+function armar() {
+  var E = D.evento, d = dias(E.fecha); document.title = E.nombre + ' · Fonzi';
+  $('tit').textContent = E.nombre; $('sub').textContent = fLarga(E.fecha) + (E.salon ? ' · ' + E.salon : '') + (d == null ? '' : d === 0 ? ' · HOY' : d > 0 ? ' · faltan ' + d + ' días' : '');
+  $('bDia').href = 'evento.html?e=' + EID; $('bDia').innerHTML = ico('rayo', 15) + ' Modo día del evento';
+  fzHub({ el: $('hub'), def: 'resumen', numerar: true, tabs: [
+    { k: 'resumen', t: 'Resumen', ico: 'inicio', nativo: resumen, refrescar: true },
+    { k: 'equipo', t: 'Equipo', ico: 'gente', src: function () { return 'ops.html?e=' + EID + '&t=previa'; } },
+    { k: 'invitados', t: 'Invitados', ico: 'lista', src: function () { return E.rsvp ? 'panel.html?e=' + E.rsvp : 'about:blank'; }, oculto: !E.rsvp },
+    { k: 'tareas', t: 'Timing y tareas', ico: 'reloj', src: function () { return 'evento.html?e=' + EID + '&t=tareas'; } },
+    { k: 'logistica', t: 'Logística', ico: 'caja', src: function () { return 'evento.html?e=' + EID + '&t=logistica'; } },
+    { k: 'plata', t: 'Plata', ico: 'plata', src: function () { var s = 'ops.html?e=' + EID + '&t=gastos' + (SEG ? '&seguro=1' : ''); SEG = false; return s; } },
+    { k: 'puerta', t: 'Puerta', ico: 'puerta', src: function () { return 'acreditar.html?e=' + E.rsvp; }, oculto: !E.rsvp },
+    { k: 'reporte', t: 'Reporte y cierre', ico: 'grafico', src: function () { return 'reporte.html?e=' + EID; } }] });
+}
+var A_TAB = { 'Staff confirmado': 'equipo', 'Briefing leído': 'equipo', 'Timing cargado': 'tareas', 'Encargados asignados': 'tareas', 'Tareas cargadas': 'tareas', 'Invitados cargados': 'invitados', 'Proveedores del evento': 'logistica', 'Seguro cargado': 'seguro', 'Ficha del salón': 'salon' };
+function irA(k) { if (k === 'seguro') { SEG = true; return fzHubIr('plata', true); } if (k === 'salon') { location.href = 'directorio.html?t=proveedores'; return; } fzHubIr(k, true); }
+function card(icono, tit, tono, cuerpo, extra) { return '<section class="card">' + cab(icono, tit, tono, extra) + cuerpo + '</section>'; }
+function resumen(p) {
+  p.innerHTML = '<main><div class="vacio"><span class="spin"></span></div></main>';
+  Promise.all([rpc('ev_ver', { p_evento: EID, a: null }), rpc('ev_listo', { p_evento: EID }), rpc('ev_sugerido', { p_evento: EID }).catch(function () { return null; })]).then(function (x) {
+    D = x[0]; var L = x[1], SG = x[2], E = D.evento, d = dias(E.fecha), et = d == null || d > 0 ? 0 : d === 0 ? 1 : 2;
+    var conf = D.staff.filter(function (s) { return s.estado === 'confirmada' || s.confirmada || true; }), enc = D.encargados || {}, ks = Object.keys(enc);
+    var pri = String((YO && YO.nombre) || '').split(' ')[0].toLowerCase();
+    var mias = pri.length > 1 ? D.tareas.filter(function (t) { return !t.hecho && (new RegExp('(^|[^a-záéíóúñ])' + pri, 'i').test(t.responsables || '') || ks.some(function (k) { return String(enc[k]).toLowerCase().indexOf(pri) === 0 && String(t.responsables || '').toLowerCase().indexOf(k.toLowerCase()) >= 0; })); }) : [];
+    var falt = L.items.filter(function (i) { return !i.ok; }), V = D.valija || { items: [] }, M = D.merienda || {}, inc = (D.incidentes || []).filter(function (i) { return i.estado === 'nuevo'; });
+    var h = '<main>' +
+      '<div class="etapas">' + [['Preparación', 'Equipo, invitados, timing, logística y plata'], ['Día del evento', 'Modo día del evento y Puerta'], ['Cierre', 'Valija, reporte, calificaciones y pagos']].map(function (s, i) { return '<div class="' + (i === et ? 'on' : '') + '"><b>' + (i + 1) + '. ' + s[0] + (i === et ? ' · ahora' : '') + '</b>' + s[1] + '</div>'; }).join('') + '</div>' +
+      '<div class="g2">' +
+      card('check', 'Listo al ' + L.pct + ' %', L.pct >= 80 ? 'salvia' : L.pct >= 50 ? 'oro' : 'terracota', '<div class="barra"><i style="width:' + L.pct + '%;background:' + (L.pct >= 80 ? '#5F8571' : L.pct >= 50 ? '#B8935A' : '#A8644A') + '"></i></div>' +
+        (falt.length ? falt.map(function (i) { return '<div class="falta"><span><b>Falta:</b> ' + esc(i.t) + ' <span class="ayuda">(' + esc(i.det) + ')</span></span>' + (A_TAB[i.t] ? '<button class="btn peq" data-ir="' + A_TAB[i.t] + '">Resolver</button>' : '') + '</div>'; }).join('') : '<div class="aviso ok">Está todo listo.</div>')) +
+      (mias.length ? card('persona', 'Mis tareas en este evento', 'oro', mias.slice(0, 8).map(function (t) { return '<div class="falta"><span>' + esc(t.tarea) + (t.clave ? ' <span class="chip mal">clave</span>' : '') + '</span></div>'; }).join('') + '<button class="btn sec peq" data-ir="tareas">Ver todas las tareas</button>') : '') +
+      card('gente', 'Equipo', 'pizarra', '<div class="fila">' + '<span class="chip ok">' + D.staff.length + ' confirmados</span>' + (SG && SG.pax ? '<span class="chip">Sugerido para ' + SG.pax + ' invitados: ' + (1 + Math.max(2, Math.ceil(SG.pax / 75)) + Math.max(1, Math.ceil(SG.pax / 200)) + (/corpo|empresa/i.test((E.tipo || '') + E.nombre) ? 0 : 2)) + '</span>' : '') + '</div>' +
+        '<div class="ayuda">' + D.staff.map(function (s) { return esc(s.persona) + (s.puesto ? ' (' + esc(s.puesto) + ')' : ''); }).join(' · ') + '</div>', '<button class="btn sec peq" data-ir="equipo">Abrir</button>') +
+      card('persona', 'Encargados', 'pizarra', ks.length ? '<div class="fila" style="gap:5px">' + ks.map(function (k) { return '<span class="chip">' + esc(k) + ': ' + esc(enc[k]) + '</span>'; }).join('') + '</div>' : '<div class="ayuda">Sin encargados todavía.</div>', '<button class="btn sec peq" data-ir="tareas">Asignar</button>') +
+      card('reloj', 'Timing', 'oro', D.timing.length ? '<div class="tl">' + D.timing.slice().sort(function (x, y) { var m = function (h) { var p = String(h || '').split(':'); var v = (+p[0] || 0) * 60 + (+p[1] || 0); return v < 360 ? v + 1440 : v; }; return m(x.hora) - m(y.hora); }).map(function (t) { return '<b>' + esc(t.hora) + '</b><span>' + esc(t.momento) + '</span>'; }).join('') + '</div>' : '<div class="ayuda">Todavía no hay timing.</div>', '<button class="btn sec peq" data-ir="tareas">Abrir</button>') +
+      card('caja', 'Logística', 'arena', '<div class="ayuda">' + [V.items.length ? 'Valija: ' + (V.cierre_hecho ? 'cerrada ✓' : V.llegada_hecha ? 'llegó ✓, falta el cierre' : 'falta el remito de llegada') : '', D.plano ? 'Plano subido ✓' : 'Sin plano', (D.mesas || []).length ? (D.mesas.filter(function (m) { return m.ok != null; }).length + ' de ' + D.mesas.length + ' mesas chequeadas') : '', (D.proveedores || []).length + ' proveedores', M.personas ? 'Merienda ' + plata(M.pp * M.personas) : ''].filter(Boolean).join(' · ') + '</div>', '<button class="btn sec peq" data-ir="logistica">Abrir</button>') +
+      (inc.length ? card('alerta', inc.length + ' reporte' + (inc.length > 1 ? 's' : '') + ' del equipo sin ver', 'terracota', inc.slice(0, 4).map(function (i) { return '<div class="falta"><span><b>' + esc(i.de) + ':</b> ' + esc(i.texto) + '</span></div>'; }).join(''), '<button class="btn sec peq" data-ir="reporte">Ver</button>') : '') +
+      '</div></main>';
+    p.innerHTML = h; p.querySelectorAll('[data-ir]').forEach(function (b) { b.onclick = function () { irA(b.getAttribute('data-ir')); }; });
+  }).catch(function (e) { p.innerHTML = '<main><div class="aviso mal">' + esc(e.message) + '</div></main>'; });
+}
+</script>
+<script src="nav.js"></script>
+</body>
+</html>
