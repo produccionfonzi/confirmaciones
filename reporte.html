@@ -88,6 +88,13 @@ function pintar() {
   if (R.handies.length) { var noDev = R.handies.filter(function (x) { return x.entregado_at && !x.devuelto_at; });
     h += '<section class="card int"><div class="fila entre"><div class="cab"><span class="ic" style="--t:' + TONOS.pizarra + '">' + ico('radio', 17) + '</span><h3>Handies</h3></div><span class="chip ' + (noDev.length ? 'mal' : 'ok') + '">' + (noDev.length ? noDev.length + ' sin devolver' : 'Todos devueltos') + '</span></div>' +
       '<div class="ayuda">' + R.handies.map(function (x) { return '#' + esc(x.numero) + ' ' + esc(x.persona || '—') + (x.devuelto_at ? ' ✓' : x.entregado_at ? ' (sin devolver)' : ''); }).join(' · ') + '</div></section>'; }
+  // valija
+  var VA = R.valija; if (VA && VA.items.length) h += '<section class="card int">' + cab('caja', 'Valija Fonzi', 'pizarra') +
+    (!VA.llegada_hecha ? '<div class="aviso mal">No se hizo el remito de llegada.</div>' : '<div class="ayuda">Llegada ' + hhmm(VA.llegada_at) + ' · ' + esc(VA.llegada_por) + (VA.cierre_hecho ? ' · Cierre ' + hhmm(VA.cierre_at) + ' · ' + esc(VA.cierre_por) : '') + '</div>') +
+    (VA.llegada_hecha && !VA.cierre_hecho ? '<div class="aviso">Falta el cierre con cantidades (App del evento → Valija).</div>' : '') +
+    (VA.items.filter(function (i) { return i.llego === false; }).length ? '<div><b>No estaban al llegar:</b> ' + VA.items.filter(function (i) { return i.llego === false; }).map(function (i) { return esc(i.nombre); }).join(', ') + '</div>' : '') +
+    (VA.consumo.length ? '<div><b>Se usó:</b> ' + VA.consumo.map(function (c) { return esc(c.nombre) + ' ' + c.cant + ' ' + esc(c.unidad); }).join(' · ') + '</div>' : '') +
+    (VA.comprar.length ? '<div><b>Para comprar:</b> ' + VA.comprar.map(function (c) { return esc(c.texto) + (c.motivo ? ' (' + esc(c.motivo.toLowerCase()) + ')' : ''); }).join(' · ') + ' <a href="valija.html" class="noimp">Ir a la valija</a></div>' : '') + '</section>';
   // 7. proveedores
   if (R.proveedores.length) h += '<section class="card"><div class="cab"><span class="ic" style="--t:' + TONOS.terracota + '">' + ico('mano', 17) + '</span><h3>Proveedores</h3></div>' + R.proveedores.map(function (p) { var n = p.nota || {};
       return '<div class="fb"><div class="fila"><b>' + esc(p.nombre) + '</b><span class="ayuda">' + esc((p.categorias || []).join(', ')) + (p.que ? ' · ' + esc(p.que) : '') + '</span><span class="sp"></span><span class="ayuda int">' + (p.llego_at ? 'llegó ' + hhmm(p.llego_at) + (p.llegada ? ' (pautado ' + esc(p.llegada) + ')' : '') : p.llegada ? 'pautado ' + esc(p.llegada) + ' · sin check-in' : '') + '</span></div>' +
@@ -99,8 +106,7 @@ function pintar() {
       return '<div class="fb"><div class="fila"><b>' + (f.tipo === 'incidente' ? ico('alerta', 15) + (f.urgente ? ' Urgente: ' : ' ') + 'Pasó algo' : ico('chat', 15) + ' Feedback') + '</b><span class="ayuda">' + esc(f.de) + (f.area ? ' · ' + esc(f.area) : '') + ' · ' + cuando(f.at) + '</span><span class="sp"></span><span class="chip ' + (f.estado === 'resuelto' ? 'ok' : f.estado === 'nuevo' ? 'av' : '') + '">' + f.estado + '</span></div>' +
         '<div>' + esc(f.texto) + '</div>' + (f.foto ? '<a href="#" class="ayuda noimp" data-foto="' + f.id + '">' + ico('camara', 14) + ' Ver foto</a>' : '') + (f.respuesta ? '<div class="ayuda">Respuesta de Fonzi: ' + esc(f.respuesta) + '</div>' : '') +
         '<div class="fila noimp"><input data-rt="' + f.id + '" placeholder="Responder (le llega a ' + esc(f.de) + ')" style="flex:1;min-width:180px"><button class="btn sec peq" data-mk="' + f.id + '|visto">Visto</button><button class="btn ok peq" data-mk="' + f.id + '|resuelto">Resuelto</button></div></div>'; }).join('') : '<div class="ayuda">Nadie reportó nada.</div>') +
-    (R.fonzi.length ? '<h3 style="margin-top:8px">Cómo calificó el equipo a Fonzi (' + R.fonzi.length + ')</h3>' + (function () { var av = function (k) { var v = R.fonzi.map(function (x) { return x[k]; }).filter(function (x) { return x; }); return v.length ? (v.reduce(function (a, b) { return a + b; }, 0) / v.length).toFixed(1) : '-'; };
-      return '<div class="ayuda">Organización ' + av('organizacion') + ' · Info previa ' + av('info') + ' · Trato ' + av('trato') + ' · Pago a tiempo ' + av('pago') + ' (sobre 5)</div>' + R.fonzi.filter(function (x) { return x.comentario; }).map(function (x) { return '<div class="ayuda">“' + esc(x.comentario) + '” — ' + esc(x.persona) + '</div>'; }).join(''); })() : '') + '</section>';
+    '</section>';
   // 9. equipo: asistencia, calificación y devolución
   h += '<section class="card int"><div class="fila entre"><div class="cab"><span class="ic" style="--t:' + TONOS.oro + '">' + ico('estrella', 17) + '</span><h3>Equipo: asistencia y calificación (interno)</h3></div><span class="ayuda">Se califica de 1 a 5 y se ve de 0 a 100</span></div>' +
     '<div class="esc5 noimp"><b>1</b> no lo volvería a convocar · <b>2</b> flojo · <b>3</b> cumplió · <b>4</b> muy bien · <b>5</b> lo quiero en todos. Un 1 o un 2 pide comentario. Todo esto es interno: el staff no lo ve.</div>' +
@@ -118,7 +124,7 @@ function puntos() { document.querySelectorAll('.cal[data-i]').forEach(function (
 function enganches() {
   puntos(); document.querySelectorAll('.cal [data-a]').forEach(function (s) { s.onchange = puntos; });
   if ($('cerr')) $('cerr').onclick = function () { var sin = R.staff.filter(function (s) { return !s.calif; }).length;
-    if (!confirm('¿Cerramos ' + R.evento.nombre + '?' + (sin ? '\n\nOjo: ' + sin + ' persona(s) del staff no tienen calificación.' : '') + '\n\nDeja de aparecer en Inicio y en la app del evento. Se puede reabrir.')) return;
+    if (!confirm('¿Cerramos ' + R.evento.nombre + '?' + (sin ? '\n\nOjo: ' + sin + ' persona(s) del staff no tienen calificación.' : '') + (R.valija && R.valija.items.length && !R.valija.cierre_hecho ? '\n\nOjo: falta el cierre de la valija con cantidades.' : '') + '\n\nDeja de aparecer en Inicio y en la app del evento. Se puede reabrir.')) return;
     rpc('ev_cerrar', { p_evento: EV, p_cerrar: true }).then(function (r) { R = r; pintar(); toast('✓ Evento cerrado'); }).catch(function (e) { toast(e.message, true); }); };
   if ($('reab')) $('reab').onclick = function () { rpc('ev_cerrar', { p_evento: EV, p_cerrar: false }).then(function (r) { R = r; pintar(); toast('Reabierto'); }).catch(function (e) { toast(e.message, true); }); };
   if ($('calG')) $('calG').onclick = function () { var b = this, cal = [], dev = [];

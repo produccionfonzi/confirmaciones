@@ -306,8 +306,8 @@ function pintarEvento() {
   var h = '<div class="fila entre"><div>' + (S.yo.eventos.length > 1 || S.yo.admin ? '<a href="#" id="volver" style="font-weight:600;text-decoration:none;color:var(--acTx)">← Eventos</a>' : '') +
     '<h1 style="margin-top:6px">' + esc(e.nombre) + '</h1><p class="sub">' + fCorta(e.fecha) + (e.salon ? ' · ' + esc(e.salon) : '') + (esLista() ? ' · <span class="chip" style="background:#E3ECF8;color:#1F4A80">📋 Lista del cliente</span>' : e.cerrado ? ' · <span class="chip mal">Confirmaciones cerradas</span>' : '') + '</p></div>' +
     '<div class="fila">' + (S.ev.admin && S.ev.grupos[0] && !esLista() ? '<a class="btn sec" target="_blank" rel="noopener" href="' + esc(linkDe(S.ev.grupos[0])) + '">Ver invitación ↗</a>' : '') + (S.ev.admin ? '<a class="btn sec" href="acreditar.html?e=' + e.id + '">Acreditación ↗</a>' : '') + (S.ev.admin && !PUB ? '<button class="btn sec" id="bQrT" title="QR para abrir la acreditación en las tablets">📱 QR tablets</button>' : '') + '<button class="btn sec" id="bExp">Descargar Excel</button></div></div>' +
-    (esLista() ? '<div class="nums"><div class="nSi"><b>' + r.pend + '</b><span>en la lista' + (r.men ? ' (' + ['Adolescente', 'Niño', 'Menor'].filter(function (c) { return r.catL && r.catL[c]; }).map(function (c) { return r.catL[c] + ' ' + (r.catL[c] === 1 ? CAT_UNO[c] : CAT_PL[c]); }).join(', ') + ')' : '') + '</span></div>' +
-      '<div class="nSi"><b>' + r.ing + '</b><span>ingresaron</span></div><div class="nPe"><b>' + Math.max(r.pend - r.ing, 0) + '</b><span>faltan llegar</span></div>' + (r.no ? '<div class="nNo"><b>' + r.no + '</b><span>sacados de la lista</span></div>' : '') + '</div>' : '') +
+    (esLista() ? '<div class="nums"><div class="nSi"><b>' + (r.si + r.pend) + '</b><span>en la lista' + (r.men ? ' (' + ['Adolescente', 'Niño', 'Menor'].filter(function (c) { return r.catL && r.catL[c]; }).map(function (c) { return r.catL[c] + ' ' + (r.catL[c] === 1 ? CAT_UNO[c] : CAT_PL[c]); }).join(', ') + ')' : '') + '</span></div>' +
+      '<div class="nSi"><b>' + r.ing + '</b><span>ingresaron</span></div><div class="nPe"><b>' + Math.max(r.si + r.pend - r.ing, 0) + '</b><span>faltan llegar</span></div>' + (r.no ? '<div class="nNo"><b>' + r.no + '</b><span>sacados de la lista</span></div>' : '') + '</div>' : '') +
     (esLista() ? '' : '<div class="nums"><div><b>' + r.inv + '</b><span>invitados</span></div><div class="nSi"><b>' + r.si + '</b><span>confirmados' + (r.men ? ' (' + ['Adolescente', 'Niño', 'Menor'].filter(function (c) { return r.cat[c]; }).map(function (c) { return r.cat[c] + ' ' + (r.cat[c] === 1 ? CAT_UNO[c] : CAT_PL[c]); }).join(', ') + ')' : '') + '</span>' + (Object.keys(r.mom).length ? '<small style="display:block;font-size:12px;color:#2D4A7A;margin-top:3px">' + MOMENTOS.filter(function (o) { return r.mom[o[0]]; }).map(function (o) { return r.mom[o[0]] + ' ' + o[1].toLowerCase(); }).join(' · ') + '</small>' : '') + '</div>' +
     (r.platos !== r.si ? '<div class="nSi" title="Confirmados que cuentan como plato (se configura en Personalizar)"><b>' + r.platos + '</b><span>platos (cena)' + (r.platosMen ? ' · ' + r.platosMen + ' menores' : '') + '</span></div>' : '') +
     '<div class="nNo"><b>' + r.no + '</b><span>no van</span></div><div class="nPe"><b>' + r.pend + '</b><span>sin respuesta</span></div>' + (r.ing ? '<div class="nSi"><b>' + r.ing + '</b><span>ingresaron</span></div>' : '') + '<div><b>' + r.gResp + '/' + r.gTot + '</b><span>grupos respondieron</span></div></div>') +
@@ -415,6 +415,10 @@ function traerCliente(b) {
 }
 function recargar() { return rpc('panel_evento', { p_evento: S.ev.evento.id }).then(function (r) { S.ev = r; pintarEvento(); }); }
 function enganchesCliente() { document.querySelectorAll('[data-cl-traer]').forEach(function (b) { b.onclick = function () { traerCliente(b); }; }); }
+// v0.40: confirmar de una a todos los que no respondieron (corporativos con lista del cliente, o cuando ya se sabe que vienen)
+function enganchesTodos() { var b = $('confTodos'); if (!b) return; b.onclick = function () {
+  var n = resumen().pend; if (!confirm('¿Confirmamos a los ' + n + ' invitados que no respondieron?\n\nQuedan como "vienen". Los que dijeron que no, no se tocan.')) return;
+  ocupado(b, 'Confirmando…'); rpc('panel_confirmar_todos', { p_evento: S.ev.evento.id }).then(function (k) { toast('✓ ' + k + ' confirmados'); return recargar(); }).catch(function (e) { libre(b); falla(e); }); }; }
 function cardCliente() {
   var e = S.ev.evento;
   return '<div class="card"><h2>Planilla del cliente (Google)</h2><p class="ayuda" style="margin:0">Para corporativos o cualquier evento donde el cliente carga la lista en una planilla de Google (Apellido, Nombre, Mesa, Categoría, Restricción). La lista de acá se arma sola desde esa planilla cada 10 minutos. Tiene que estar compartida con la cuenta de Fonzi. Si el evento tiene Listado en Gastos, ya se vincula solo.</p>' +
@@ -425,13 +429,14 @@ function enganchesCardCliente() {
   if ($('clG')) $('clG').onclick = function () { var b = this, l = $('clH').value.trim() ? hojaLink($('clH').value) : '';
     if ($('clH').value.trim() && !l) return toast('Pegá el link de la planilla de Google del cliente.', true);
     ocupado(b); rpc('panel_cliente_hoja', { p_evento: S.ev.evento.id, p_link: l }).then(function () { S.ev.evento.cliente_hoja = l; libre(b); toast(l ? '✓ Vinculada. Tocá "Traer ahora" para cargar la lista.' : 'Desvinculada'); tabAdmin(); }).catch(function (e) { libre(b); falla(e); }); };
-  enganchesCliente();
+  enganchesCliente(); enganchesTodos();
 }
 function tabInvitados() {
   var rev = S.ev.admin ? resumen().revisar : 0;
   if (S.filtro === 'rev' && !rev) S.filtro = 'todos';
   if ((S.filtro === 'sinenv' && !S.ev.admin) || (S.filtro === 'sinqr' && !(S.ev.admin && S.ev.evento.usar_qr)) || (S.filtro === 'sinmail' && !(S.ev.admin && S.ev.evento.mail_qr))) S.filtro = 'todos';
-  var h = cartelCliente() + (S.ev.admin && usaYo() && !yoNombre() ? '<div class="aviso" style="display:flex;gap:10px;flex-wrap:wrap;align-items:center"><span>Los mensajes dicen <b>"Mi nombre es …"</b>. Tu nombre:</span><input id="yoIn" value="' + esc(yoNombre()) + '" placeholder="Ej: Gero" style="width:160px"><button class="btn sec peq" id="yoOk">Listo</button><span class="ayuda">Queda guardado en esta compu.</span></div>' : '') +
+  var rr = resumen(), botTodos = S.ev.admin && !PUB && rr.pend > 0 ? '<div class="aviso" style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;justify-content:space-between"><span><b>' + rr.pend + ' invitados sin confirmar.</b> ' + (esLista() ? 'Es la lista del cliente: si vienen todos, confirmalos de una.' : 'Si ya sabés que vienen, podés confirmarlos a todos juntos.') + '</span><button class="btn peq" id="confTodos">✓ Confirmar a todos (' + rr.pend + ')</button></div>' : '';
+  var h = botTodos + cartelCliente() + (S.ev.admin && usaYo() && !yoNombre() ? '<div class="aviso" style="display:flex;gap:10px;flex-wrap:wrap;align-items:center"><span>Los mensajes dicen <b>"Mi nombre es …"</b>. Tu nombre:</span><input id="yoIn" value="' + esc(yoNombre()) + '" placeholder="Ej: Gero" style="width:160px"><button class="btn sec peq" id="yoOk">Listo</button><span class="ayuda">Queda guardado en esta compu.</span></div>' : '') +
     (rev ? '<div class="aviso" style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:center"><span><b>' + rev + ' nombre' + (rev > 1 ? 's' : '') + ' para revisar:</b> apellido mal separado, sin apellido, acompañantes sin nombre o notas pegadas al nombre. Así salen prolijos en los listados.</span><span class="fila"><button class="btn peq" id="bRevC">Corregir</button><button class="btn sec peq" id="bRev">Ver cuáles</button></span></div>' : '') +
     '<div class="fila entre"><div class="fila"><input id="q" placeholder="Buscar persona, grupo o: ceremonia, after, vegetariano, mesa 5…" value="' + esc(S.q) + '" style="width:300px;max-width:100%"><select id="fil">' +
     [['todos', 'Todos'], ['pend', 'Sin respuesta'], ['si', 'Vienen'], ['no', 'No vienen']].concat(S.ev.admin ? [['sinenv', 'Falta mandar mensaje (' + S.ev.grupos.filter(function (g) { return filtroEnvio(g, 'sinenv'); }).length + ')']] : [])
@@ -447,7 +452,7 @@ function tabInvitados() {
   if ($('bRevC')) $('bRevC').onclick = function () { modalNombres(function () { pintarEvento(); }); };
   if ($('yoOk')) $('yoOk').onclick = function () { yoGuardar($('yoIn').value); toast('✓ Listo: los mensajes salen con tu nombre'); tabInvitados(); };
   if ($('bPegar')) { $('bPegar').onclick = modalPegar; $('bGrupo').onclick = function () { modalGrupo(null); }; }
-  enganchesCliente();
+  enganchesCliente(); enganchesTodos();
   lista();
 }
 function lista() {

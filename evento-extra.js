@@ -48,18 +48,25 @@
     var M = D.merienda || {}, encM = (D.encargados || {})['Merienda'];
     if (M.personas) h += '<div class="card noimp">' + xc('copa', 'Merienda del equipo', 'arena', '<b>' + plataX(M.pp * M.personas) + '</b>') +
       '<div class="ayuda">' + M.personas + ' personas × ' + plataX(M.pp) + '. Por persona: 1 agua, 1 Coca Zero y algo para comer.' + (encM ? ' Encargado/a: <b>' + esc(encM) + '</b>.' : ' Asigná un encargado de Merienda.') + ' El ticket se carga en Mi Fonzi → Gastos.</div></div>';
-    // Valija Fonzi
-    var V = D.valija || { items: [], comprar: [] }, sal = V.items.filter(function (i) { return i.salio; }).length, vol = V.items.filter(function (i) { return i.volvio; }).length, falta = V.items.filter(function (i) { return i.volvio === false; }).length;
-    if (V.items.length) h += '<div class="card noimp">' + xc('caja', 'Valija Fonzi', 'pizarra', '<button class="btn sec peq" id="xVa">Abrir checklist</button>') +
-      '<div class="fila" style="gap:6px"><span class="chip ' + (sal === V.items.length ? 'ok' : '') + '">Salida ' + sal + '/' + V.items.length + '</span><span class="chip ' + (vol === V.items.length ? 'ok' : '') + '">Vuelta ' + vol + '/' + V.items.length + '</span>' +
-      (falta ? '<span class="chip mal">' + falta + ' no volvieron</span>' : '') + (V.comprar.length ? '<span class="chip av">' + V.comprar.length + ' para comprar</span>' : '') + '</div></div>';
+    // Valija Fonzi (stock): remito de llegada y cierre con cantidades, obligatorios
+    var V = D.valija || { items: [], comprar: [] };
+    if (V.items.length) {
+      var pocos = V.items.filter(function (i) { return i.estado !== 'ok'; }).length;
+      h += '<div class="card noimp"' + (!V.llegada_hecha ? ' style="border:2px solid #A8644A"' : V.llegada_hecha && !V.cierre_hecho ? ' style="border:2px solid #B8935A"' : '') + '>' + xc('caja', 'Valija Fonzi', 'pizarra', '<a class="btn sec peq" href="valija.html">Stock</a>') +
+        (!V.llegada_hecha ? '<div><b>Al llegar: remitá la valija.</b> <span class="ayuda">Marcá si está o no está cada cosa. Es obligatorio.</span></div><button class="btn" id="xVaL">Remito de llegada</button>'
+          : !V.cierre_hecho ? '<div class="ayuda">Llegó ✓ ' + hhmm(V.llegada_at) + ' · ' + esc(V.llegada_por) + '</div><div><b>Al terminar: cerrá la valija con cantidades.</b> <span class="ayuda">Contá lo que queda de cada cosa.</span></div><button class="btn" id="xVaC">Cierre con cantidades</button>'
+          : '<div class="ayuda">Llegó ✓ ' + hhmm(V.llegada_at) + ' · Cerrada ✓ ' + hhmm(V.cierre_at) + ' · ' + esc(V.cierre_por) + '</div>' +
+            (V.consumo.length ? '<div class="ayuda">Se usó: ' + V.consumo.map(function (c) { return esc(c.nombre) + ' ' + c.cant + ' ' + esc(c.unidad); }).join(' · ') + '</div>' : '') + '<button class="btn sec peq" id="xVaC">Corregir el cierre</button>') +
+        '<div class="fila" style="gap:6px">' + (V.comprar.length ? '<span class="chip av">' + V.comprar.length + ' para comprar</span>' : '') + (pocos ? '<span class="chip mal">' + pocos + ' sin stock o con poco</span>' : '') + '</div></div>';
+    }
     var tgt = document.querySelector('#vista #reloj');
     if (tgt) tgt.insertAdjacentHTML('beforebegin', h); else $('vista').insertAdjacentHTML('afterbegin', h);
     if ($('tPl0') && D.admin) $('tPl0').insertAdjacentHTML('afterend', '<button class="btn sec noimp" id="xCop" style="margin-top:6px">Copiar timing y tareas de otro evento</button>');
     enganchar();
   };
   function enganchar() {
-    if ($('xVa')) $('xVa').onclick = valija;
+    if ($('xVaL')) $('xVaL').onclick = valijaLlegada;
+    if ($('xVaC')) $('xVaC').onclick = valijaCierre;
     if ($('xAl')) $('xAl').onclick = function () {
       modal('<div class="fila"><h3>Aviso programado</h3><span class="sp"></span><button class="btn sec peq" id="mX">×</button></div><p class="ayuda">Sale a esa hora exacta al celular. Ej: 21:58 · Cortar la música para el vals.</p>' +
         '<div style="display:grid;grid-template-columns:110px 1fr;gap:8px"><input id="alH" placeholder="21:58" inputmode="numeric"><input id="alT" maxlength="160" placeholder="Qué hay que hacer"></div>' +
@@ -95,23 +102,30 @@
         document.querySelectorAll('[data-xo]').forEach(function (b) { b.onclick = function () { if (!confirm('¿Copiamos de ' + b.querySelector('span').textContent + '?')) return; mandar('ev_copiar', { p_origen: b.getAttribute('data-xo') }, '✓ Copiado').then(cerrar).catch(function () {}); }; });
       }).catch(function (e) { cerrar(); toast(e.message, true); }); };
   }
-  function valija() {
-    var V = D.valija, grupos = {}; V.items.forEach(function (i) { (grupos[i.grupo || 'Otros'] = grupos[i.grupo || 'Otros'] || []).push(i); });
-    var bt = function (i, k, v, t) { var on = i[k] === v; return '<button type="button" class="btn ' + (on ? (v ? 'ok' : 'rojo') : 'sec') + ' peq" data-vk="' + k + '|' + i.id + '|' + (on ? 'null' : v) + '">' + t + '</button>'; };
-    modal('<div class="fila"><h3>Valija Fonzi</h3><span class="sp"></span><button class="btn sec peq" id="mX">×</button></div><p class="ayuda">Salida: lo que se llevó al evento. Vuelta: lo que volvió. Si algo no vuelve, pasa solo a "Para comprar".</p>' +
-      Object.keys(grupos).map(function (g) { return '<b style="margin-top:6px">' + esc(g) + '</b>' + grupos[g].map(function (i) {
-        return '<div class="xRow"><div class="fila"><span style="flex:1;min-width:140px">' + esc(i.nombre) + '</span>' + bt(i, 'salio', true, 'Salió') + bt(i, 'volvio', true, 'Volvió') + bt(i, 'volvio', false, 'No volvió') + '</div>' +
-          (i.salio_por || i.volvio_por ? '<div class="ayuda">' + (i.salio_por ? 'Salida: ' + esc(i.salio_por) + ' ' + hhmm(i.salio_at) : '') + (i.volvio_por ? ' · Vuelta: ' + esc(i.volvio_por) + ' ' + hhmm(i.volvio_at) : '') + '</div>' : '') +
-          (D.admin ? '<div><a href="#" class="ayuda" data-vx="' + i.id + '">Sacar de la valija</a></div>' : '') + '</div>'; }).join(''); }).join('') +
-      '<b style="margin-top:10px">Para comprar</b>' + (V.comprar.length ? V.comprar.map(function (c) { return '<div class="xRow"><div class="fila"><span style="flex:1">' + esc(c.texto) + '</span><span class="ayuda">' + esc(c.pedido_por) + '</span>' + (D.admin ? '<button class="btn sec peq" data-vc="' + c.id + '">Comprado</button>' : '') + '</div></div>'; }).join('') : '<div class="ayuda">Nada pendiente.</div>') +
-      '<div class="fila"><input id="vcT" placeholder="Agregar algo para comprar" style="flex:1"><button class="btn sec peq" id="vcOk">Agregar</button></div>' +
-      (D.admin ? '<div class="fila"><input id="viN" placeholder="Nuevo ítem de la valija" style="flex:2"><input id="viG" placeholder="Grupo (ej Cajitas)" style="flex:1"><button class="btn sec peq" id="viOk">Sumar</button></div>' : ''));
-    var re = function (p, msg) { return mandar('ev_valija', { p: p }, msg).then(function () { valija(); }).catch(function () {}); };
-    document.querySelectorAll('[data-vk]').forEach(function (b) { b.onclick = function () { var x = b.getAttribute('data-vk').split('|'); re({ que: x[0], item: x[1], ok: x[2] === 'null' ? null : x[2] === 'true' }, '✓'); }; });
-    document.querySelectorAll('[data-vc]').forEach(function (b) { b.onclick = function () { re({ que: 'comprado', id: b.getAttribute('data-vc') }, '✓ Comprado'); }; });
-    document.querySelectorAll('[data-vx]').forEach(function (a) { a.onclick = function (e) { e.preventDefault(); if (confirm('¿Sacar este ítem de la valija?')) re({ que: 'item', item: a.getAttribute('data-vx'), borrar: true }, 'Sacado'); }; });
-    $('vcOk').onclick = function () { var t = $('vcT').value.trim(); if (t) re({ que: 'comprar', texto: t }, '✓ Agregado'); };
-    if ($('viOk')) $('viOk').onclick = function () { var n = $('viN').value.trim(); if (n) re({ que: 'item', nombre: n, grupo: $('viG').value.trim() }, '✓ Sumado'); };
+  function gruposV(V, filtro) { var g = {}; V.items.filter(filtro || function () { return true; }).forEach(function (i) { (g[i.grupo || 'Otros'] = g[i.grupo || 'Otros'] || []).push(i); }); return g; }
+  function valijaLlegada() {
+    var V = D.valija, R = {}; V.items.forEach(function (i) { if (i.llego != null) R[i.id] = i.llego; });
+    var pinta = function () { var G = gruposV(V), falt = V.items.filter(function (i) { return R[i.id] == null; }).length;
+      modal('<div class="fila"><h3>Remito de llegada · Valija</h3><span class="sp"></span><button class="btn sec peq" id="mX">×</button></div><p class="ayuda">Abrí la valija y marcá cada cosa. Lo que no está pasa solo a "Para comprar".</p>' +
+        Object.keys(G).map(function (g) { return '<div class="fila" style="margin-top:8px"><b style="flex:1">' + esc(g) + '</b>' + (G[g].length > 1 ? '<button type="button" class="btn sec peq" data-vg="' + esc(g) + '">Está todo</button>' : '') + '</div>' + G[g].map(function (i) {
+          return '<div class="xRow"><div class="fila"><span style="flex:1;min-width:140px">' + esc(i.nombre) + ' <span class="ayuda">(' + (+i.stock || 0) + ' ' + esc(i.unidad) + ')</span></span>' +
+            '<button type="button" class="btn ' + (R[i.id] === true ? 'ok' : 'sec') + ' peq" data-vl="' + i.id + '|1">Está</button><button type="button" class="btn ' + (R[i.id] === false ? 'rojo' : 'sec') + ' peq" data-vl="' + i.id + '|0">No está</button></div></div>'; }).join(''); }).join('') +
+        '<button class="btn" id="vlOk"' + (falt ? ' disabled' : '') + '>' + (falt ? 'Faltan marcar ' + falt : 'Listo: remito de llegada') + '</button>');
+      document.querySelectorAll('[data-vl]').forEach(function (b) { b.onclick = function () { var x = b.getAttribute('data-vl').split('|'); R[x[0]] = x[1] === '1'; pinta(); }; });
+      document.querySelectorAll('[data-vg]').forEach(function (b) { b.onclick = function () { (G[b.getAttribute('data-vg')] || []).forEach(function (i) { R[i.id] = true; }); pinta(); }; });
+      $('vlOk').onclick = function () { mandar('ev_valija', { p: { que: 'llegada', items: Object.keys(R).map(function (k) { return { item: k, ok: R[k] }; }) } }, '✓ Remito de llegada listo').then(cerrar).catch(function () {}); }; };
+    pinta();
+  }
+  function valijaCierre() {
+    var V = D.valija, G = gruposV(V, function (i) { return i.llego; });
+    modal('<div class="fila"><h3>Cierre de la valija</h3><span class="sp"></span><button class="btn sec peq" id="mX">×</button></div><p class="ayuda">Contá cuánto queda de cada cosa. Lo que falta cuenta como usado. Lo que no queda o queda poco pasa solo a "Para comprar".</p>' +
+      Object.keys(G).map(function (g) { return '<b style="margin-top:6px">' + esc(g) + '</b>' + G[g].map(function (i) {
+        return '<div class="xRow"><div class="fila"><span style="flex:1;min-width:140px">' + esc(i.nombre) + ' <span class="ayuda">llegaron ' + (+i.inicial || 0) + ' ' + esc(i.unidad) + '</span></span>' +
+          '<input data-vf="' + i.id + '" inputmode="numeric" style="width:90px" placeholder="¿Cuántos?" value="' + (i.final != null ? i.final : '') + '"></div></div>'; }).join(''); }).join('') +
+      '<button class="btn" id="vfOk">Cerrar la valija</button>');
+    $('vfOk').onclick = function () { var its = [], falta = 0; document.querySelectorAll('[data-vf]').forEach(function (x) { if (x.value.trim() === '') { falta++; x.style.borderColor = '#8C2116'; } its.push({ item: x.getAttribute('data-vf'), final: x.value.trim() }); });
+      if (falta) return toast('Falta poner la cantidad de ' + falta + (falta > 1 ? ' cosas' : ' cosa'), true);
+      mandar('ev_valija', { p: { que: 'cierre', items: its } }, '✓ Valija cerrada. Stock actualizado').then(cerrar).catch(function () {}); };
   }
   /* Botón "Pasó algo": cualquiera del equipo, en cualquier pestaña */
   var b = document.createElement('button'); b.id = 'pasoB'; b.className = 'oculto'; b.innerHTML = ico('alerta', 18) + ' Pasó algo'; document.body.appendChild(b);

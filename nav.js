@@ -17,7 +17,7 @@
   var aqui = (location.pathname.split('/').pop() || '').toLowerCase(), ultimo = '';
   var q = new URLSearchParams(location.search), aquiV = aqui === 'ops.html' && q.get('v') === 'conv' ? 'ops.html?v=conv' : aqui;
   // [link, texto, quién: 0 todos · 1 Fonzi · 2 dueños · 3 solo staff (a Fonzi le va a la derecha), lado]
-  var APPS = [['inicio.html', 'Inicio', 1], ['ops.html', 'Eventos', 1], ['ops.html?v=conv', 'Convocatorias', 1], ['panel.html', 'Invitados', 1], ['mi.html', 'Mi Fonzi', 3], ['evento.html', 'App del evento', 0], ['acreditar.html', 'Puerta', 0], ['proveedores.html', 'Proveedores', 1], ['staff.html', 'Staff', 1]];
+  var APPS = [['inicio.html', 'Inicio', 1], ['ops.html', 'Eventos', 1], ['ops.html?v=conv', 'Convocatorias', 1], ['panel.html', 'Invitados', 1], ['mi.html', 'Mi Fonzi', 3], ['evento.html', 'App del evento', 0], ['acreditar.html', 'Puerta', 0], ['proveedores.html', 'Proveedores', 1], ['staff.html', 'Staff', 1], ['valija.html', 'Valija', 1]];
   var MIO = [['mi.html', 'Mi Fonzi', 1], ['cuenta.html', 'Mi cuenta', 2]];   // 2 = solo los dueños (Gero y Adri)
   var css = document.createElement('style');
   css.textContent = '#fzNav{background:#0E0E10;color:#fff;font:600 13px Inter,system-ui,sans-serif;position:relative;z-index:20}' +
