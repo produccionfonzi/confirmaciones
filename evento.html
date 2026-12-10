@@ -97,6 +97,7 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script src="config.js"></script>
 <script src="pdf.js"></script>
+<script src="iconos.js"></script>
 <script>
 var $ = function (id) { return document.getElementById(id); };
 function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
@@ -213,8 +214,9 @@ function linea() {
     var h = horaNum(t.hora); if (h == null) return;
     if (prev != null && h < prev - 3) dia++; prev = h;
     var plan = new Date(base.getTime() + (dia * 24 + h) * 3600000);
-    if (t.empezo) corr = new Date(t.empezo) - plan;
-    out.push({ t: t, i: i, plan: plan, real: new Date(plan.getTime() + corr), corr: corr });
+    // v0.38: "Empezó" es solo referencia. Marca la hora real de ESE momento y no corre el resto del timing.
+    corr = t.empezo ? new Date(t.empezo) - plan : 0;
+    out.push({ t: t, i: i, plan: plan, real: t.empezo ? new Date(t.empezo) : plan, corr: corr });
   });
   out.forEach(function (x, k) { x.fin = out[k + 1] ? out[k + 1].real : (x.t.duracion ? new Date(x.real.getTime() + x.t.duracion * 60000) : null); });
   return out;
@@ -283,7 +285,7 @@ function vAhora() {
   $('vista').innerHTML = h; enganchesAsis(); pintarReloj();
   if ($('tPl0')) $('tPl0').onclick = plantillas;
   $('tEd').onclick = function () { EDIT_T = true; pintar(); }; if ($('irDv')) $('irDv').onclick = function () { TAB = 'remitos'; pintar(); window.scrollTo(0, 0); }; if ($('irT')) $('irT').onclick = function () { TAB = 'tareas'; FILTRO = D.admin ? 'pend' : 'mias'; pintar(); window.scrollTo(0, 0); }; $('tImp').onclick = function () { pdf('timing', this); };
-  document.querySelectorAll('[data-emp]').forEach(function (b) { b.onclick = function () { mandar('ev_empezo', { p_id: b.getAttribute('data-emp'), p_ahora: true }, '✓ Arrancó: el resto se corre', true); }; });
+  document.querySelectorAll('[data-emp]').forEach(function (b) { b.onclick = function () { mandar('ev_empezo', { p_id: b.getAttribute('data-emp'), p_ahora: true }, '✓ Marcado. El resto del timing no se mueve', true); }; });
   document.querySelectorAll('[data-reset]').forEach(function (b) { b.onclick = function () { mandar('ev_empezo', { p_id: b.getAttribute('data-reset'), p_ahora: false }, 'Volvió a la hora del plan', true); }; });
 }
 function pintarReloj() {
@@ -294,7 +296,8 @@ function pintarReloj() {
   else if (!act) { var ms = sig.real - now; h = '<div class="ayuda">Arranca con</div><div class="grande">' + esc(sig.t.momento) + '</div><div class="cuenta" style="font-size:20px">' + (ms > 86400000 ? fechaTxt(D.evento.fecha) + ' · ' + esc(sig.t.hora) : 'en ' + falta(ms)) + '</div>'; }
   else {
     var fin = act.fin && act.fin > now;
-    h = '<div class="ayuda">Ahora · desde ' + hhmm(act.real) + (act.corr >= 120000 ? ' · <b style="color:#FFD58A">' + Math.round(act.corr / 60000) + ' min atrasados</b>' : act.corr <= -120000 ? ' · ' + Math.round(-act.corr / 60000) + ' min adelantados' : '') + '</div>' +
+    var atr = (L.filter(function (x) { return x.t.empezo && x.real <= now; }).pop() || { corr: 0 }).corr;
+    h = '<div class="ayuda">Ahora · desde ' + hhmm(act.real) + (atr >= 120000 ? ' · <b style="color:#FFD58A">' + Math.round(atr / 60000) + ' min atrasados (referencia)</b>' : atr <= -120000 ? ' · ' + Math.round(-atr / 60000) + ' min adelantados' : '') + '</div>' +
       '<div class="grande">' + esc(act.t.momento) + '</div>' + (act.t.responsables ? '<div class="ayuda">👤 ' + esc(act.t.responsables) + '</div>' : '') +
       (sig ? '<div style="border-top:1px solid #3A3A3E;padding-top:8px;margin-top:4px">Sigue <b>' + esc(sig.t.momento) + '</b> a las ' + hhmm(sig.real) + ' · <span class="cuenta" style="font-weight:800;font-size:20px">' + falta(sig.real - now) + '</span></div>'
         : fin ? '<div>Termina a las ' + hhmm(act.fin) + ' · <span class="cuenta">' + falta(act.fin - now) + '</span></div>' : '<div class="ayuda">Último momento del timing.</div>');
@@ -723,6 +726,7 @@ else sb.auth.getSession().then(function (r) {
   inicio();
 });
 </script>
+<script src="evento-extra.js"></script>
 <script src="nav.js"></script>
 </body>
 </html>

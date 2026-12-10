@@ -1,5 +1,5 @@
 /* Fonzi · barra para moverse entre las apps. Aparece solo si entraste con un usuario del equipo.
-   v0.37, ordenada por lo que hacés: Staff → Mi Fonzi · App del evento · Puerta.
+   v0.38: Inicio primero; Proveedores y Staff para Fonzi. Ordenada por lo que hacés: Staff → Mi Fonzi · App del evento · Puerta.
    Fonzi (admin) → Eventos · Convocatorias · Invitados · App del evento · Puerta, y a la derecha lo personal (Mi Fonzi, y Mi cuenta solo para los dueños). */
 (function () {
   // Se puede instalar como app (ícono en el celu o en la compu)
@@ -17,7 +17,7 @@
   var aqui = (location.pathname.split('/').pop() || '').toLowerCase(), ultimo = '';
   var q = new URLSearchParams(location.search), aquiV = aqui === 'ops.html' && q.get('v') === 'conv' ? 'ops.html?v=conv' : aqui;
   // [link, texto, quién: 0 todos · 1 Fonzi · 2 dueños · 3 solo staff (a Fonzi le va a la derecha), lado]
-  var APPS = [['ops.html', 'Eventos', 1], ['ops.html?v=conv', 'Convocatorias', 1], ['panel.html', 'Invitados', 1], ['mi.html', 'Mi Fonzi', 3], ['evento.html', 'App del evento', 0], ['acreditar.html', 'Puerta', 0]];
+  var APPS = [['inicio.html', 'Inicio', 1], ['ops.html', 'Eventos', 1], ['ops.html?v=conv', 'Convocatorias', 1], ['panel.html', 'Invitados', 1], ['mi.html', 'Mi Fonzi', 3], ['evento.html', 'App del evento', 0], ['acreditar.html', 'Puerta', 0], ['proveedores.html', 'Proveedores', 1], ['staff.html', 'Staff', 1]];
   var MIO = [['mi.html', 'Mi Fonzi', 1], ['cuenta.html', 'Mi cuenta', 2]];   // 2 = solo los dueños (Gero y Adri)
   var css = document.createElement('style');
   css.textContent = '#fzNav{background:#0E0E10;color:#fff;font:600 13px Inter,system-ui,sans-serif;position:relative;z-index:20}' +
@@ -38,12 +38,34 @@
     var lnk = function (a) { return '<a href="' + a[0] + '"' + (aquiV === a[0] ? ' class="on"' : '') + '>' + a[1] + '</a>'; };
     var mio = r.admin ? MIO.filter(ver) : [];
     d.innerHTML = '<div class="w"><b>FONZI</b>' + APPS.filter(ver).map(lnk).join('') +
-      (mio.length ? '<span class="fzYo"><span>👤 ' + String(r.nombre || 'Yo').split(' ')[0].replace(/[<>&"]/g, '') + '</span>' + mio.map(lnk).join('') + '</span>' : '') +
+      (mio.length ? '<span class="fzYo"><span><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" style="vertical-align:-2px;margin-right:4px"><circle cx="12" cy="8" r="3.6"/><path d="M5 20c.8-3.8 3.6-6 7-6s6.2 2.2 7 6"/></svg>' + String(r.nombre || 'Yo').split(' ')[0].replace(/[<>&"]/g, '') + '</span>' + mio.map(lnk).join('') + '</span>' : '') +
       (instalada ? '' : '<button type="button" id="fzInst" class="fzI' + (instalar || ios ? '' : ' fzOc') + '">📲 Instalar app</button>') + '</div>';
     document.body.insertBefore(d, document.body.firstChild);
     window.fzNavMarcar = function (href) { aquiV = href; d.querySelectorAll('a').forEach(function (x) { x.classList.toggle('on', x.getAttribute('href') === href); }); };
+    try { botonAvisos(d); } catch (x) {}
     var bi = document.getElementById('fzInst');
     if (bi) bi.onclick = function () { if (instalar) { instalar.prompt(); instalar.userChoice.then(function () { instalar = null; }); } else ayudaIos(); };
+  }
+
+  /* v0.39: avisos al celular. Botón "Activar avisos" (en iPhone solo aparece con la app instalada desde Safari). */
+  window.fzAvisosYa = function () { try { if (window.FZ && FZ.url) fetch(FZ.url.replace(/\/+$/, '') + '/functions/v1/avisos', { method: 'POST', headers: { 'Content-Type': 'application/json', apikey: FZ.key, Authorization: 'Bearer ' + FZ.key }, body: '{}' }).catch(function () {}); } catch (x) {} };
+  function b64(s) { var p = '='.repeat((4 - s.length % 4) % 4), r = atob((s + p).replace(/-/g, '+').replace(/_/g, '/')), o = new Uint8Array(r.length); for (var i = 0; i < r.length; i++) o[i] = r.charCodeAt(i); return o; }
+  function puedePush() { return 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window && (!ios || instalada); }
+  function suscribir(probar) {
+    return navigator.serviceWorker.register('sw.js').then(function () { return navigator.serviceWorker.ready; }).then(function (reg) {
+      return reg.pushManager.getSubscription().then(function (s) { return s || sb.rpc('push_clave_publica').then(function (r) { if (r.error || !r.data) throw new Error('Faltan las claves de los avisos.'); return reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64(r.data) }); }); });
+    }).then(function (s) { var j = s.toJSON(); j.ua = navigator.userAgent; return sb.rpc('push_guardar', { p: j, p_url: (window.FZ && FZ.url) || null, p_anon: (window.FZ && FZ.key) || null }); })
+      .then(function (r) { if (r.error) throw new Error(r.error.message); if (probar) return sb.rpc('push_prueba', { p_urgente: false }).then(function () { window.fzAvisosYa(); }); });
+  }
+  function botonAvisos(d) {
+    if (!puedePush()) return;
+    if (Notification.permission === 'granted') { suscribir(false).catch(function () {}); return; }   // se re-guarda solo, por si cambió
+    if (Notification.permission === 'denied') return;
+    var w = d.querySelector('.w'), b = document.createElement('button'); b.type = 'button'; b.className = 'fzI'; b.id = 'fzAv';
+    b.innerHTML = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="vertical-align:-2px;margin-right:5px"><path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z"/><path d="M10 20.5a2 2 0 0 0 4 0"/></svg>Activar avisos';
+    w.appendChild(b);
+    b.onclick = function () { b.disabled = true; Notification.requestPermission().then(function (p) { if (p !== 'granted') { b.remove(); alert('Sin permiso no te pueden llegar los avisos. Se cambia en Ajustes del celular → Notificaciones.'); return; }
+      return suscribir(true).then(function () { b.remove(); alert('Listo: los avisos de Fonzi te llegan a este celular. Te mandamos uno de prueba.'); }); }).catch(function (e) { b.disabled = false; alert('No se pudo activar: ' + e.message); }); };
   }
   function cargar() {
     sb.auth.getSession().then(function (s) {

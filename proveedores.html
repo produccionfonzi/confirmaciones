@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8"><link rel="icon" type="image/png" href="favicon.png"><link rel="manifest" href="manifest.webmanifest">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="robots" content="noindex, nofollow"><meta name="theme-color" content="#1C1C1E">
+<title>Proveedores · Fonzi</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css">
+<style>
+  #mapa { height: min(68vh, 620px); border-radius: 16px; border: 1px solid var(--line); z-index: 1; }
+  .pv .nom { font-size: 17px; font-weight: 800; cursor: pointer; } .cats { display: flex; flex-wrap: wrap; gap: 4px; }
+  .ct { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; font-size: 14px; border-top: 1px solid var(--line2); padding-top: 6px; }
+  .filtros { display: grid; grid-template-columns: 2fr 1fr 1fr 1fr 1fr; gap: 8px; } @media (max-width: 760px) { .filtros { grid-template-columns: 1fr 1fr; } .filtros input:first-child { grid-column: 1 / -1; } }
+  .chk { display: flex; flex-wrap: wrap; gap: 6px; } .chk label { border: 1px solid #D6D2CA; border-radius: 99px; padding: 5px 11px; font-size: 13.5px; cursor: pointer; display: flex; gap: 5px; align-items: center; } .chk label.on { background: var(--txt); color: #fff; border-color: var(--txt); } .chk input { display: none; }
+  .crow { display: grid; grid-template-columns: 1.2fr 1fr 1fr 1.2fr 34px; gap: 6px; } @media (max-width: 640px) { .crow { grid-template-columns: 1fr 1fr; } }
+  .nota { border-top: 1px solid var(--line2); padding-top: 6px; font-size: 14px; }
+</style>
+</head>
+<body>
+<div id="app" class="oculto">
+  <div class="fzTop"><div class="w"><h1>Proveedores y salones</h1><button class="btn sec peq" id="radar">+ Al radar</button><button class="btn peq" id="nuevo">+ Nuevo</button></div></div>
+  <main>
+    <div class="fila entre"><div class="tabs" id="vistas"><button data-v="lista" class="on">Lista</button><button data-v="mapa">Mapa de salones</button></div><span class="ayuda" id="cuenta"></span></div>
+    <div class="filtros"><input id="fq" placeholder="Buscar: nombre, contacto, categoría…"><select id="fc"><option value="">Todas las categorías</option></select>
+      <select id="fe"><option value="">Radar y trabajamos</option><option value="trabajamos">Ya trabajamos</option><option value="radar">En el radar</option><option value="no">No volver a llamar</option></select>
+      <select id="fz"><option value="">Todas las zonas</option></select><input id="fcap" inputmode="numeric" placeholder="Capacidad mínima"></div>
+    <div id="lista" class="g3"></div>
+    <div id="mapaW" class="oculto"><div id="mapa"></div><div class="ayuda" id="sinUb" style="margin-top:6px"></div></div>
+  </main>
+</div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="config.js"></script>
+<script src="iconos.js"></script>
+<script src="fz.js"></script>
+<script>
+var L0 = null, VISTA = 'lista', MAP = null, CAPA = null, EST = { radar: ['En el radar', 'av'], trabajamos: ['Ya trabajamos', 'ok'], no: ['No volver a llamar', 'mal'] };
+window.FZ_PAGE = { titulo: 'Proveedores', soloFonzi: true, arrancar: function () { $('app').classList.remove('oculto'); $('radar').innerHTML = ico('estrella', 16) + ' Al radar'; $('nuevo').innerHTML = ico('mas', 16) + ' Nuevo'; cargar(function () { var p = new URLSearchParams(location.search).get('p'); if (p) ficha(p); }); } };
+function cargar(cb) { cargando('lista'); rpc('prov_lista').then(function (r) { L0 = r;
+  $('fc').innerHTML = '<option value="">Todas las categorías</option>' + r.categorias.map(function (c) { return '<option>' + esc(c) + '</option>'; }).join('');
+  $('fz').innerHTML = '<option value="">Todas las zonas</option>' + r.zonas.map(function (c) { return '<option>' + esc(c) + '</option>'; }).join('');
+  pintar(); if (cb) cb(); }).catch(function (e) { $('lista').innerHTML = '<div class="aviso mal">' + esc(e.message) + '</div>'; }); }
+function filtrados() { var q = $('fq').value.toLowerCase().trim(), c = $('fc').value, e = $('fe').value, z = $('fz').value, cap = +$('fcap').value.replace(/\D/g, '') || 0;
+  return L0.proveedores.filter(function (p) { return (!q || (p.nombre + ' ' + p.categorias.join(' ') + ' ' + p.zona + ' ' + p.notas + ' ' + JSON.stringify(p.contactos)).toLowerCase().indexOf(q) >= 0) &&
+    (!c || p.categorias.indexOf(c) >= 0) && (e ? p.estado === e : p.estado !== 'no') && (!z || p.zona === z) && (!cap || (p.capacidad || 0) >= cap); }); }
+['fq', 'fc', 'fe', 'fz', 'fcap'].forEach(function (id) { $(id).oninput = $(id).onchange = function () { pintar(); }; });
+document.querySelectorAll('#vistas [data-v]').forEach(function (b) { b.onclick = function () { VISTA = b.getAttribute('data-v'); document.querySelectorAll('#vistas button').forEach(function (x) { x.classList.toggle('on', x === b); });
+  if (VISTA === 'mapa' && !$('fc').value) $('fc').value = 'Salón'; pintar(); }; });
+function contactoTxt(p, c) { return c.nombre + (c.rol ? ' (' + c.rol + ')' : '') + ' — ' + p.nombre + (c.tel ? '\nTel: ' + c.tel : '') + (c.mail ? '\nMail: ' + c.mail : ''); }
+function pintar() {
+  var F = filtrados(); $('cuenta').textContent = F.length + ' de ' + L0.proveedores.length;
+  $('lista').classList.toggle('oculto', VISTA !== 'lista'); $('mapaW').classList.toggle('oculto', VISTA !== 'mapa');
+  if (VISTA === 'mapa') return mapa(F);
+  $('lista').innerHTML = F.length ? F.map(function (p) { var e = EST[p.estado] || EST.radar;
+    return '<section class="card pv"><div class="fila entre"><span class="nom" data-f="' + p.id + '">' + esc(p.nombre) + '</span><span class="chip ' + e[1] + '">' + e[0] + '</span></div>' +
+      '<div class="cats">' + p.categorias.map(function (c) { return '<span class="chip az">' + esc(c) + '</span>'; }).join('') + (p.zona ? '<span class="chip">' + esc(p.zona) + '</span>' : '') + (p.capacidad ? '<span class="chip">' + p.capacidad + ' pers.</span>' : '') + '</div>' +
+      (p.calif || p.problemas || p.eventos ? '<div class="ayuda">' + (p.calif ? '<span style="color:var(--oro)">' + estrellas(p.calif) + '</span> ' + p.calif + ' · ' : '') + (p.eventos ? p.eventos + ' evento' + (p.eventos > 1 ? 's' : '') + ' con nosotros' : 'Sin eventos todavía') + (p.problemas ? ' · <b style="color:var(--mal)">' + p.problemas + ' problema' + (p.problemas > 1 ? 's' : '') + '</b>' : '') + '</div>' : '') +
+      p.contactos.slice(0, 3).map(function (c, i) { return '<div class="ct"><span><b>' + esc(c.nombre || '—') + '</b>' + (c.rol ? ' · ' + esc(c.rol) : '') + '</span><span class="sp"></span>' + (c.tel ? '<a class="btn sec peq" href="' + wa(c.tel) + '" target="_blank" rel="noopener">WhatsApp</a>' : '') +
+        '<button class="btn sec peq" data-sh="' + p.id + '|' + i + '">Compartir</button></div>'; }).join('') + (p.contactos.length > 3 ? '<div class="ayuda">+' + (p.contactos.length - 3) + ' contactos más</div>' : '') +
+      '<div class="fila">' + (p.ig ? '<a class="btn sec peq" href="' + esc(/^https?:/.test(p.ig) ? p.ig : 'https://instagram.com/' + p.ig.replace(/^@/, '')) + '" target="_blank" rel="noopener">Instagram</a>' : '') + (p.web ? '<a class="btn sec peq" href="' + esc(/^https?:/.test(p.web) ? p.web : 'https://' + p.web) + '" target="_blank" rel="noopener">Web</a>' : '') +
+        (p.mapa ? '<a class="btn sec peq" href="' + esc(p.mapa) + '" target="_blank" rel="noopener">Mapa</a>' : '') + '<span class="sp"></span><button class="btn peq" data-f="' + p.id + '">Ficha</button></div></section>'; }).join('')
+    : '<div class="card vacio">' + (L0.proveedores.length ? 'Nada con esos filtros.' : 'Todavía no hay proveedores. Tocá <b>+ Nuevo</b> o <b>+ Al radar</b> para guardar el primero.') + '</div>';
+  document.querySelectorAll('[data-f]').forEach(function (b) { b.onclick = function () { ficha(b.getAttribute('data-f')); }; });
+  document.querySelectorAll('[data-sh]').forEach(function (b) { b.onclick = function () { var k = b.getAttribute('data-sh').split('|'), p = L0.proveedores.filter(function (x) { return x.id === k[0]; })[0], t = contactoTxt(p, p.contactos[+k[1]]);
+    if (navigator.share) navigator.share({ text: t }).catch(function () {}); else navigator.clipboard.writeText(t).then(function () { toast('✓ Copiado: pegalo donde quieras'); }); }; });
+}
+function mapa(F) {
+  if (!window.L) { $('mapa').innerHTML = '<div class="vacio">No se pudo cargar el mapa (sin conexión).</div>'; return; }
+  if (!MAP) { MAP = L.map('mapa').setView([-34.6, -58.45], 10); L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '© OpenStreetMap' }).addTo(MAP); }
+  if (CAPA) CAPA.remove(); CAPA = L.layerGroup().addTo(MAP); var con = F.filter(function (p) { return p.lat != null && p.lng != null; }), b = [];
+  con.forEach(function (p) { var c = p.estado === 'trabajamos' ? '#1C1C1E' : p.estado === 'no' ? '#8C2116' : '#B8935A';
+    L.circleMarker([p.lat, p.lng], { radius: 9, color: '#fff', weight: 2, fillColor: c, fillOpacity: 1 }).addTo(CAPA)
+      .bindPopup('<b>' + esc(p.nombre) + '</b><br>' + esc(p.categorias.join(', ')) + (p.capacidad ? '<br>' + p.capacidad + ' personas' : '') + (p.zona ? '<br>' + esc(p.zona) : '') + '<br>' + (EST[p.estado] || EST.radar)[0] + '<br><a href="#" onclick="ficha(\'' + p.id + '\');return false">Ver ficha</a>');
+    b.push([p.lat, p.lng]); });
+  setTimeout(function () { MAP.invalidateSize(); if (b.length) MAP.fitBounds(b, { padding: [30, 30], maxZoom: 13 }); }, 50);
+  var sin = F.length - con.length;
+  $('sinUb').innerHTML = '<span style="color:#1C1C1E">●</span> Ya trabajamos · <span style="color:var(--oro)">●</span> En el radar' + (sin ? ' · ' + sin + ' sin ubicación (abrí su ficha y pegá el link de Google Maps o tocá "Ubicar por dirección")' : '');
+}
+/* ───────── ficha (ver y editar) ───────── */
+var SALON = [['carga', 'Carga y descarga'], ['electricidad', 'Electricidad / enchufes'], ['wifi', 'Wifi'], ['contacto_dia', 'Contacto el día del evento'], ['indicaciones', 'Cómo llegar (va en los mails al staff)'], ['notas_evento', 'Notas para próximos eventos']];
+function ficha(id) {
+  var m = modal('<div class="vacio"><span class="spin"></span></div>', 760);
+  (id ? rpc('prov_ver', { p_id: id }) : Promise.resolve({ nombre: '', categorias: [], estado: 'trabajamos', contactos: [], ficha: {}, notas: [], en_eventos: [] })).then(function (p) { formulario(m, p); }).catch(function (e) { m.querySelector('.in').innerHTML = '<div class="aviso mal">' + esc(e.message) + '</div>'; });
+}
+function formulario(m, p) {
+  var cats = L0.categorias.slice(); p.categorias.forEach(function (c) { if (cats.indexOf(c) < 0) cats.push(c); });
+  var campo = function (k, t, v, ph) { return '<label class="f">' + t + '<input data-k="' + k + '" value="' + esc(v == null ? '' : v) + '" placeholder="' + (ph || '') + '"></label>'; };
+  var cRow = function (c) { return '<div class="crow"><input data-c="nombre" placeholder="Nombre" value="' + esc(c.nombre || '') + '"><input data-c="rol" placeholder="Rol (ventas, producción…)" value="' + esc(c.rol || '') + '"><input data-c="tel" placeholder="Teléfono" inputmode="tel" value="' + esc(c.tel || '') + '"><input data-c="mail" placeholder="Mail" value="' + esc(c.mail || '') + '"><button class="btn sec peq" data-xc>×</button></div>'; };
+  var I = m.querySelector('.in');
+  I.innerHTML = '<div class="fila"><h3 style="font-size:19px">' + (p.id ? esc(p.nombre) : 'Nuevo proveedor') + '</h3><button class="x">×</button></div>' +
+    '<div class="g2" style="gap:8px">' + campo('nombre', 'Nombre', p.nombre) + '<label class="f">Estado<select data-k="estado">' + Object.keys(EST).map(function (k) { return '<option value="' + k + '"' + (p.estado === k ? ' selected' : '') + '>' + EST[k][0] + '</option>'; }).join('') + '</select></label></div>' +
+    '<div class="f ayuda">Categorías (puede tener varias)</div><div class="chk" id="cats">' + cats.map(function (c) { var on = p.categorias.indexOf(c) >= 0; return '<label class="' + (on ? 'on' : '') + '"><input type="checkbox" value="' + esc(c) + '"' + (on ? ' checked' : '') + '>' + esc(c) + '</label>'; }).join('') +
+      '<label style="border-style:dashed" id="catN">+ otra</label></div>' +
+    '<div class="g2" style="gap:8px">' + '<label class="f">Zona<input data-k="zona" list="zl" value="' + esc(p.zona || '') + '"><datalist id="zl">' + L0.zonas.map(function (z) { return '<option>' + esc(z) + '</option>'; }).join('') + '</datalist></label>' +
+      campo('capacidad', 'Capacidad (personas)', p.capacidad, 'Para salones') + campo('direccion', 'Dirección', p.direccion) + campo('tipos', 'Tipos de evento', p.tipos, 'Bodas, XV, corporativos') + '</div>' +
+    '<label class="f">Link de Google Maps (o coordenadas)<div class="fila" style="flex-wrap:nowrap"><input data-k="mapa" value="' + esc(p.mapa || '') + '" placeholder="https://maps.google.com/…"><button class="btn sec peq" id="ubicar" type="button">' + ico('pin', 16) + ' Ubicar por dirección</button></div></label>' +
+    '<div class="ayuda" id="ubTxt">' + (p.lat != null ? '✓ En el mapa (' + (+p.lat).toFixed(4) + ', ' + (+p.lng).toFixed(4) + ')' : 'Sin ubicación en el mapa todavía.') + '</div>' +
+    '<div class="g2" style="gap:8px">' + campo('ig', 'Instagram', p.ig, '@usuario o link') + campo('web', 'Web', p.web) + '</div>' +
+    '<h3>Contactos</h3><div id="cts" style="display:flex;flex-direction:column;gap:6px">' + (p.contactos.length ? p.contactos : [{}]).map(cRow).join('') + '</div><button class="btn sec peq" id="cAdd" type="button" style="align-self:flex-start">+ Contacto</button>' +
+    '<div id="salon"' + (p.categorias.indexOf('Salón') >= 0 ? '' : ' class="oculto"') + '><h3>Ficha del salón</h3><div class="g2" style="gap:8px">' + SALON.map(function (s) { return '<label class="f">' + s[1] + '<textarea data-s="' + s[0] + '" rows="2" style="min-height:52px">' + esc((p.ficha || {})[s[0]] || '') + '</textarea></label>'; }).join('') + '</div></div>' +
+    '<label class="f">Notas internas<textarea data-k="notas">' + esc(p.notas || '') + '</textarea></label><div id="fErr"></div>' +
+    '<div class="fila"><button class="btn" id="pG">Guardar</button>' + (p.id ? '<span class="sp"></span><button class="btn sec peq" id="pB" style="color:var(--mal)">Borrar</button>' : '') + '</div>' +
+    (p.id ? '<h3 style="margin-top:8px">Historial: problemas, destacados y notas</h3><div class="fila"><select id="nT" style="width:auto"><option value="nota">Nota</option><option value="destacado">Destacado</option><option value="problema">Problema</option></select><select id="nC" style="width:auto"><option value="">Calificación</option>' + [1, 2, 3, 4, 5].map(function (k) { return '<option>' + k + '</option>'; }).join('') + '</select>' +
+        '<select id="nE" style="width:auto;max-width:200px"><option value="">Sin evento</option>' + p.en_eventos.map(function (e) { return '<option value="' + e.id + '">' + esc(e.nombre) + '</option>'; }).join('') + '</select></div><div class="fila"><input id="nX" placeholder="Qué pasó" style="flex:1"><button class="btn sec peq" id="nG">Agregar</button></div>' +
+      (p.notas || []).map(function (n) { return '<div class="nota"><div class="fila"><span class="chip ' + (n.tipo === 'problema' ? 'mal' : n.tipo === 'destacado' ? 'ok' : '') + '">' + (n.tipo === 'problema' ? 'Problema' : n.tipo === 'destacado' ? 'Destacado' : 'Nota') + '</span>' + (n.calif ? '<span style="color:var(--oro)">' + estrellas(n.calif) + '</span>' : '') +
+        '<span class="ayuda">' + esc(n.evento || '') + ' · ' + esc(n.por) + ' · ' + cuando(n.at) + '</span><span class="sp"></span><button class="btn sec peq" data-nb="' + n.id + '">×</button></div>' + (n.texto ? '<div>' + esc(n.texto) + '</div>' : '') + '</div>'; }).join('') +
+      (p.en_eventos.length ? '<div class="ayuda">Eventos con nosotros: ' + p.en_eventos.map(function (e) { return esc(e.nombre); }).join(' · ') + '</div>' : '') : '');
+  I.querySelector('.x').onclick = m.cerrar;
+  function marcarCats() { I.querySelectorAll('#cats label').forEach(function (l) { var c = l.querySelector('input'); if (c) l.classList.toggle('on', c.checked); }); $('salon').classList.toggle('oculto', !I.querySelector('#cats input[value="Salón"]:checked')); }
+  I.querySelectorAll('#cats input').forEach(function (c) { c.onchange = marcarCats; });
+  $('catN').onclick = function () { var n = prompt('Nombre de la categoría nueva'); if (!n || !n.trim()) return; this.insertAdjacentHTML('beforebegin', '<label class="on"><input type="checkbox" value="' + esc(n.trim()) + '" checked>' + esc(n.trim()) + '</label>'); I.querySelectorAll('#cats input').forEach(function (c) { c.onchange = marcarCats; }); };
+  function xs() { I.querySelectorAll('[data-xc]').forEach(function (b) { b.onclick = function () { b.parentNode.remove(); }; }); } xs();
+  $('cAdd').onclick = function () { $('cts').insertAdjacentHTML('beforeend', cRow({})); xs(); };
+  var LAT = p.lat, LNG = p.lng;
+  $('ubicar').onclick = function () { var d = I.querySelector('[data-k="direccion"]').value.trim(), b = this; if (!d) return toast('Escribí la dirección primero', true); b.disabled = true;
+    fetch('https://nominatim.openstreetmap.org/search?format=json&limit=1&countrycodes=ar&q=' + encodeURIComponent(d)).then(function (r) { return r.json(); }).then(function (j) { b.disabled = false;
+      if (!j.length) { $('ubTxt').textContent = 'No encontré esa dirección. Probá con calle, número y localidad, o pegá el link de Google Maps.'; return; }
+      LAT = +j[0].lat; LNG = +j[0].lon; $('ubTxt').textContent = '✓ Ubicado: ' + j[0].display_name.split(',').slice(0, 4).join(','); }).catch(function () { b.disabled = false; toast('No pude buscar la dirección', true); }); };
+  I.querySelector('[data-k="mapa"]').oninput = function () { LAT = null; LNG = null; };
+  $('pG').onclick = function () { var b = this, d = { id: p.id || '', contactos: [], ficha: Object.assign({}, p.ficha || {}) };
+    I.querySelectorAll('[data-k]').forEach(function (x) { d[x.getAttribute('data-k')] = x.value.trim(); });
+    d.categorias = Array.prototype.filter.call(I.querySelectorAll('#cats input'), function (c) { return c.checked; }).map(function (c) { return c.value; });
+    I.querySelectorAll('#cts .crow').forEach(function (r) { var c = {}; r.querySelectorAll('[data-c]').forEach(function (x) { c[x.getAttribute('data-c')] = x.value.trim(); }); d.contactos.push(c); });
+    I.querySelectorAll('[data-s]').forEach(function (x) { d.ficha[x.getAttribute('data-s')] = x.value.trim(); });
+    if (LAT != null) { d.lat = LAT; d.lng = LNG; }
+    b.disabled = true; rpc('prov_guardar', { p: d }).then(function (r) { toast('✓ Guardado'); cargar(); formulario(m, r); }).catch(function (e) { b.disabled = false; $('fErr').innerHTML = '<div class="aviso mal">' + esc(e.message) + '</div>'; }); };
+  if ($('pB')) $('pB').onclick = function () { if (!confirm('¿Borrar ' + p.nombre + ' con todo su historial? No se puede deshacer.')) return; rpc('prov_borrar', { p_id: p.id }).then(function (r) { L0 = r; m.cerrar(); pintar(); toast('Borrado'); }).catch(function (e) { toast(e.message, true); }); };
+  if ($('nG')) $('nG').onclick = function () { rpc('prov_nota', { p: { proveedor: p.id, tipo: $('nT').value, calif: $('nC').value, texto: $('nX').value.trim(), evento: $('nE').value } }).then(function (r) { formulario(m, r); cargar(); }).catch(function (e) { toast(e.message, true); }); };
+  I.querySelectorAll('[data-nb]').forEach(function (b) { b.onclick = function () { if (!confirm('¿Borrar esta nota?')) return; rpc('prov_nota', { p: { proveedor: p.id, borrar: b.getAttribute('data-nb') } }).then(function (r) { formulario(m, r); cargar(); }); }; });
+}
+$('nuevo').onclick = function () { ficha(null); };
+$('radar').onclick = function () {
+  var m = modal('<div class="fila"><div class="cab"><span class="ic" style="--t:' + TONOS.oro + '">' + ico('estrella', 17) + '</span><h3>Guardar en el radar</h3></div><button class="x">×</button></div><p class="sub">Viste algo que te gustó: guardalo ahora y completalo después.</p>' +
+    '<label class="f">Nombre<input id="rN" placeholder="Ej: Salón Las Lilas"></label><label class="f">Categoría<select id="rC">' + L0.categorias.map(function (c) { return '<option' + (c === 'Salón' ? ' selected' : '') + '>' + esc(c) + '</option>'; }).join('') + '</select></label>' +
+    '<label class="f">Link (Instagram, Google Maps o web)<input id="rL" placeholder="Pegá el link"></label><label class="f">Por qué te gustó<input id="rX"></label><button class="btn" id="rG">Guardar</button>');
+  $('rN').focus();
+  $('rG').onclick = function () { var l = $('rL').value.trim(), d = { nombre: $('rN').value.trim(), categorias: [$('rC').value], estado: 'radar', notas: $('rX').value.trim(), contactos: [] };
+    if (/instagram\.com|^@/i.test(l)) d.ig = l; else if (/google\.[a-z.]+\/maps|maps\.app\.goo\.gl|goo\.gl\/maps/i.test(l)) d.mapa = l; else if (l) d.web = l;
+    rpc('prov_guardar', { p: d }).then(function () { m.cerrar(); toast('✓ Guardado en el radar'); cargar(); }).catch(function (e) { toast(e.message, true); }); };
+};
+</script>
+<script src="nav.js"></script>
+</body>
+</html>

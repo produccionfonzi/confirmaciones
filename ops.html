@@ -81,6 +81,7 @@
 <div id="toast" class="oculto"></div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script src="iconos.js"></script>
 <script src="config.js"></script>
 <script>
 var $ = function (id) { return document.getElementById(id); };
@@ -279,13 +280,28 @@ function pintarEvento() {
   var e = S.ev.evento, st = estadoEv(e);
   $('vista').innerHTML = '<div class="fila entre"><div><a href="#" id="volver" style="font-weight:600;color:var(--acTx);text-decoration:none">← Eventos</a><h1 style="margin-top:6px">' + esc(e.nombre) + '</h1>' +
     '<p class="sub">' + fCorta(e.fecha) + (e.salon ? ' · ' + esc(e.salon) : '') + (e.horario ? ' · ' + esc(e.horario) : '') + ' · <span class="chip ' + st[1] + '">' + st[0] + '</span></p></div>' +
-    '<div class="fila">' + (e.rsvp ? '<a class="btn sec" href="panel.html?e=' + e.rsvp + '">👥 Invitados</a><a class="btn sec" href="panel.html?e=' + e.rsvp + '&t=lis">📄 Listados</a><a class="btn sec" href="acreditar.html?e=' + e.rsvp + '">🚪 Puerta</a>' : '<span class="ayuda" title="Se crea sola cuando hay planilla del cliente (Listado) o al vincular el evento de Invitados">Sin lista de invitados</span>') + '<a class="btn sec" href="evento.html?e=' + e.id + '">⏱ Timing y tareas</a><button class="btn sec" id="bApp">PIN y app</button><button class="btn sec" id="bDat">Datos del evento</button></div></div>' +
+    '<div class="fila">' + (e.rsvp ? '<a class="btn sec" href="panel.html?e=' + e.rsvp + '">' + ico('gente', 16) + ' Invitados</a><a class="btn sec" href="panel.html?e=' + e.rsvp + '&t=lis">' + ico('doc', 16) + ' Listados</a><a class="btn sec" href="acreditar.html?e=' + e.rsvp + '">' + ico('puerta', 16) + ' Puerta</a>' : '<span class="ayuda" title="Se crea sola cuando hay planilla del cliente (Listado) o al vincular el evento de Invitados">Sin lista de invitados</span>') + '<a class="btn sec" href="evento.html?e=' + e.id + '">' + ico('reloj', 16) + ' Timing y tareas</a><a class="btn sec" href="reporte.html?e=' + e.id + '">' + ico('grafico', 16) + ' Reporte</a><button class="btn sec" id="bApp">PIN y app</button><button class="btn sec" id="bDat">Datos del evento</button></div></div>' +
+    '<div id="fichaRes"></div>' +
     '<div class="tabs">' + [['previa', 'Previa y convocatoria'], ['dispo', 'Disponibilidad del equipo'], ['gastos', 'Gastos (' + S.ev.gastos.length + ')']].map(function (t) { return '<button data-t="' + t[0] + '" class="' + (S.tab === t[0] ? 'on' : '') + '">' + t[1] + '</button>'; }).join('') + '</div><div id="tab"></div>';
   $('volver').onclick = function (x) { x.preventDefault(); ir('eventos'); };
   $('bDat').onclick = function () { modalEvento(e); };
   $('bApp').onclick = function () { modalApp(e); };
   document.querySelectorAll('[data-t]').forEach(function (b) { b.onclick = function () { if (S.sucio && !confirm('Hay cambios sin guardar en la previa. ¿Salir igual?')) return; S.sucio = false; S.tab = b.getAttribute('data-t'); pintarEvento(); }; });
   if (S.tab === 'dispo') tabDispo(); else if (S.tab === 'gastos') tabGastos(); else tabPrevia();
+  fichaResumen(e);
+}
+// v0.38: la ficha del evento muestra el timing, los encargados y qué falta, sin tener que ir a otra app
+function fichaResumen(e) {
+  var R = $('fichaRes'); if (!R) return;
+  Promise.all([rpc('ev_ver', { p_evento: e.id, a: null }), rpc('ev_listo', { p_evento: e.id })]).then(function (x) { var d = x[0], L = x[1]; if (!$('fichaRes') || d.error) return;
+    var E = d.encargados || {}, ks = Object.keys(E), tp = d.tareas.filter(function (t) { return t.clave && !t.hecho; }).length;
+    R.innerHTML = '<div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:12px;margin:12px 0">' +
+      '<section class="card"><div class="fila entre"><b>Listo al ' + L.pct + ' %</b><a href="reporte.html?e=' + e.id + '" class="btn sec peq">Reporte</a></div><div style="height:8px;border-radius:99px;background:#EFECE6;overflow:hidden"><i style="display:block;height:100%;width:' + L.pct + '%;background:' + (L.pct >= 80 ? '#1F8A4C' : L.pct >= 50 ? '#B8935A' : '#8C2116') + '"></i></div>' +
+        L.items.filter(function (i) { return !i.ok; }).map(function (i) { return '<div class="ayuda">Falta: ' + esc(i.t) + ' <span style="opacity:.7">(' + esc(i.det) + ')</span></div>'; }).join('') + (tp ? '<div class="ayuda" style="color:var(--mal)">' + tp + ' tareas clave sin hacer</div>' : '') + '</section>' +
+      '<section class="card"><div class="fila entre"><b>Encargados</b><a href="evento.html?e=' + e.id + '" class="btn sec peq">Cambiar</a></div>' + (ks.length ? '<div class="fila" style="gap:5px">' + ks.map(function (k) { return '<span class="chip">' + esc(k) + ': ' + esc(E[k]) + '</span>'; }).join('') + '</div>' : '<div class="ayuda">Sin encargados todavía.</div>') +
+        (d.proveedores && d.proveedores.length ? '<div class="ayuda">Proveedores: ' + d.proveedores.map(function (p) { return esc(p.nombre) + (p.llegada ? ' (' + esc(p.llegada) + ')' : ''); }).join(' · ') + '</div>' : '') + '</section>' +
+      '<section class="card"><div class="fila entre"><b>Timing</b><a href="evento.html?e=' + e.id + '" class="btn sec peq">Abrir</a></div>' + (d.timing.length ? '<div style="display:flex;flex-direction:column;gap:3px;max-height:220px;overflow:auto">' + d.timing.map(function (t) { return '<div class="fila" style="gap:8px;flex-wrap:nowrap"><b style="min-width:46px">' + esc(t.hora) + '</b><span>' + esc(t.momento) + '</span></div>'; }).join('') + '</div>' : '<div class="ayuda">Todavía no hay timing.</div>') + '</section></div>';
+  }).catch(function () {});
 }
 
 // ───────── PREVIA: una fila por persona, con horas, valor hora y monto sugerido ─────────
@@ -463,17 +479,28 @@ function vPagos() {
   $('vista').innerHTML = '<div class="vacio"><span class="spin"></span></div>';
   rpc('ops_pagos').then(function (ps) {
     var medios = cfg().medios || ['Efectivo', 'Transferencia'], bloq = fuentePlanilla();
-    var deuda = function (p) { return p.honorarios.reduce(function (a, h) { return a + +h.saldo; }, 0) + p.gastos.reduce(function (a, g) { return a + +g.monto; }, 0); };
+    // v0.37: próximo = el evento todavía no pasó (no es deuda) · a pagar = hasta 7 días después · atrasado = más de 7 días
+    var hoy = hoyIso(), lim = new Date(Date.now() - 7 * 864e5).toISOString().slice(0, 10);
+    var est = function (f) { f = String(f || '').slice(0, 10); return !f ? 'pagar' : f > hoy ? 'prox' : f < lim ? 'atr' : 'pagar'; };
+    var T = { atr: 0, pagar: 0, prox: 0 };
+    ps.forEach(function (p) { p.honorarios.forEach(function (h) { h._e = est(h.fecha); T[h._e] += +h.saldo; }); p.gastos.forEach(function (g) { g._e = est(g.fecha) === 'atr' ? 'atr' : 'pagar'; T[g._e] += +g.monto; });
+      p._atr = p.honorarios.some(function (h) { return h._e === 'atr'; }) || p.gastos.some(function (g) { return g._e === 'atr'; }); p._soloProx = p.honorarios.length && !p.gastos.length && p.honorarios.every(function (h) { return h._e === 'prox'; }); });
+    ps.sort(function (a, b) { return (b._atr - a._atr) || (a._soloProx - b._soloProx) || a.persona.localeCompare(b.persona, 'es'); });
+    var deuda = function (p) { return p.honorarios.reduce(function (a, h) { return a + (h._e === 'prox' ? 0 : +h.saldo); }, 0) + p.gastos.reduce(function (a, g) { return a + +g.monto; }, 0); };
+    var prox = function (p) { return p.honorarios.reduce(function (a, h) { return a + (h._e === 'prox' ? +h.saldo : 0); }, 0); };
     $('vista').innerHTML = '<div><h1>Pagos</h1><p class="sub">Tildá lo que pagás. Podés pagarle a todos juntos o a cada uno por separado.</p></div>' +
+      '<div class="nums"><div style="background:#FCEFED"><b style="color:var(--mal)">' + plata(T.atr) + '</b><span>atrasado (más de 7 días)</span></div><div><b>' + plata(T.pagar) + '</b><span>a pagar (eventos que ya pasaron)</span></div>' +
+      '<div style="opacity:.75"><b>' + plata(T.prox) + '</b><span>próximos eventos (todavía no se debe)</span></div></div>' +
       (bloq ? '<div class="aviso">Mientras convivan, los pagos se registran en la app de Gastos (la planilla es la fuente y se copia acá al sincronizar). Esta lista es para ver lo pendiente.</div>' : '') +
       (ps.length ? '<div class="card" style="position:sticky;top:60px;z-index:5;flex-direction:row;flex-wrap:wrap;justify-content:space-between;align-items:center;padding:12px 14px;border-color:var(--ac)"><div class="fila"><button class="btn sec peq" id="gT">Tildar todo</button><button class="btn sec peq" id="gN">Destildar todo</button>' +
         '<label class="f" style="flex-direction:row;align-items:center;gap:6px">Fecha <input type="date" id="gF" value="' + hoyIso() + '"></label><label class="fila" style="gap:6px;font-size:14px"><input type="checkbox" id="gAv" checked>Avisar por mail</label><label class="fila" style="gap:6px;font-size:14px"><input type="checkbox" id="gRe" checked>Recibo PDF si no hay comprobante</label></div><button class="btn" id="gPag"' + (bloq ? ' disabled' : '') + '>Pagar lo tildado</button></div>' +
         '<div class="grid" style="grid-template-columns:repeat(auto-fill,minmax(320px,1fr))">' + ps.map(function (p, i) {
-          return '<section class="card" data-i="' + i + '"><div class="fila entre"><label class="fila" style="gap:8px"><input type="checkbox" data-pt="' + i + '" checked style="width:18px;height:18px"><h2>' + esc(p.persona) + '</h2></label><span class="ayuda">le debemos <b style="color:var(--txt)">' + plata(deuda(p)) + '</b></span></div>' +
+          return '<section class="card" data-i="' + i + '"' + (p._atr ? ' style="background:#FFF6F5;border-color:#F0C7C1"' : p._soloProx ? ' style="opacity:.8"' : '') + '><div class="fila entre"><label class="fila" style="gap:8px"><input type="checkbox" data-pt="' + i + '"' + (p._soloProx ? '' : ' checked') + ' style="width:18px;height:18px"><h2>' + esc(p.persona) + '</h2></label><span class="ayuda">le debemos <b style="color:' + (p._atr ? 'var(--mal)' : 'var(--txt)') + '">' + plata(deuda(p)) + '</b>' + (prox(p) ? '<br>+ ' + plata(prox(p)) + ' de próximos' : '') + '</span></div>' +
             (p.alias_cambio ? '<div class="aviso mal" style="padding:7px 10px">⚠ Cambió el alias el ' + new Date(p.alias_cambio).toLocaleDateString('es-AR') + '. Confirmalo antes de pagar.</div>' : '') +
             (p.alias ? '<div class="ayuda">Alias / CBU: <b style="color:var(--txt)">' + esc(p.alias) + '</b> · <a href="#" data-cp="' + esc(p.alias) + '">copiar</a></div>' : '') +
-            p.honorarios.map(function (h, j) { return '<div class="fila entre" style="border-top:1px solid var(--line2);padding-top:6px"><label class="fila" style="gap:8px;flex:1"><input type="checkbox" data-h="' + i + '-' + j + '" checked><span><b>' + esc(h.evento) + '</b> · Honorarios <span class="ayuda">' + fCorta(h.fecha) + (+h.pagado ? ' · ya pagado ' + plata(h.pagado) : '') + '</span></span></label><input data-hm="' + i + '-' + j + '" inputmode="numeric" value="' + Math.round(h.saldo) + '" style="width:110px;text-align:right"></div>'; }).join('') +
-            p.gastos.map(function (g, j) { return '<div class="fila entre" style="border-top:1px solid var(--line2);padding-top:6px"><label class="fila" style="gap:8px;flex:1"><input type="checkbox" data-g="' + i + '-' + j + '" checked><span><b>' + esc(g.evento) + '</b> · Reintegro: ' + esc(g.concepto) + (g.link ? ' <a href="' + esc(g.link) + '" target="_blank" rel="noopener">ticket ↗</a>' : '') + '</span></label><b>' + plata(g.monto) + '</b></div>'; }).join('') +
+            p.honorarios.map(function (h, j) { return '<div class="fila entre" style="border-top:1px solid var(--line2);padding-top:6px' + (h._e === 'atr' ? ';background:#FCEFED;margin:0 -8px;padding:6px 8px;border-radius:8px' : h._e === 'prox' ? ';opacity:.7' : '') + '"><label class="fila" style="gap:8px;flex:1"><input type="checkbox" data-h="' + i + '-' + j + '"' + (h._e === 'prox' ? ' data-fut="1"' : ' checked') + '><span><b>' + esc(h.evento) + '</b> · Honorarios <span class="ayuda">' + fCorta(h.fecha) + (+h.pagado ? ' · ya pagado ' + plata(h.pagado) : '') + '</span>' +
+              (h._e === 'atr' ? ' <span class="chip mal">Atrasado</span>' : h._e === 'prox' ? ' <span class="chip">Próximo: todavía no se debe</span>' : '') + '</span></label><input data-hm="' + i + '-' + j + '" inputmode="numeric" value="' + Math.round(h.saldo) + '" style="width:110px;text-align:right"></div>'; }).join('') +
+            p.gastos.map(function (g, j) { return '<div class="fila entre" style="border-top:1px solid var(--line2);padding-top:6px' + (g._e === 'atr' ? ';background:#FCEFED;margin:0 -8px;padding:6px 8px;border-radius:8px' : '') + '"><label class="fila" style="gap:8px;flex:1"><input type="checkbox" data-g="' + i + '-' + j + '" checked><span><b>' + esc(g.evento) + '</b> · Reintegro: ' + esc(g.concepto) + (g.link ? ' <a href="' + esc(g.link) + '" target="_blank" rel="noopener">ticket ↗</a>' : '') + '</span></label><b>' + plata(g.monto) + '</b></div>'; }).join('') +
             '<div class="grid" style="grid-template-columns:1fr 1fr"><label class="f">Medio<select data-me="' + i + '">' + medios.map(function (m) { return '<option>' + esc(m) + '</option>'; }).join('') + '</select></label>' +
             '<label class="f">Comprobante (opcional)<input type="file" accept="image/*,application/pdf" data-c="' + i + '"></label></div></section>'; }).join('') + '</div>'
         : '<div class="card vacio">✓ No hay nada pendiente.</div>');
@@ -485,8 +512,8 @@ function vPagos() {
       var cs = document.querySelectorAll('section[data-i="' + i + '"] [data-h], section[data-i="' + i + '"] [data-g]'), on = 0; cs.forEach(function (c) { if (c.checked) on++; }); var pt = document.querySelector('[data-pt="' + i + '"]'); pt.checked = on > 0; pt.indeterminate = on > 0 && on < cs.length; });
       $('gPag').textContent = n ? 'Pagar lo tildado: ' + n + (n > 1 ? ' personas · ' : ' persona · ') + plata(t) : 'No hay nada tildado'; if (bloq) $('gPag').textContent = '🔒 Mientras convivan, se paga en Gastos'; else $('gPag').disabled = !n; }
     barra();
-    $('vista').onchange = $('vista').oninput = function (ev) { var t = ev.target; if (t.hasAttribute && t.hasAttribute('data-pt')) document.querySelectorAll('section[data-i="' + t.getAttribute('data-pt') + '"] [data-h], section[data-i="' + t.getAttribute('data-pt') + '"] [data-g]').forEach(function (c) { c.checked = t.checked; }); barra(); };
-    $('gT').onclick = function () { document.querySelectorAll('[data-h],[data-g]').forEach(function (c) { c.checked = true; }); barra(); };
+    $('vista').onchange = $('vista').oninput = function (ev) { var t = ev.target; if (t.hasAttribute && t.hasAttribute('data-pt')) document.querySelectorAll('section[data-i="' + t.getAttribute('data-pt') + '"] [data-h], section[data-i="' + t.getAttribute('data-pt') + '"] [data-g]').forEach(function (c) { c.checked = t.checked && !c.hasAttribute('data-fut'); }); barra(); };
+    $('gT').onclick = function () { document.querySelectorAll('[data-h],[data-g]').forEach(function (c) { c.checked = !c.hasAttribute('data-fut'); }); barra(); };
     $('gN').onclick = function () { document.querySelectorAll('[data-h],[data-g]').forEach(function (c) { c.checked = false; }); barra(); };
     document.querySelectorAll('[data-cp]').forEach(function (a) { a.onclick = function (e) { e.preventDefault(); copiar(a.getAttribute('data-cp')); }; });
     $('gPag').onclick = function () { var b = this, xs = [];

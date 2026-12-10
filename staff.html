@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8"><link rel="icon" type="image/png" href="favicon.png"><link rel="manifest" href="manifest.webmanifest">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="robots" content="noindex, nofollow"><meta name="theme-color" content="#1C1C1E">
+<title>Staff · Fonzi</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+  table.t tr[data-p] { cursor: pointer; } table.t tr[data-p]:hover td { background: var(--bg); } th[data-o] { cursor: pointer; user-select: none; }
+  .flecha { font-weight: 800; } .flecha.sube { color: var(--ok); } .flecha.baja { color: var(--mal); }
+  .hi { display: grid; grid-template-columns: 90px 1fr auto; gap: 8px; border-top: 1px solid var(--line2); padding-top: 6px; font-size: 14px; }
+</style>
+</head>
+<body>
+<div id="app" class="oculto">
+  <div class="fzTop"><div class="w"><h1 id="tit">Staff</h1><a class="btn sec peq" id="volver" href="staff.html">← Todo el staff</a></div></div>
+  <main id="vista"></main>
+</div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script src="config.js"></script>
+<script src="iconos.js"></script>
+<script src="fz.js"></script>
+<script>
+var P = new URLSearchParams(location.search).get('p'), S = null, ORD = 'persona', DESC = false;
+window.FZ_PAGE = { titulo: 'Staff', soloFonzi: true, arrancar: function () { $('app').classList.remove('oculto'); $('volver').classList.toggle('oculto', !P); if (P) perfil(); else lista(); } };
+function tend(a, b) { if (a == null || b == null || a === b) return ''; return a > b ? ' <span class="flecha sube">▲</span>' : ' <span class="flecha baja">▼</span>'; }
+function lista() {
+  cargando('vista');
+  Promise.all([rpc('ops_staff'), rpc('ops_calif_visible', { p_si: null })]).then(function (r) { S = r[0]; pLista(r[1]); }).catch(function (e) { $('vista').innerHTML = '<div class="aviso mal">' + esc(e.message) + '</div>'; });
+}
+function pLista(vis) {
+  var C = [['persona', 'Persona'], ['convocado', 'Convocado'], ['pct', '% acepta'], ['sin_resp', 'Sin responder'], ['bajas', 'Se bajó'], ['horas_resp', 'Tarda en responder'], ['puntaje', 'Puntaje'], ['ult5', 'Últimos 5'], ['ultimo', 'Último evento']];
+  var F = S.filter(function (x) { return x.activo || x.convocado; }).sort(function (a, b) { var x = a[ORD], y = b[ORD]; if (x == null && y == null) return 0; if (x == null) return 1; if (y == null) return -1; var r = typeof x === 'string' ? x.localeCompare(y, 'es') : x - y; return DESC ? -r : r; });
+  $('vista').innerHTML = '<p class="sub">Historial de cada uno: a cuántos eventos lo convocamos, cuántos aceptó y cómo lo calificamos (1 a 5, se ve de 0 a 100). Tocá una persona para ver todo.</p>' +
+    '<div class="card"><div class="tw"><table class="t"><tr>' + C.map(function (c) { return '<th data-o="' + c[0] + '">' + c[1] + (ORD === c[0] ? (DESC ? ' ↓' : ' ↑') : '') + '</th>'; }).join('') + '</tr>' +
+    F.map(function (x) { return '<tr data-p="' + esc(x.persona) + '"><td><b>' + esc(x.persona) + '</b>' + (x.activo ? '' : ' <span class="chip">inactivo</span>') + '</td><td>' + (x.convocado || 0) + '</td>' +
+      '<td>' + (x.pct == null ? '—' : '<span class="chip ' + (x.pct >= 80 ? 'ok' : x.pct >= 50 ? 'av' : 'mal') + '">' + x.pct + ' %</span>') + '</td><td>' + (x.sin_resp || '') + '</td><td>' + (x.bajas || '') + '</td>' +
+      '<td>' + (x.horas_resp == null ? '' : (x.horas_resp < 1 ? Math.round(x.horas_resp * 60) + ' min' : String(x.horas_resp).replace('.', ',') + ' h')) + '</td>' +
+      '<td>' + (x.puntaje == null ? '—' : '<span class="chip ' + colorPts(x.puntaje) + '">' + x.puntaje + '</span> <span class="ayuda">(' + x.n_calif + ')</span>') + '</td><td>' + (x.ult5 == null ? '' : x.ult5 + tend(x.ult5, x.prev5)) + '</td><td>' + (x.ultimo ? fDia(x.ultimo) : '') + '</td></tr>'; }).join('') + '</table></div></div>' +
+    '<p class="sub">Las calificaciones y comentarios son internos: solo los ven Gero y Adri.</p>';
+  document.querySelectorAll('th[data-o]').forEach(function (t) { t.onclick = function () { var o = t.getAttribute('data-o'); DESC = ORD === o ? !DESC : o !== 'persona'; ORD = o; pLista(vis); }; });
+  document.querySelectorAll('tr[data-p]').forEach(function (t) { t.onclick = function () { location.href = 'staff.html?p=' + encodeURIComponent(t.getAttribute('data-p')); }; });
+}
+var EST = { enviada: ['Convocado', ''], confirmada: ['Confirmó', 'ok'], rechazada: ['Dijo que no', 'mal'], baja: ['Baja', 'av'] };
+function perfil() {
+  cargando('vista');
+  rpc('ops_staff_perfil', { p_persona: P }).then(function (x) {
+    $('tit').textContent = x.persona;
+    $('vista').innerHTML = '<div class="ayuda">' + [x.celular ? ico('tel', 15) + ' ' + esc(x.celular) : '', x.barrio ? esc(x.barrio) : '', x.movilidad ? esc(x.movilidad) : '', x.puestos.length ? 'Puestos: ' + x.puestos.map(esc).join(', ') : ''].filter(Boolean).join(' · ') +
+        (x.celular ? ' <a class="btn sec peq" href="' + wa(x.celular) + '" target="_blank" rel="noopener">WhatsApp</a>' : '') + '</div>' +
+      '<div class="nums"><div><b>' + x.convocado + '</b><span>veces convocado</span></div><div><b>' + (x.pct == null ? '—' : x.pct + ' %') + '</b><span>aceptó (' + x.confirmo + ' sí · ' + x.rechazo + ' no)</span></div>' +
+        '<div><b>' + (x.sin_resp || 0) + '</b><span>sin responder ahora</span></div><div><b>' + (x.bajas || 0) + '</b><span>se bajó después de confirmar</span></div>' +
+        '<div><b>' + (x.puntaje == null ? '—' : x.puntaje) + '</b><span>puntaje promedio (' + x.n_calif + ' eventos)</span></div><div><b>' + (x.ult5 == null ? '—' : x.ult5 + tend(x.ult5, x.prev5)) + '</b><span>últimos 5 eventos</span></div></div>' +
+      '<div class="g2"><section class="card"><div class="cab"><span class="ic" style="--t:' + TONOS.oro + '">' + ico('estrella', 17) + '</span><h3>Calificaciones</h3></div>' + (x.calif.length ? x.calif.map(function (c) { return '<div class="hi"><span class="ayuda">' + fDia(c.fecha) + '</span><span><b>' + esc(c.evento) + '</b><br><span class="ayuda">Presencia ' + (c.presencia || '–') + ' · Resolución ' + (c.resolucion || '–') + ' · Predisposición ' + (c.predisposicion || '–') + ' · Equipo ' + (c.equipo || '–') + '</span>' +
+          (c.comentario ? '<br><span class="ayuda">“' + esc(c.comentario) + '”</span>' : '') + '</span><span class="chip ' + colorPts(c.pts) + '">' + (c.pts == null ? '—' : c.pts) + '</span></div>'; }).join('') : '<div class="ayuda">Todavía no tiene calificaciones. Se cargan en el reporte de cada evento.</div>') + '</section>' +
+      '<section class="card"><div class="cab"><span class="ic" style="--t:' + TONOS.ciruela + '">' + ico('chat', 17) + '</span><h3>Comentarios y lo que nos dijo</h3></div>' + (x.feedback.length ? x.feedback.map(function (f) { return '<div class="hi"><span class="ayuda">' + cuando(f.at) + '</span><span><b>' + (f.tipo === 'devolucion' ? 'Le dijimos' : f.tipo === 'incidente' ? 'Reportó' : 'Nos dijo') + '</b> · ' + esc(f.evento || '') + '<br>' + esc(f.texto) +
+          (f.respuesta ? '<br><span class="ayuda">↩ ' + esc(f.respuesta) + '</span>' : '') + '</span><span></span></div>'; }).join('') : '<div class="ayuda">Nada todavía.</div>') + '</section></div>' +
+      '<div class="g2"><section class="card"><div class="cab"><span class="ic" style="--t:' + TONOS.pizarra + '">' + ico('lista', 17) + '</span><h3>Historial de convocatorias</h3></div>' + (x.historial.length ? x.historial.map(function (h) { var e = EST[h.estado] || [h.estado, ''];
+          return '<div class="hi"><span class="ayuda">' + cuando(h.at) + '</span><span><b>' + esc(h.evento) + '</b> <span class="ayuda">' + fDia(h.fecha) + (h.puesto ? ' · ' + esc(h.puesto) : '') + '</span></span><span class="chip ' + e[1] + '">' + e[0] + '</span></div>'; }).join('') : '<div class="ayuda">Sin historial.</div>') + '</section>' +
+      '<section class="card"><div class="cab"><span class="ic" style="--t:' + TONOS.salvia + '">' + ico('reloj', 17) + '</span><h3>Llegadas y salidas</h3></div>' + (x.asistencia.length ? x.asistencia.map(function (a) { return '<div class="hi"><span class="ayuda">' + fDia(a.fecha) + '</span><span><b>' + esc(a.evento) + '</b>' + (a.horario ? ' <span class="ayuda">· citado ' + esc(a.horario) + '</span>' : '') + '</span><span>' + (a.llego ? hhmm(a.llego) : '—') + ' → ' + (a.se_fue ? hhmm(a.se_fue) : '—') + '</span></div>'; }).join('') : '<div class="ayuda">Todavía no marcó llegadas con la app del evento.</div>') + '</section></div>';
+  }).catch(function (e) { $('vista').innerHTML = '<div class="aviso mal">' + esc(e.message) + '</div>'; });
+}
+</script>
+<script src="nav.js"></script>
+</body>
+</html>

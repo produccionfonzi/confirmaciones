@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8"><link rel="icon" type="image/png" href="favicon.png"><link rel="apple-touch-icon" href="icono.png"><link rel="manifest" href="manifest.webmanifest">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="robots" content="noindex, nofollow"><meta name="theme-color" content="#1C1C1E">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Fonzi">
+<title>Inicio · Fonzi</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+  .ev { gap: 10px; } .ev .tit { font-size: 18px; font-weight: 800; } .ev .cuando { font-size: 13px; font-weight: 700; color: var(--sub); }
+  .ev.hoy { border: 2px solid var(--oro); } .ev.pasado { background: #FFFDF8; }
+  .enc { display: flex; flex-wrap: wrap; gap: 4px 6px; font-size: 13px; } .enc span { background: var(--bg); border-radius: 8px; padding: 3px 7px; } .enc b { font-weight: 700; }
+  .accs { display: grid; grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); gap: 6px; } .accs .btn { padding: 6px 8px; font-size: 13.5px; min-height: 36px; }
+  #res { position: absolute; left: 0; right: 0; top: 100%; background: #fff; border: 1px solid var(--line); border-radius: 12px; box-shadow: 0 12px 30px rgba(0,0,0,.12); z-index: 20; max-height: 60vh; overflow-y: auto; }
+  #res a { display: flex; gap: 10px; padding: 9px 12px; border-bottom: 1px solid var(--line2); text-decoration: none; align-items: baseline; } #res a:hover { background: var(--bg); }
+  details > summary { cursor: pointer; font-weight: 700; list-style: none; } details > summary::-webkit-details-marker { display: none; }
+  .mes { display: grid; grid-template-columns: repeat(12, 1fr); gap: 4px; align-items: end; height: 90px; } .mes div { background: var(--oro); border-radius: 4px 4px 0 0; min-height: 2px; position: relative; }
+  .mes div span { position: absolute; top: -17px; left: 0; right: 0; text-align: center; font-size: 11px; color: var(--sub); }
+  .bdj { border-top: 1px solid var(--line2); padding-top: 8px; display: flex; flex-direction: column; gap: 5px; }
+</style>
+</head>
+<body>
+<div id="app" class="oculto">
+  <div class="fzTop"><div class="w"><h1 id="hola">Inicio</h1>
+    <div style="position:relative;flex:2;min-width:220px"><input id="q" placeholder="Buscar evento, persona, proveedor o invitado" autocomplete="off"><div id="res" class="oculto"></div></div></div></div>
+  <main>
+    <div class="nums" id="alertas"></div>
+    <div id="bandeja"></div>
+    <div class="fila entre"><h2>Eventos</h2><span class="ayuda">Próximos 90 días y los últimos sin cerrar</span></div>
+    <div class="g3" id="eventos"></div>
+    <details class="card" id="anio"><summary><span class="cab" style="display:inline-flex"><span class="ic" style="--t:#B8935A" id="icAnio"></span> Números del año</span> <span class="ayuda" style="font-weight:400">(tocá para ver)</span></summary><div id="anioC"></div></details>
+  </main>
+</div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script src="config.js"></script>
+<script src="iconos.js"></script>
+<script src="fz.js"></script>
+<script>
+window.FZ_PAGE = { titulo: 'Inicio', soloFonzi: true, arrancar: function (y) { $('app').classList.remove('oculto'); $('hola').textContent = 'Hola, ' + String(y.nombre || '').split(' ')[0]; $('icAnio').innerHTML = ico('grafico', 17); cargar(); } };
+var T = null;
+function cargar() { cargando('eventos'); rpc('ops_tablero').then(function (t) { T = t; pintar(); }).catch(function (e) { $('eventos').innerHTML = '<div class="aviso mal">' + esc(e.message) + '</div>'; }); }
+function encargadosTxt(E) { var k = Object.keys(E || {}); if (!k.length) return '<span class="ayuda">Sin encargados asignados</span>'; return k.map(function (a) { return '<span>' + esc(a) + ': <b>' + esc(E[a]) + '</b></span>'; }).join(''); }
+function pintar() {
+  $('alertas').innerHTML =
+    '<a href="ops.html?v=pagos" style="text-decoration:none' + (+T.atrasado ? ';background:#FCEFED' : '') + '"><b' + (+T.atrasado ? ' style="color:var(--mal)"' : '') + '>' + plata(T.atrasado) + '</b><span>pagos atrasados (más de 7 días)</span></a>' +
+    '<a href="ops.html?v=pagos" style="text-decoration:none"><b>' + plata(T.a_pagar) + '</b><span>a pagar de eventos recientes</span></a>' +
+    '<a href="#" id="verBdj" style="text-decoration:none' + (T.fb_nuevos ? ';background:#FFF6E6' : '') + '"><b>' + T.fb_nuevos + '</b><span>reportes y feedback sin ver</span></a>' +
+    '<a href="staff.html" style="text-decoration:none"><b>' + T.eventos.reduce(function (a, e) { return a + ((e.staff || {}).pend || 0); }, 0) + '</b><span>convocatorias sin responder</span></a>';
+  $('alertas').querySelectorAll('a').forEach(function (a) { a.style.cssText += ';background:' + (a.style.background || '#fff') + ';border:1px solid var(--line);border-radius:14px;padding:12px;display:block;color:inherit'; });
+  $('verBdj').onclick = function (e) { e.preventDefault(); bandeja(); };
+  var evs = T.eventos;
+  $('eventos').innerHTML = evs.length ? evs.map(function (e) {
+    var d = dias(e.fecha), past = d != null && d < 0, L = e.listo || { pct: 0, items: [] }, s = e.staff || {};
+    var cuandoT = d == null ? 'Sin fecha' : d === 0 ? 'HOY' : d === 1 ? 'Mañana' : d > 0 ? 'En ' + d + ' días' : 'Hace ' + (-d) + ' día' + (d === -1 ? '' : 's');
+    var tono = /boda|casamiento/i.test(e.tipo + e.nombre) ? 'ciruela' : /xv|15|quince|bat|bar mitz/i.test(e.tipo + e.nombre) ? 'terracota' : /corpo|empresa/i.test(e.tipo + e.nombre) ? 'pizarra' : 'oro';
+    return '<section class="card ev tono' + (d === 0 ? ' hoy' : '') + (past ? ' pasado' : '') + '" style="--t:' + TONOS[tono] + '">' +
+      '<div class="fila entre"><span class="cuando">' + cuandoT + ' · ' + fDia(e.fecha) + '</span>' + (e.tipo ? '<span class="chip">' + esc(e.tipo) + '</span>' : '') + '</div>' +
+      '<div class="tit">' + esc(e.nombre) + '</div><div class="ayuda">' + esc(e.salon || 'Sin salón') + (e.horario ? ' · ' + esc(e.horario) : '') + (e.rsvp ? ' · ' + e.invitados + ' invitados' : '') + '</div>' +
+      (past ? (e.reporte_at ? '<span class="chip ok">✓ Reporte cerrado</span>' : '<a class="btn" href="reporte.html?e=' + e.id + '">' + ico('grafico') + ' Hacer el reporte y cerrar</a>')
+        : '<a href="#" data-l="' + e.id + '" style="text-decoration:none"><div class="fila entre"><b style="font-size:14px">Listo al ' + L.pct + ' %</b><span class="ayuda">ver qué falta ›</span></div><div class="barra"><i style="width:' + L.pct + '%;background:' + (L.pct >= 80 ? '#1F8A4C' : L.pct >= 50 ? 'var(--oro)' : 'var(--mal)') + '"></i></div></a>') +
+      '<div class="fila">' + '<span class="chip ' + (s.pend ? 'av' : 'ok') + '">' + ico('gente', 14) + ' ' + (s.conf || 0) + ' confirmados' + (s.pend ? ' · ' + s.pend + ' sin responder' : '') + '</span>' +
+        (e.clave_pend ? '<span class="chip mal">' + e.clave_pend + ' tareas clave pendientes</span>' : '') + (e.incid ? '<span class="chip mal">' + ico('alerta', 14) + ' ' + e.incid + ' reporte' + (e.incid > 1 ? 's' : '') + ' nuevo' + (e.incid > 1 ? 's' : '') + '</span>' : '') + '</div>' +
+      '<div class="enc">' + encargadosTxt(e.encargados) + '</div>' +
+      '<div class="accs"><a class="btn" href="ops.html?e=' + e.id + '">Ficha</a><a class="btn sec" href="evento.html?e=' + e.id + '">' + ico('reloj', 16) + ' Timing y tareas</a>' +
+        (e.rsvp ? '<a class="btn sec" href="panel.html?e=' + e.rsvp + '">' + ico('gente', 16) + ' Invitados</a><a class="btn sec" href="acreditar.html?e=' + e.rsvp + '">' + ico('puerta', 16) + ' Puerta</a>' : '') +
+        '<a class="btn sec" href="reporte.html?e=' + e.id + '">' + ico('grafico', 16) + ' Reporte</a></div></section>';
+  }).join('') : '<div class="card vacio">No hay eventos en los próximos 90 días.</div>';
+  document.querySelectorAll('[data-l]').forEach(function (a) { a.onclick = function (ev) { ev.preventDefault(); var e = evs.filter(function (x) { return x.id === a.getAttribute('data-l'); })[0];
+    modal('<div class="fila"><h3>' + esc(e.nombre) + ' · listo al ' + e.listo.pct + ' %</h3><button class="x">×</button></div>' + e.listo.items.map(function (i) {
+      return '<div class="fila entre" style="border-top:1px solid var(--line2);padding-top:7px"><span>' + (i.ok ? '<span style="color:#5F8571">' + ico('check', 16) + '</span>' : '<span style="color:#C9C3B8">' + ico('check', 16) + '</span>') + ' ' + esc(i.t) + '</span><span class="ayuda">' + esc(i.det) + '</span></div>'; }).join('') +
+      '<div class="accs"><a class="btn sec" href="ops.html?e=' + e.id + '">Ficha</a><a class="btn sec" href="evento.html?e=' + e.id + '">Timing y tareas</a></div>'); }; });
+}
+function bandeja() {
+  var B = $('bandeja'); B.innerHTML = '<div class="card"><span class="spin"></span></div>';
+  rpc('ops_bandeja').then(function (fs) {
+    var nuevos = fs.filter(function (f) { return (f.tipo !== 'devolucion' && f.estado === 'nuevo') || (f.tipo === 'devolucion' && f.respuesta && !f.visto); });
+    var ver = nuevos.length ? nuevos : fs.slice(0, 15);
+    B.innerHTML = '<div class="card"><div class="fila"><div class="cab"><span class="ic" style="--t:' + TONOS.ciruela + '">' + ico('bandeja', 17) + '</span><h3>Lo que mandó el equipo</h3></div><span class="sp"></span><span class="ayuda">' + (nuevos.length ? nuevos.length + ' sin ver' : 'Todo visto · últimos 15') + '</span><button class="btn sec peq" id="bdjX">Cerrar</button></div>' +
+      (ver.length ? ver.map(function (f) {
+        var t = f.tipo === 'incidente' ? (f.urgente ? ico('alerta', 15) + ' Urgente' : ico('alerta', 15) + ' Pasó algo') : f.tipo === 'feedback' ? ico('chat', 15) + ' Feedback' : '↩ Respuesta a tu devolución';
+        return '<div class="bdj"><div class="fila"><b>' + t + '</b><span class="ayuda">' + esc(f.de) + ' · ' + esc(f.evento || '') + (f.area ? ' · ' + esc(f.area) : '') + ' · ' + cuando(f.at) + '</span></div>' +
+          '<div>' + esc(f.tipo === 'devolucion' ? f.respuesta : f.texto) + '</div>' + (f.tipo === 'devolucion' ? '<div class="ayuda">Tu devolución: ' + esc(f.texto) + '</div>' : '') +
+          (f.foto ? '<a href="#" data-foto="' + f.id + '" class="ayuda">' + ico('camara', 14) + ' Ver foto</a>' : '') + (f.respuesta && f.tipo !== 'devolucion' ? '<div class="ayuda">Respondiste: ' + esc(f.respuesta) + '</div>' : '') +
+          '<div class="fila">' + (f.tipo === 'devolucion' ? '<button class="btn sec peq" data-dv="' + f.id + '">Visto</button>'
+            : '<input data-rt="' + f.id + '" placeholder="Responder (le llega a ' + esc(f.de) + ')" style="flex:1;min-width:180px"><button class="btn sec peq" data-mk="' + f.id + '|visto">Visto</button><button class="btn ok peq" data-mk="' + f.id + '|resuelto">Resuelto</button>') +
+          (f.evento_id ? '<a class="btn sec peq" href="reporte.html?e=' + f.evento_id + '">Reporte</a>' : '') + '</div></div>'; }).join('') : '<div class="ayuda">Todavía no mandaron nada.</div>') + '</div>';
+    $('bdjX').onclick = function () { B.innerHTML = ''; };
+    B.querySelectorAll('[data-mk]').forEach(function (b) { b.onclick = function () { var p = b.getAttribute('data-mk').split('|'), r = B.querySelector('[data-rt="' + p[0] + '"]');
+      rpc('ev_fb_marcar', { p_id: p[0], p_estado: p[1], p_resp: r ? r.value.trim() : '' }).then(function () { toast('✓ Listo'); bandeja(); cargar(); }).catch(function (e) { toast(e.message, true); }); }; });
+    B.querySelectorAll('[data-dv]').forEach(function (b) { b.onclick = function () { rpc('ops_dev_visto', { p_id: b.getAttribute('data-dv') }).then(function () { bandeja(); cargar(); }); }; });
+    B.querySelectorAll('[data-foto]').forEach(function (a) { a.onclick = function (e) { e.preventDefault(); rpc('ev_foto_incidente', { p_id: a.getAttribute('data-foto') }).then(function (f) { modal('<button class="x">×</button><img src="' + esc(f) + '" style="width:100%;border-radius:12px">'); }); }; });
+  }).catch(function (e) { B.innerHTML = '<div class="aviso mal">' + esc(e.message) + '</div>'; });
+}
+var tq;
+$('q').oninput = function () { var v = this.value.trim(); clearTimeout(tq); if (v.length < 2) { $('res').classList.add('oculto'); return; }
+  tq = setTimeout(function () { rpc('ops_buscar', { p_q: v }).then(function (r) {
+    var link = function (x) { return x.tipo === 'Evento' ? 'ops.html?e=' + x.id : x.tipo === 'Staff' ? 'staff.html?p=' + encodeURIComponent(x.id) : x.tipo === 'Proveedor' ? 'proveedores.html?p=' + x.id : 'panel.html?e=' + x.id + '&q=' + encodeURIComponent(x.txt); };
+    $('res').innerHTML = r.length ? r.map(function (x) { return '<a href="' + link(x) + '"><span class="chip">' + x.tipo + '</span><b>' + esc(x.txt) + '</b><span class="ayuda">' + esc(x.det) + '</span></a>'; }).join('') : '<div class="ayuda" style="padding:12px">No encontré nada.</div>';
+    $('res').classList.remove('oculto'); }).catch(function () {}); }, 250); };
+document.addEventListener('click', function (e) { if (!e.target.closest('#res') && e.target !== $('q')) $('res').classList.add('oculto'); });
+$('anio').ontoggle = function () { if (!this.open || $('anioC').dataset.ok) return; var a = new Date().getFullYear(); cargando('anioC');
+  rpc('ops_anio', { p_anio: a }).then(function (x) { $('anioC').dataset.ok = 1; var mx = Math.max.apply(null, x.por_mes.concat([1]));
+    $('anioC').innerHTML = '<div class="nums" style="margin-top:10px"><div><b>' + x.eventos + '</b><span>eventos en ' + a + '</span></div><div><b>' + (+x.invitados).toLocaleString('es-AR') + '</b><span>invitados que ingresaron</span></div>' +
+      '<div><b>' + x.staff_distinto + '</b><span>personas del staff</span></div><div><b>' + plata(x.costo_staff) + '</b><span>en staff</span></div></div>' +
+      '<h3 style="margin-top:14px">Eventos por mes</h3><div class="mes" style="margin-top:20px">' + x.por_mes.map(function (n) { return '<div style="height:' + Math.round(n / mx * 100) + '%"><span>' + (n || '') + '</span></div>'; }).join('') + '</div>' +
+      '<div class="mes" style="height:auto;margin-top:2px">' + 'EFMAMJJASOND'.split('').map(function (l) { return '<span class="ayuda" style="text-align:center">' + l + '</span>'; }).join('') + '</div>' +
+      '<div class="g3" style="margin-top:14px"><div><div class="cab"><span class="ic" style="--t:' + TONOS.oro + '">' + ico('estrella', 17) + '</span><h3>Mejor calificados</h3></div>' + (x.mejores.length ? x.mejores.map(function (m, i) { return '<div class="fila entre"><span>' + (i + 1) + '. <a href="staff.html?p=' + encodeURIComponent(m.persona) + '">' + esc(m.persona) + '</a></span><span class="chip ' + colorPts(m.pts) + '">' + m.pts + ' · ' + m.n + ' ev.</span></div>'; }).join('') : '<div class="ayuda">Todavía no hay calificaciones.</div>') + '</div>' +
+      '<div><div class="cab"><span class="ic" style="--t:' + TONOS.pizarra + '">' + ico('gente', 17) + '</span><h3>Más convocados</h3></div>' + x.mas_convocados.map(function (m) { return '<div class="fila entre"><a href="staff.html?p=' + encodeURIComponent(m.persona) + '">' + esc(m.persona) + '</a><span class="ayuda">' + m.n + ' eventos</span></div>'; }).join('') + '</div>' +
+      '<div><div class="cab"><span class="ic" style="--t:' + TONOS.terracota + '">' + ico('mano', 17) + '</span><h3>Proveedores más usados</h3></div>' + (x.proveedores.length ? x.proveedores.map(function (m) { return '<div class="fila entre"><span>' + esc(m.nombre) + '</span><span class="ayuda">' + m.n + '</span></div>'; }).join('') : '<div class="ayuda">Se arma con los proveedores que cargues en cada evento.</div>') +
+      (x.fonzi.n ? '<h3 style="margin-top:10px">Cómo nos califica el equipo (' + x.fonzi.n + ')</h3><div class="ayuda">Organización ' + (x.fonzi.organizacion || '-') + ' · Info previa ' + (x.fonzi.info || '-') + ' · Trato ' + (x.fonzi.trato || '-') + ' · Pago a tiempo ' + (x.fonzi.pago || '-') + ' (sobre 5)</div>' : '') + '</div></div>';
+  }).catch(function (e) { $('anioC').innerHTML = '<div class="aviso mal">' + esc(e.message) + '</div>'; }); };
+</script>
+<script src="nav.js"></script>
+</body>
+</html>
