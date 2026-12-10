@@ -293,13 +293,16 @@ function pintarEvento() {
 // v0.38: la ficha del evento muestra el timing, los encargados y qué falta, sin tener que ir a otra app
 function fichaResumen(e) {
   var R = $('fichaRes'); if (!R) return;
-  Promise.all([rpc('ev_ver', { p_evento: e.id, a: null }), rpc('ev_listo', { p_evento: e.id })]).then(function (x) { var d = x[0], L = x[1]; if (!$('fichaRes') || d.error) return;
+  Promise.all([rpc('ev_ver', { p_evento: e.id, a: null }), rpc('ev_listo', { p_evento: e.id }), rpc('ev_sugerido', { p_evento: e.id }).catch(function () { return null; })]).then(function (x) { var d = x[0], L = x[1], SG = x[2]; if (!$('fichaRes') || d.error) return;
     var E = d.encargados || {}, ks = Object.keys(E), tp = d.tareas.filter(function (t) { return t.clave && !t.hecho; }).length;
     R.innerHTML = '<div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:12px;margin:12px 0">' +
       '<section class="card"><div class="fila entre"><b>Listo al ' + L.pct + ' %</b><a href="reporte.html?e=' + e.id + '" class="btn sec peq">Reporte</a></div><div style="height:8px;border-radius:99px;background:#EFECE6;overflow:hidden"><i style="display:block;height:100%;width:' + L.pct + '%;background:' + (L.pct >= 80 ? '#1F8A4C' : L.pct >= 50 ? '#B8935A' : '#8C2116') + '"></i></div>' +
         L.items.filter(function (i) { return !i.ok; }).map(function (i) { return '<div class="ayuda">Falta: ' + esc(i.t) + ' <span style="opacity:.7">(' + esc(i.det) + ')</span></div>'; }).join('') + (tp ? '<div class="ayuda" style="color:var(--mal)">' + tp + ' tareas clave sin hacer</div>' : '') + '</section>' +
       '<section class="card"><div class="fila entre"><b>Encargados</b><a href="evento.html?e=' + e.id + '" class="btn sec peq">Cambiar</a></div>' + (ks.length ? '<div class="fila" style="gap:5px">' + ks.map(function (k) { return '<span class="chip">' + esc(k) + ': ' + esc(E[k]) + '</span>'; }).join('') + '</div>' : '<div class="ayuda">Sin encargados todavía.</div>') +
         (d.proveedores && d.proveedores.length ? '<div class="ayuda">Proveedores: ' + d.proveedores.map(function (p) { return esc(p.nombre) + (p.llegada ? ' (' + esc(p.llegada) + ')' : ''); }).join(' · ') + '</div>' : '') + '</section>' +
+      (SG && SG.pax ? '<section class="card"><b>Staff sugerido para ' + SG.pax + ' invitados</b>' + (function () { var social = !/corpo|empresa/i.test((SG.tipo || '') + ' ' + e.nombre), acr = Math.max(2, Math.ceil(SG.pax / 75)), esp = Math.max(1, Math.ceil(SG.pax / 200)), tot = 1 + acr + esp + (social ? 2 : 0);
+          return '<div class="ayuda">Coordinación 1 · Acreditación ' + acr + ' · Espacios ' + esp + (social ? ' · Marca personal y asistencia de familia 2' : '') + '</div><div><b>' + tot + ' personas</b> <span class="ayuda">(hoy hay ' + SG.confirmados + ' confirmadas)</span></div>' +
+            (SG.parecidos.length ? '<div class="ayuda">En eventos parecidos: ' + SG.parecidos.map(function (p) { return esc(p.nombre) + ' (' + p.pax + ' inv.) llevó ' + p.staff; }).join(' · ') + '</div>' : '<div class="ayuda">Regla: 1 de acreditación cada 75 invitados y 1 de espacios cada 200.</div>'); })() + '</section>' : '') +
       '<section class="card"><div class="fila entre"><b>Timing</b><a href="evento.html?e=' + e.id + '" class="btn sec peq">Abrir</a></div>' + (d.timing.length ? '<div style="display:flex;flex-direction:column;gap:3px;max-height:220px;overflow:auto">' + d.timing.map(function (t) { return '<div class="fila" style="gap:8px;flex-wrap:nowrap"><b style="min-width:46px">' + esc(t.hora) + '</b><span>' + esc(t.momento) + '</span></div>'; }).join('') + '</div>' : '<div class="ayuda">Todavía no hay timing.</div>') + '</section></div>';
   }).catch(function () {});
 }
@@ -447,12 +450,15 @@ function tabDispo() {
 }
 function tabGastos() {
   var gs = S.ev.gastos, tot = gs.reduce(function (a, g) { return a + (+g.monto || 0); }, 0), bloq = fuentePlanilla(), EG = { Pendiente: 'av', Pagado: 'ok', 'Pago directo': 'az' };
-  $('tab').innerHTML = '<div class="fila entre"><span class="ayuda">' + (bloq ? 'Mientras convivan, los gastos se cargan en la app de Gastos (o el staff desde Mi Fonzi).' : 'Pendiente = hay que reintegrarlo · Pago directo = lo pagó la caja de Fonzi.') + '</span><button class="btn" id="gNu"' + (bloq ? ' disabled' : '') + '>+ Gasto</button></div>' +
+  $('tab').innerHTML = '<div class="fila entre"><span class="ayuda">' + (bloq ? 'Mientras convivan, los gastos se cargan en la app de Gastos (o el staff desde Mi Fonzi).' : 'Pendiente = hay que reintegrarlo · Pago directo = lo pagó la caja de Fonzi.') + '</span><span class="fila"><button class="btn sec" id="gSe"' + (bloq ? ' disabled' : '') + '>' + ico('doc', 16) + ' Seguro</button><button class="btn" id="gNu"' + (bloq ? ' disabled' : '') + '>+ Gasto</button></span></div>' +
     (gs.length ? '<div class="tabla"><table><thead><tr><th>Fecha</th><th>Concepto</th><th>Categoría</th><th>Pagó</th><th class="num">Monto</th><th>Estado</th><th>Ticket</th></tr></thead><tbody>' + gs.map(function (g, i) {
     return '<tr class="' + (bloq ? '' : 'click') + '" data-gi="' + i + '"><td>' + fCorta(g.fecha) + '</td><td>' + esc(g.concepto) + (g.obs ? '<div class="ayuda">' + esc(g.obs) + '</div>' : '') + '</td><td>' + esc(g.categoria) + '</td><td>' + esc(g.quien_pago) + '</td><td class="num">' + plata(g.monto) + '</td><td><span class="chip ' + (EG[g.estado] || '') + '">' + esc(g.estado) + '</span></td><td>' + (g.link ? '<a href="' + esc(g.link) + '" target="_blank" rel="noopener">ver ↗</a>' : '') + '</td></tr>'; }).join('') +
     '</tbody><tfoot><tr><td colspan="4"><b>Total</b></td><td class="num"><b>' + plata(tot) + '</b></td><td colspan="2"></td></tr></tfoot></table></div>' : '<div class="card vacio">Todavía no hay gastos cargados para este evento.</div>');
   if (bloq) return;
   $('gNu').onclick = function () { gastoModal({ fecha: hoyIso(), estado: 'Pago directo', evento: S.ev.evento.nombre }); };
+  // v0.40: el seguro del evento (archivo + monto + quién lo pagó) queda como gasto del evento
+  $('gSe').onclick = function () { var ya = gs.filter(function (g) { return /seguro/i.test(g.categoria + ' ' + g.concepto); })[0];
+    gastoModal(ya || { fecha: hoyIso(), estado: 'Pago directo', evento: S.ev.evento.nombre, concepto: 'Seguro', categoria: 'Seguros', seguro: true }); };
   document.querySelectorAll('[data-gi]').forEach(function (t) { t.onclick = function (e) { if (e.target.closest('a')) return; gastoModal(gs[+t.getAttribute('data-gi')]); }; });
 }
 function gastoModal(g) {
@@ -467,6 +473,15 @@ function gastoModal(g) {
     (g.link ? '<a href="' + esc(g.link) + '" target="_blank" rel="noopener">Ver ticket cargado ↗</a>' : '') +
     '<div class="fila entre">' + (g.id ? '<button class="btn rojo" id="gB">Borrar</button>' : '<span></span>') + '<button class="btn" id="gOk">Guardar</button></div>');
   $('mX').onclick = cerrar;
+  if (g.seguro || /seguro/i.test((g.concepto || '') + ' ' + (g.categoria || ''))) {
+    var sel = $('gCa'); if (!Array.prototype.some.call(sel.options, function (o) { return /seguro/i.test(o.value); })) sel.insertAdjacentHTML('afterbegin', '<option>Seguros</option>');
+    Array.prototype.forEach.call(sel.options, function (o) { if (/seguro/i.test(o.value)) o.selected = true; });
+    var quien = function (pref) { return ((eq.filter(function (x) { return new RegExp('^' + pref, 'i').test(x.nombre || ''); })[0]) || {}).nombre || pref; };
+    $('gQ').closest('label').insertAdjacentHTML('afterend', '<div class="fila" style="grid-column:1/-1"><span class="ayuda">Lo pagó:</span><button type="button" class="btn sec peq" id="sqA">Adri</button><button type="button" class="btn sec peq" id="sqG">Gero</button><span class="ayuda">Adri = lo pagó la caja de Fonzi · Gero = hay que reintegrárselo</span></div>');
+    $('sqA').onclick = function () { $('gQ').value = quien('Adri'); $('gE').value = 'Pago directo'; };
+    $('sqG').onclick = function () { $('gQ').value = quien('Gero'); $('gE').value = 'Pendiente'; };
+    $('gT').closest('label').firstChild.textContent = 'Archivo del seguro (PDF o foto)';
+  }
   $('gOk').onclick = function () { var b = this, f = $('gT').files[0]; ocupado(b);
     (f ? subirArchivo('comprobante', f, 'Gasto ' + $('gC').value) : Promise.resolve({ link: '' })).then(function (up) {
       return rpc('ops_gasto_guardar', { p: { id: g.id || '', evento: g.evento || S.ev.evento.nombre, concepto: $('gC').value, monto: $('gM').value, fecha: $('gF2').value, categoria: $('gCa').value, quien_pago: $('gQ').value, medio: $('gMe').value, estado: $('gE').value, obs: $('gO').value, link: up.link || '' } });

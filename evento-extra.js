@@ -13,6 +13,7 @@
   document.querySelectorAll('#nav [data-t]').forEach(function (b) { var i = b.querySelector('i'), n = NI[b.getAttribute('data-t')]; if (i && n && window.ico) i.innerHTML = ico(n, 20); });
 
   function xc(icono, tit, tono, extra) { return '<div class="xCab"><span class="ic" style="--t:' + TONOS[tono] + '">' + ico(icono, 17) + '</span><h3>' + tit + '</h3>' + (extra || '') + '</div>'; }
+  function plataX(n) { return '$ ' + Math.round(+n || 0).toLocaleString('es-AR'); }
   function yoNom() { return String(D.yo || '').replace(/ \(PIN\)$/, ''); }
   function waL(tel) { var n = String(tel || '').replace(/\D/g, ''); if (n && n.length <= 10) n = '549' + n.replace(/^0/, '').replace(/^15/, ''); return 'https://wa.me/' + n; }
 
@@ -43,12 +44,22 @@
           (p.llego_at ? '<span class="chip ok">Llegó ' + hhmm(p.llego_at) + '</span>' : '<button class="btn sec peq" data-xl="' + p.id + '">Llegó</button>') + '</div>' +
           (c ? '<div class="fila ayuda">' + esc(c.nombre || '') + (c.rol ? ' · ' + esc(c.rol) : '') + (c.tel ? ' <a class="btn sec peq" href="' + waL(c.tel) + '" target="_blank" rel="noopener">WhatsApp</a><a class="btn sec peq" href="tel:' + esc(c.tel) + '">Llamar</a>' : '') + '</div>' : '') +
           (D.admin ? '<div><a href="#" class="ayuda" data-xq="' + p.id + '">Quitar del evento</a></div>' : '') + '</div>'; }).join('') : '<div class="ayuda">Cargá acá a los proveedores del evento (desde el directorio) con su hora de llegada.</div>') + '</div>';
+    // Merienda del equipo
+    var M = D.merienda || {}, encM = (D.encargados || {})['Merienda'];
+    if (M.personas) h += '<div class="card noimp">' + xc('copa', 'Merienda del equipo', 'arena', '<b>' + plataX(M.pp * M.personas) + '</b>') +
+      '<div class="ayuda">' + M.personas + ' personas × ' + plataX(M.pp) + '. Por persona: 1 agua, 1 Coca Zero y algo para comer.' + (encM ? ' Encargado/a: <b>' + esc(encM) + '</b>.' : ' Asigná un encargado de Merienda.') + ' El ticket se carga en Mi Fonzi → Gastos.</div></div>';
+    // Valija Fonzi
+    var V = D.valija || { items: [], comprar: [] }, sal = V.items.filter(function (i) { return i.salio; }).length, vol = V.items.filter(function (i) { return i.volvio; }).length, falta = V.items.filter(function (i) { return i.volvio === false; }).length;
+    if (V.items.length) h += '<div class="card noimp">' + xc('caja', 'Valija Fonzi', 'pizarra', '<button class="btn sec peq" id="xVa">Abrir checklist</button>') +
+      '<div class="fila" style="gap:6px"><span class="chip ' + (sal === V.items.length ? 'ok' : '') + '">Salida ' + sal + '/' + V.items.length + '</span><span class="chip ' + (vol === V.items.length ? 'ok' : '') + '">Vuelta ' + vol + '/' + V.items.length + '</span>' +
+      (falta ? '<span class="chip mal">' + falta + ' no volvieron</span>' : '') + (V.comprar.length ? '<span class="chip av">' + V.comprar.length + ' para comprar</span>' : '') + '</div></div>';
     var tgt = document.querySelector('#vista #reloj');
     if (tgt) tgt.insertAdjacentHTML('beforebegin', h); else $('vista').insertAdjacentHTML('afterbegin', h);
     if ($('tPl0') && D.admin) $('tPl0').insertAdjacentHTML('afterend', '<button class="btn sec noimp" id="xCop" style="margin-top:6px">Copiar timing y tareas de otro evento</button>');
     enganchar();
   };
   function enganchar() {
+    if ($('xVa')) $('xVa').onclick = valija;
     if ($('xAl')) $('xAl').onclick = function () {
       modal('<div class="fila"><h3>Aviso programado</h3><span class="sp"></span><button class="btn sec peq" id="mX">×</button></div><p class="ayuda">Sale a esa hora exacta al celular. Ej: 21:58 · Cortar la música para el vals.</p>' +
         '<div style="display:grid;grid-template-columns:110px 1fr;gap:8px"><input id="alH" placeholder="21:58" inputmode="numeric"><input id="alT" maxlength="160" placeholder="Qué hay que hacer"></div>' +
@@ -83,6 +94,24 @@
           (L.length ? L.slice(0, 30).map(function (e) { return '<button class="btn sec" style="justify-content:space-between" data-xo="' + e.id + '"><span>' + esc(e.nombre) + (e.tipo ? ' · ' + esc(e.tipo) : '') + '</span><span class="ayuda">' + e.n_timing + ' momentos · ' + e.n_tareas + ' tareas</span></button>'; }).join('') : '<div class="ayuda">No hay otros eventos con timing.</div>'));
         document.querySelectorAll('[data-xo]').forEach(function (b) { b.onclick = function () { if (!confirm('¿Copiamos de ' + b.querySelector('span').textContent + '?')) return; mandar('ev_copiar', { p_origen: b.getAttribute('data-xo') }, '✓ Copiado').then(cerrar).catch(function () {}); }; });
       }).catch(function (e) { cerrar(); toast(e.message, true); }); };
+  }
+  function valija() {
+    var V = D.valija, grupos = {}; V.items.forEach(function (i) { (grupos[i.grupo || 'Otros'] = grupos[i.grupo || 'Otros'] || []).push(i); });
+    var bt = function (i, k, v, t) { var on = i[k] === v; return '<button type="button" class="btn ' + (on ? (v ? 'ok' : 'rojo') : 'sec') + ' peq" data-vk="' + k + '|' + i.id + '|' + (on ? 'null' : v) + '">' + t + '</button>'; };
+    modal('<div class="fila"><h3>Valija Fonzi</h3><span class="sp"></span><button class="btn sec peq" id="mX">×</button></div><p class="ayuda">Salida: lo que se llevó al evento. Vuelta: lo que volvió. Si algo no vuelve, pasa solo a "Para comprar".</p>' +
+      Object.keys(grupos).map(function (g) { return '<b style="margin-top:6px">' + esc(g) + '</b>' + grupos[g].map(function (i) {
+        return '<div class="xRow"><div class="fila"><span style="flex:1;min-width:140px">' + esc(i.nombre) + '</span>' + bt(i, 'salio', true, 'Salió') + bt(i, 'volvio', true, 'Volvió') + bt(i, 'volvio', false, 'No volvió') + '</div>' +
+          (i.salio_por || i.volvio_por ? '<div class="ayuda">' + (i.salio_por ? 'Salida: ' + esc(i.salio_por) + ' ' + hhmm(i.salio_at) : '') + (i.volvio_por ? ' · Vuelta: ' + esc(i.volvio_por) + ' ' + hhmm(i.volvio_at) : '') + '</div>' : '') +
+          (D.admin ? '<div><a href="#" class="ayuda" data-vx="' + i.id + '">Sacar de la valija</a></div>' : '') + '</div>'; }).join(''); }).join('') +
+      '<b style="margin-top:10px">Para comprar</b>' + (V.comprar.length ? V.comprar.map(function (c) { return '<div class="xRow"><div class="fila"><span style="flex:1">' + esc(c.texto) + '</span><span class="ayuda">' + esc(c.pedido_por) + '</span>' + (D.admin ? '<button class="btn sec peq" data-vc="' + c.id + '">Comprado</button>' : '') + '</div></div>'; }).join('') : '<div class="ayuda">Nada pendiente.</div>') +
+      '<div class="fila"><input id="vcT" placeholder="Agregar algo para comprar" style="flex:1"><button class="btn sec peq" id="vcOk">Agregar</button></div>' +
+      (D.admin ? '<div class="fila"><input id="viN" placeholder="Nuevo ítem de la valija" style="flex:2"><input id="viG" placeholder="Grupo (ej Cajitas)" style="flex:1"><button class="btn sec peq" id="viOk">Sumar</button></div>' : ''));
+    var re = function (p, msg) { return mandar('ev_valija', { p: p }, msg).then(function () { valija(); }).catch(function () {}); };
+    document.querySelectorAll('[data-vk]').forEach(function (b) { b.onclick = function () { var x = b.getAttribute('data-vk').split('|'); re({ que: x[0], item: x[1], ok: x[2] === 'null' ? null : x[2] === 'true' }, '✓'); }; });
+    document.querySelectorAll('[data-vc]').forEach(function (b) { b.onclick = function () { re({ que: 'comprado', id: b.getAttribute('data-vc') }, '✓ Comprado'); }; });
+    document.querySelectorAll('[data-vx]').forEach(function (a) { a.onclick = function (e) { e.preventDefault(); if (confirm('¿Sacar este ítem de la valija?')) re({ que: 'item', item: a.getAttribute('data-vx'), borrar: true }, 'Sacado'); }; });
+    $('vcOk').onclick = function () { var t = $('vcT').value.trim(); if (t) re({ que: 'comprar', texto: t }, '✓ Agregado'); };
+    if ($('viOk')) $('viOk').onclick = function () { var n = $('viN').value.trim(); if (n) re({ que: 'item', nombre: n, grupo: $('viG').value.trim() }, '✓ Sumado'); };
   }
   /* Botón "Pasó algo": cualquiera del equipo, en cualquier pestaña */
   var b = document.createElement('button'); b.id = 'pasoB'; b.className = 'oculto'; b.innerHTML = ico('alerta', 18) + ' Pasó algo'; document.body.appendChild(b);
