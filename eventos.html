@@ -9,7 +9,7 @@
 </head>
 <body>
 <div id="app" class="oculto">
-  <div class="fzTop"><div class="w"><h1>Eventos</h1><input id="q" placeholder="Buscar evento o salón" style="max-width:280px"></div></div>
+  <div class="fzTop"><div class="w"><h1>Eventos</h1><input id="q" placeholder="Buscar evento o salón" style="max-width:280px"><button class="btn" id="bNuevo">+ Nuevo evento</button></div></div>
   <main><div class="tabs" id="fil"><button data-f="prox" class="on">Próximos</button><button data-f="abiertos">Sin cerrar</button><button data-f="pas">Pasados</button><button data-f="todos">Todos</button></div><div id="lista" class="g3"></div>
   <div class="ayuda" style="text-align:center">¿Buscás algo de antes? <a href="ops.html?v=listados">Listados</a> · <a href="ops.html?v=ajustes">Ajustes</a></div></main>
 </div>
@@ -18,11 +18,14 @@
 <script src="iconos.js"></script>
 <script src="fz.js"></script>
 <script src="hub.js"></script>
+<script src="evdatos.js"></script>
 <script>
 var L = [], F = 'prox';
 window.FZ_PAGE = { titulo: 'Eventos', soloFonzi: true, arrancar: function () { $('app').classList.remove('oculto'); cargando('lista'); rpc('ops_eventos_lista').then(function (r) { L = r; pintar(); }).catch(function (e) { $('lista').innerHTML = '<div class="aviso mal">' + esc(e.message) + '</div>'; }); } };
 document.querySelectorAll('#fil [data-f]').forEach(function (b) { b.onclick = function () { F = b.getAttribute('data-f'); document.querySelectorAll('#fil button').forEach(function (x) { x.classList.toggle('on', x === b); }); pintar(); }; });
 $('q').oninput = pintar;
+$('bNuevo').onclick = function () { fzDatosEvento(null, function (id) { location.href = 'ev.html?e=' + id; }); };
+if (new URLSearchParams(location.search).get('nuevo') === '1') setTimeout(function () { $('bNuevo').click(); }, 600);
 function tono(e) { var t = (e.tipo || '') + ' ' + e.nombre; return /boda|casamiento/i.test(t) ? 'ciruela' : /xv|15|quince|bat|bar mitz/i.test(t) ? 'terracota' : /corpo|empresa/i.test(t) ? 'pizarra' : 'oro'; }
 function pintar() { var h = hoyIso(), q = $('q').value.toLowerCase().trim();
   var X = L.filter(function (e) { var f = String(e.fecha || '').slice(0, 10); return (F === 'todos' || (F === 'prox' && (!f || f >= h)) || (F === 'pas' && f && f < h) || (F === 'abiertos' && !e.cerrado)) && (!q || (e.nombre + ' ' + (e.salon || '')).toLowerCase().indexOf(q) >= 0); });

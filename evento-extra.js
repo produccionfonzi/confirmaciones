@@ -208,13 +208,14 @@
     var V = D.valija || { items: [] }, gr = {};
     V.items.forEach(function (i) { (gr[i.grupo || 'Sin cajita'] = gr[i.grupo || 'Sin cajita'] || []).push(i); });
     modal('<div class="fila"><h3>Stock de la valija</h3><span class="sp"></span><button class="btn sec peq" id="mX">×</button></div><p class="ayuda">Poné cuánto hay de cada cosa. Mínimo: si queda eso o menos, avisa que hay poco.</p>' +
-      '<div style="display:grid;grid-template-columns:1fr 70px 70px;gap:6px;font-size:12px;color:var(--sub,#777)"><span></span><span>Hay</span><span>Mínimo</span></div>' +
+      '<div style="display:grid;grid-template-columns:1fr 140px 60px;gap:6px;font-size:12px;color:var(--sub,#777)"><span></span><span>Hay</span><span>Mínimo</span></div>' +
       Object.keys(gr).map(function (g) { return '<div style="margin-top:8px"><b>' + esc(g) + '</b></div>' + gr[g].map(function (i) {
-        return '<div style="display:grid;grid-template-columns:1fr 70px 70px;gap:6px;align-items:center;margin-top:5px" data-st="' + i.id + '"><span>' + esc(i.nombre) + ' <span class="ayuda">' + esc(i.unidad || '') + '</span></span>' +
-          '<input data-k="stock" inputmode="decimal" value="' + (i.stock == null ? '' : i.stock) + '" placeholder="Hay"><input data-k="minimo" inputmode="decimal" value="' + (i.minimo == null ? '' : i.minimo) + '" placeholder="Mín."></div>'; }).join(''); }).join('') +
+        return '<div style="display:grid;grid-template-columns:1fr 140px 60px;gap:6px;align-items:center;margin-top:5px" data-st="' + i.id + '"><span>' + esc(i.nombre) + ' <span class="ayuda">' + esc(i.unidad || '') + '</span></span>' +
+          '<span style="display:flex;gap:3px"><button class="btn sec peq" data-sm="-1" style="padding:0 9px">−</button><input data-k="stock" inputmode="decimal" style="width:52px;text-align:center" value="' + (i.stock == null ? '' : +i.stock) + '" placeholder="Hay"><button class="btn sec peq" data-sm="1" style="padding:0 9px">+</button></span><input data-k="minimo" inputmode="decimal" value="' + (i.minimo == null ? '' : i.minimo) + '" placeholder="Mín."></div>'; }).join(''); }).join('') +
       '<div style="display:grid;grid-template-columns:1fr 1fr 70px;gap:6px;margin-top:12px"><input id="stN" placeholder="Agregar una cosa nueva"><input id="stG" placeholder="Dónde va (ej Cajita 1)"><input id="stC" inputmode="decimal" placeholder="Hay"></div>' +
       '<button class="btn" id="stOk" style="width:100%;margin-top:12px">Guardar</button>');
     $('mX').onclick = cerrar;
+    document.querySelectorAll('[data-sm]').forEach(function (b) { b.onclick = function () { var inp = b.parentNode.querySelector('[data-k="stock"]'); inp.value = Math.max(0, (+inp.value || 0) + +b.getAttribute('data-sm')); }; });
     $('stOk').onclick = function () {
       var ops = [];
       document.querySelectorAll('[data-st]').forEach(function (r) { var id = r.getAttribute('data-st'), i = V.items.filter(function (x) { return x.id === id; })[0];
@@ -229,10 +230,13 @@
   }
   // Pestaña "Logística" (la usa la ficha del evento): remitos, handies, devoluciones + proveedores, merienda, valija y plano
   function vLogistica() { vRemitos(); $('vista').insertAdjacentHTML('afterbegin', cardsLog()); enganchar(); }
-  var pintar0 = window.pintar; window.pintar = function () {
+  var pintar0 = window.pintar, ULT = null; window.pintar = function () {
+    var y = window.scrollY, mismo = ULT === TAB; ULT = TAB;
+    try { pintarX(); } finally { if (mismo) window.scrollTo(0, y); } };   // al guardar algo no vuelve arriba: queda donde estabas
+  function pintarX() {
     if (TAB === 'logistica') { document.querySelectorAll('#nav [data-t]').forEach(function (b) { b.classList.toggle('on', b.getAttribute('data-t') === 'remitos'); }); vLogistica(); }
     else pintar0();
-    try { linkear(); } catch (x) {} };
+    try { linkear(); } catch (x) {} }
   /* Botón "Pasó algo": cualquiera del equipo, en cualquier pestaña */
   var b = document.createElement('button'); b.id = 'pasoB'; b.className = 'oculto'; b.innerHTML = ico('alerta', 18) + ' Pasó algo'; document.body.appendChild(b);
   setInterval(function () { b.classList.toggle('oculto', !D || !$('modal').classList.contains('oculto')); }, 700);

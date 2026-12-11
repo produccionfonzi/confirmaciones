@@ -10,6 +10,14 @@
   .it input { padding: 7px 9px; } .hd { font-size: 12px; color: var(--sub); font-weight: 600; }
   @media (max-width: 640px) { .it { grid-template-columns: 1fr 1fr; } .it .es, .it .bx { grid-column: span 1; } }
   .cp { display: grid; grid-template-columns: 1fr auto auto; gap: 8px; align-items: center; border-top: 1px solid var(--line2); padding-top: 7px; }
+.nueva { display: grid; grid-template-columns: 2fr 1.4fr 80px auto; gap: 8px; margin: 4px 0 6px; }
+  .caj { border: 1px solid var(--line); border-radius: 14px; padding: 6px 12px 8px; margin-top: 10px; background: #fff; }
+  .cajT { font-weight: 700; font-size: 14.5px; padding: 6px 0; display: flex; align-items: center; gap: 6px; }
+  .fi { display: grid; grid-template-columns: 1fr auto auto; gap: 10px; align-items: center; border-top: 1px solid var(--line2); padding: 8px 0; }
+  .fiN b { font-size: 15px; } .fiN .chip { font-size: 11px; }
+  .cnt { display: flex; align-items: center; gap: 4px; } .cnt .btn { width: 38px; height: 38px; padding: 0; font-size: 20px; line-height: 1; } .cnt input { width: 58px; text-align: center; font-weight: 700; font-size: 16px; }
+  .ed { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 8px; background: #FAF8F4; border-radius: 10px; padding: 10px; }
+  @media (max-width: 600px) { .nueva { grid-template-columns: 1fr 1fr; } .nueva #nI, .nueva #nIok { grid-column: 1 / -1; } .fi { grid-template-columns: 1fr auto; } .fi > [data-ed] { grid-column: 2; justify-self: end; } }
 </style>
 </head>
 <body>
@@ -27,9 +35,23 @@
 <script src="iconos.js"></script>
 <script src="fz.js"></script>
 <script>
-var V = null;
+var V = null, HV = false;
 window.FZ_PAGE = { titulo: 'Valija', soloFonzi: true, arrancar: function () { $('app').classList.remove('oculto'); hacer(null); } };
-function hacer(p, ok) { return rpc('ops_valija', { p: p }).then(function (r) { V = r; pintar(); if (ok) toast(ok); }).catch(function (e) { toast(e.message, true); }); }
+// Al guardar no se pierde el lugar: queda donde estabas, con lo que estabas escribiendo, y el cursor vuelve a "Nueva cosa"
+function hacer(p, ok) {
+  return rpc('ops_valija', { p: p }).then(function (r) {
+    var y = window.scrollY, sucio = {}, foco = document.activeElement && document.activeElement.id;
+    if (V) document.querySelectorAll('[data-it]').forEach(function (row) { var id = row.getAttribute('data-it'), i = V.items.filter(function (x) { return x.id === id; })[0]; if (!i) return;
+      row.querySelectorAll('input[data-k]').forEach(function (inp) { var k = inp.getAttribute('data-k'), orig = i[k] == null ? (k === 'unidad' ? 'u.' : '') : String(k === 'stock' || k === 'minimo' ? +i[k] : i[k]);
+        if (inp.value !== orig) (sucio[id] = sucio[id] || {})[k] = inp.value; }); });
+    V = r; pintar();
+    Object.keys(sucio).forEach(function (id) { var row = document.querySelector('[data-it="' + id + '"]'); if (!row) return; Object.keys(sucio[id]).forEach(function (k) { var inp = row.querySelector('[data-k="' + k + '"]'); if (inp) inp.value = sucio[id][k]; }); });
+    window.scrollTo(0, y);
+    if (p && p.que === 'item' && !p.item && $('nI')) { $('nI').focus({ preventScroll: true }); }
+    else if (foco && $(foco)) $(foco).focus({ preventScroll: true });
+    if (ok) toast(ok);
+  }).catch(function (e) { toast(e.message, true); });
+}
 function pintar() {
   var sin = V.items.filter(function (i) { return i.estado === 'no queda'; }).length, poco = V.items.filter(function (i) { return i.estado === 'queda poco'; }).length;
   $('nums').innerHTML = '<div><b>' + V.items.length + '</b><span>cosas en la valija</span></div><div' + (sin ? ' style="background:#FCEFED"' : '') + '><b>' + sin + '</b><span>no quedan</span></div>' +
@@ -40,27 +62,38 @@ function pintar() {
       : '<div class="ayuda">Nada para comprar.</div>') +
     '<div class="fila"><input id="nC" placeholder="Agregar algo para comprar" style="flex:1"><button class="btn sec peq" id="nCok">Agregar</button></div>';
   var G = {}; V.items.forEach(function (i) { (G[i.grupo || 'Otros'] = G[i.grupo || 'Otros'] || []).push(i); });
-  $('stock').innerHTML = cab('caja', 'Stock', 'pizarra') + '<p class="ayuda">"Dónde va": la cajita o lugar de la valija (ej Cajita 1, Cajita 2, Suelto). En el remito de llegada se agrupan así y podés marcar toda una cajita de una. "Mínimo": si queda esa cantidad o menos, pasa a "Para comprar" al cerrar un evento.</p>' +
-    '<datalist id="lGr">' + Object.keys(G).concat(['Cajita 1', 'Cajita 2', 'Suelto en la valija']).filter(function (x, k, a) { return a.indexOf(x) === k; }).map(function (g) { return '<option value="' + esc(g) + '">'; }).join('') + '</datalist>' +
-    '<div class="it"><span class="hd">Cosa</span><span class="hd">Dónde va (cajita)</span><span class="hd">Hay</span><span class="hd">Mínimo</span><span class="hd">Unidad</span><span class="hd es">Estado</span><span></span></div>' +
-    Object.keys(G).map(function (g) { return '<b style="margin-top:8px">' + esc(g) + '</b>' + G[g].map(function (i) {
-      return '<div class="it" data-it="' + i.id + '"><input data-k="nombre" value="' + esc(i.nombre) + '"><input data-k="grupo" list="lGr" value="' + esc(i.grupo || '') + '"><input data-k="stock" inputmode="numeric" value="' + (i.stock == null ? '' : +i.stock) + '"><input data-k="minimo" inputmode="numeric" value="' + (i.minimo == null ? '' : +i.minimo) + '">' +
-        '<input data-k="unidad" value="' + esc(i.unidad || 'u.') + '"><span class="es"><span class="chip ' + (i.estado === 'no queda' ? 'mal' : i.estado === 'queda poco' ? 'av' : 'ok') + '">' + i.estado + '</span></span><button class="btn sec peq bx" data-ib="' + i.id + '" title="Sacar de la valija">×</button></div>'; }).join(''); }).join('') +
-    '<div class="fila" style="margin-top:6px"><button class="btn" id="sG">Guardar cambios del stock</button><span class="sp"></span><input id="nI" placeholder="Nueva cosa" style="max-width:220px"><input id="nG" list="lGr" placeholder="Dónde va (ej Cajita 1)" style="max-width:190px"><button class="btn sec peq" id="nIok">Sumar</button></div>';
-  $('hist').innerHTML = cab('reloj', 'Historial', 'salvia') + (V.movs.length ? '<div class="tw"><table class="t"><tr><th>Cuándo</th><th>Cosa</th><th>Qué pasó</th><th>Antes → después</th><th>Evento</th><th>Quién</th></tr>' + V.movs.map(function (m) {
-      return '<tr><td>' + cuando(m.at) + '</td><td>' + esc(m.item) + '</td><td>' + esc(m.tipo) + '</td><td>' + (m.antes == null ? '–' : +m.antes) + ' → ' + (+m.despues) + ' ' + esc(m.unidad || '') + '</td><td>' + esc(m.evento || '') + '</td><td>' + esc(m.por) + '</td></tr>'; }).join('') + '</table></div>'
+  var grupos = Object.keys(G).concat(['Cajita 1', 'Cajita 2', 'Suelto en la valija']).filter(function (x, k, a) { return a.indexOf(x) === k; });
+  $('stock').innerHTML = cab('caja', 'Stock', 'pizarra') +
+    '<datalist id="lGr">' + grupos.map(function (g) { return '<option value="' + esc(g) + '">'; }).join('') + '</datalist>' +
+    '<div class="nueva"><input id="nI" placeholder="Agregar una cosa (ej Abrochadora)"><input id="nG" list="lGr" placeholder="¿En qué cajita va?"><input id="nS" inputmode="numeric" placeholder="Hay"><button class="btn" id="nIok">Sumar</button></div>' +
+    '<p class="ayuda" style="margin:2px 0 8px">Tocá − / + o escribí el número: se guarda solo. Para cambiar el nombre, la cajita o el mínimo, tocá <b>Editar</b>.</p>' +
+    Object.keys(G).map(function (g) { return '<div class="caj"><div class="cajT">' + ico('caja', 15) + ' ' + esc(g) + ' <span class="ayuda">· ' + G[g].length + '</span></div>' + G[g].map(function (i) {
+      var est = i.estado === 'no queda' ? 'mal' : i.estado === 'queda poco' ? 'av' : 'ok';
+      return '<div class="fi" data-it="' + i.id + '"><div class="fiN"><b>' + esc(i.nombre) + '</b> <span class="chip ' + est + '">' + i.estado + '</span><div class="ayuda">mínimo ' + (+i.minimo || 0) + ' ' + esc(i.unidad || 'u.') + '</div></div>' +
+        '<div class="cnt"><button class="btn sec" data-menos="' + i.id + '" aria-label="Uno menos">−</button><input data-q="' + i.id + '" inputmode="numeric" value="' + (i.stock == null ? 0 : +i.stock) + '"><button class="btn sec" data-mas="' + i.id + '" aria-label="Uno más">+</button></div>' +
+        '<button class="btn sec peq" data-ed="' + i.id + '">Editar</button>' +
+        '<div class="ed oculto" data-edf="' + i.id + '"><label class="f">Nombre<input data-k="nombre" value="' + esc(i.nombre) + '"></label><label class="f">Cajita<input data-k="grupo" list="lGr" value="' + esc(i.grupo || '') + '"></label>' +
+        '<label class="f">Mínimo<input data-k="minimo" inputmode="numeric" value="' + (+i.minimo || 0) + '"></label><label class="f">Unidad<input data-k="unidad" value="' + esc(i.unidad || 'u.') + '"></label>' +
+        '<div class="fila" style="grid-column:1/-1"><button class="btn peq" data-eg="' + i.id + '">Guardar</button><button class="btn sec peq" data-ib="' + i.id + '">Sacar de la valija</button></div></div></div>'; }).join('') + '</div>'; }).join('');
+  var T = {};
+  function guardarQ(id) { var inp = document.querySelector('[data-q="' + id + '"]'); if (!inp) return; var it = V.items.filter(function (x) { return x.id === id; })[0];
+    if (+inp.value === +it.stock) return; clearTimeout(T[id]); T[id] = setTimeout(function () { hacer({ que: 'item', item: id, stock: inp.value }, '✓ ' + it.nombre + ': ' + inp.value); }, 700); }
+  document.querySelectorAll('[data-mas],[data-menos]').forEach(function (b) { b.onclick = function () { var id = b.getAttribute('data-mas') || b.getAttribute('data-menos'), inp = document.querySelector('[data-q="' + id + '"]');
+    inp.value = Math.max(0, (+inp.value || 0) + (b.hasAttribute('data-mas') ? 1 : -1)); guardarQ(id); }; });
+  document.querySelectorAll('[data-q]').forEach(function (inp) { inp.onchange = function () { guardarQ(inp.getAttribute('data-q')); }; inp.onkeydown = function (e) { if (e.key === 'Enter') inp.blur(); }; });
+  document.querySelectorAll('[data-ed]').forEach(function (b) { b.onclick = function () { document.querySelector('[data-edf="' + b.getAttribute('data-ed') + '"]').classList.toggle('oculto'); }; });
+  document.querySelectorAll('[data-eg]').forEach(function (b) { b.onclick = function () { var id = b.getAttribute('data-eg'), f = document.querySelector('[data-edf="' + id + '"]'), p = { que: 'item', item: id };
+    f.querySelectorAll('[data-k]').forEach(function (x) { p[x.getAttribute('data-k')] = x.value.trim(); }); hacer(p, '✓ Guardado'); }; });
+  $('hist').innerHTML = cab('reloj', 'Historial', 'salvia') + (V.movs.length ? '<div class="tw"><table class="t"><tr><th>Cuándo</th><th>Cosa</th><th>Qué pasó</th><th>Antes → después</th><th>Evento</th><th>Quién</th></tr>' + V.movs.slice(0, HV ? 500 : 10).map(function (m) {
+      return '<tr><td>' + cuando(m.at) + '</td><td>' + esc(m.item) + '</td><td>' + esc(m.tipo) + '</td><td>' + (m.antes == null ? '–' : +m.antes) + ' → ' + (+m.despues) + ' ' + esc(m.unidad || '') + '</td><td>' + esc(m.evento || '') + '</td><td>' + esc(m.por) + '</td></tr>'; }).join('') + '</table></div>' + (!HV && V.movs.length > 10 ? '<button class="btn sec peq" id="hvT">Ver los ' + V.movs.length + ' movimientos</button>' : '')
     : '<div class="ayuda">Todavía no hay movimientos. Se arman con el remito de llegada, el cierre de cada evento y las compras.</div>');
   document.querySelectorAll('[data-cb]').forEach(function (b) { b.onclick = function () { var id = b.getAttribute('data-cb'), c = document.querySelector('[data-cc="' + id + '"]').value.trim(); if (!c) return toast('Poné cuántos compraste', true); hacer({ que: 'comprado', id: id, cant: c }, '✓ Sumado al stock'); }; });
   document.querySelectorAll('[data-cx]').forEach(function (b) { b.onclick = function () { if (confirm('¿Sacar de la lista de compras?')) hacer({ que: 'borrar_compra', id: b.getAttribute('data-cx') }, 'Sacado'); }; });
   document.querySelectorAll('[data-ib]').forEach(function (b) { b.onclick = function () { if (confirm('¿Sacar esta cosa de la valija?')) hacer({ que: 'item', item: b.getAttribute('data-ib'), borrar: true }, 'Sacado'); }; });
   $('nCok').onclick = function () { var t = $('nC').value.trim(); if (t) hacer({ que: 'comprar', texto: t }, '✓ Agregado'); };
-  $('nIok').onclick = function () { var n = $('nI').value.trim(); if (n) hacer({ que: 'item', nombre: n, grupo: $('nG').value.trim() }, '✓ Sumado a la valija'); };
-  $('sG').onclick = function () { var b = this, ops = []; b.disabled = true;
-    document.querySelectorAll('[data-it]').forEach(function (r) { var id = r.getAttribute('data-it'), i = V.items.filter(function (x) { return x.id === id; })[0], p = { que: 'item', item: id, grupo: i.grupo };
-      r.querySelectorAll('[data-k]').forEach(function (x) { p[x.getAttribute('data-k')] = x.value.trim(); });
-      if (p.nombre !== i.nombre || p.grupo !== (i.grupo || '') || +p.stock !== +i.stock || +p.minimo !== +i.minimo || p.unidad !== i.unidad) ops.push(p); });
-    if (!ops.length) { b.disabled = false; return toast('No cambiaste nada'); }
-    ops.reduce(function (pr, p) { return pr.then(function () { return rpc('ops_valija', { p: p }); }); }, Promise.resolve()).then(function () { return hacer(null, '✓ Stock guardado'); }).catch(function (e) { b.disabled = false; toast(e.message, true); }); };
+  $('nIok').onclick = function () { var n = $('nI').value.trim(); if (!n) return toast('Escribí qué es', true); hacer({ que: 'item', nombre: n, grupo: $('nG').value.trim(), stock: $('nS').value.trim() }, '✓ Sumado a la valija'); };
+  $('nI').onkeydown = $('nS').onkeydown = function (e) { if (e.key === 'Enter') $('nIok').click(); };
+  if ($('hvT')) $('hvT').onclick = function () { HV = true; pintar(); };
 }
 </script>
 <script src="nav.js"></script>

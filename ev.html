@@ -13,7 +13,7 @@
 <body>
 <div id="app" class="oculto">
   <div class="fzTop"><div class="w"><div style="flex:1;min-width:200px"><h1 id="tit">Evento</h1><div class="ayuda" id="sub"></div></div>
-    <a class="btn sec peq" id="bDia" data-directo="1" target="_blank" rel="noopener">Modo día del evento ↗</a></div></div>
+    <button class="btn sec peq" id="bDat">Editar datos</button><a class="btn sec peq" id="bDia" data-directo="1" target="_blank" rel="noopener">Modo día del evento ↗</a></div></div>
   <div id="hub"></div>
 </div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
@@ -21,6 +21,7 @@
 <script src="iconos.js"></script>
 <script src="fz.js"></script>
 <script src="hub.js"></script>
+<script src="evdatos.js"></script>
 <script>
 var Q = new URLSearchParams(location.search), EID = Q.get('e'), D = null, YO = null, SEG = false;
 window.FZ_PAGE = { titulo: 'Evento', soloFonzi: true, arrancar: function (y) { YO = y; $('app').classList.remove('oculto');
@@ -30,6 +31,7 @@ window.FZ_PAGE = { titulo: 'Evento', soloFonzi: true, arrancar: function (y) { Y
 function armar() {
   var E = D.evento, d = dias(E.fecha); document.title = E.nombre + ' · Fonzi';
   $('tit').textContent = E.nombre; $('sub').textContent = fLarga(E.fecha) + (E.salon ? ' · ' + E.salon : '') + (d == null ? '' : d === 0 ? ' · HOY' : d > 0 ? ' · faltan ' + d + ' días' : '');
+  $('bDat').innerHTML = ico('doc', 15) + ' Editar datos'; $('bDat').onclick = function () { fzDatosEvento(EID, function () { location.reload(); }); };
   $('bDia').href = 'evento.html?e=' + EID; $('bDia').innerHTML = ico('rayo', 15) + ' Modo día del evento';
   fzHub({ el: $('hub'), def: 'resumen', numerar: true, tabs: [
     { k: 'resumen', t: 'Resumen', ico: 'inicio', nativo: resumen, refrescar: true },

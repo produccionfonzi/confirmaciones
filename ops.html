@@ -238,7 +238,7 @@ function vEventos() {
         : '<div class="card vacio">No hay eventos con ese filtro.</div>');
     document.querySelectorAll('[data-f]').forEach(function (b) { b.onclick = function () { S.fil = b.getAttribute('data-f'); vEventos(); }; });
     document.querySelectorAll('[data-e]').forEach(function (t) { t.onclick = function () { abrirEvento(t.getAttribute('data-e')); }; });
-    $('bNuevo').onclick = function () { modalEvento(null); };
+    $('bNuevo').onclick = function () { location.href = 'eventos.html?nuevo=1'; };
   }).catch(falla);
 }
 // App del evento (timing, tareas, remitos, sobrantes, asistencia): link para el staff, PIN de respaldo y si ya se usa acá o sigue la planilla

@@ -248,7 +248,7 @@ function inicio() {
     $('vista').innerHTML = h;
     if ($('equipo')) rpc('admin_equipo').then(pintarEquipo).catch(falla);
     document.querySelectorAll('[data-e]').forEach(function (x) { x.onclick = function () { abrirEvento(x.getAttribute('data-e')); }; });
-    if ($('bNuevo')) $('bNuevo').onclick = modalNuevo;
+    if ($('bNuevo')) $('bNuevo').onclick = function () { location.href = 'eventos.html?nuevo=1'; };
   }).catch(falla);
 }
 function modalNuevo() {
