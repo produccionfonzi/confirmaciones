@@ -1475,7 +1475,7 @@ function conteoL(ps) {
   var h = '<div class="bloque" style="margin-top:14px"><table class="pl" style="width:62%"><thead><tr>' + th('Conteo') + th('Cant.', 'c', '60px') + '</tr></thead><tbody>';
   h += f('<b>Invitados totales</b>', '<b>' + ps.length + '</b>', '', sc ? '(incluye ' + sc + ' sin confirmar)' : '');
   if (Object.keys(mom).length > 1 || !mom['']) MOMENTOS.forEach(function (m) { if (mom[m[0]]) h += f('&nbsp;&nbsp;' + E(m[1]) + (comePlato({ momento: m[0] }) ? '' : ' <span class="con">(no cena)</span>'), mom[m[0]]); });
-  h += '<tr class="sep"><td colspan="2"></td></tr>' + f('Menús (cubiertos a cobrar)', M.n, 'tot', '— solo los que cenan');
+  h += '<tr class="sep"><td colspan="2"></td></tr>' + f('Cantidad de cubiertos', M.n, 'tot');
   if (M.ad) h += f('&nbsp;&nbsp;Menú adulto', M.ad); if (M.inf) h += f('&nbsp;&nbsp;Menú infantil', M.inf);
   if (M.sin) h += f('&nbsp;&nbsp;Menores sin categoría', M.sin, '', '(definir si es adulto o infantil)');
   Object.keys(M.esp).sort(function (a, b) { return M.esp[b].n - M.esp[a].n || a.localeCompare(b, 'es'); }).forEach(function (k) { var e = M.esp[k]; h += f('&nbsp;&nbsp;' + E(k), e.n, '', e.men ? '(' + e.men + (e.men === 1 ? ' menor)' : ' menores)') : ''); });
