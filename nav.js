@@ -20,7 +20,7 @@
   // v0.44: arquitectura nueva. Fonzi: Inicio · Eventos · Equipo · Plata · Directorio (y lo personal a la derecha). Staff: Mi Fonzi · App del evento · Puerta.
   // [link, texto, quién: 0 todos · 1 Fonzi · 2 dueños · 3 solo staff, páginas que cuentan como esa sección]
   var APPS = [['inicio.html', 'Inicio', 1, ['inicio.html']], ['eventos.html', 'Eventos', 1, ['eventos.html', 'ev.html', 'reporte.html']], ['equipo.html', 'Equipo', 1, ['equipo.html', 'staff.html']],
-    ['plata.html', 'Plata', 1, ['plata.html', 'cuenta.html']], ['directorio.html', 'Directorio', 1, ['directorio.html', 'proveedores.html', 'valija.html']],
+    ['plata.html', 'Plata', 1, ['plata.html', 'cuenta.html', 'gastos-hist.html']], ['directorio.html', 'Directorio', 1, ['directorio.html', 'proveedores.html', 'valija.html']],
     ['mi.html', 'Mi Fonzi', 3, ['mi.html']], ['evento.html', 'App del evento', 3, ['evento.html']], ['acreditar.html', 'Puerta', 3, ['acreditar.html']]];
   var MIO = [['mi.html', 'Mi Fonzi', 1]];
   APPS.forEach(function (a) { if (a[3].indexOf(aqui) >= 0) aquiV = a[0]; });
