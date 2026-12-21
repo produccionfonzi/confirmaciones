@@ -20,7 +20,7 @@
   // v0.44: arquitectura nueva. Fonzi: Inicio · Eventos · Equipo · Plata · Directorio (y lo personal a la derecha). Staff: Mi Fonzi · App del evento · Puerta.
   // [link, texto, quién: 0 todos · 1 Fonzi · 2 dueños · 3 solo staff, páginas que cuentan como esa sección]
   var APPS = [['inicio.html', 'Inicio', 1, ['inicio.html']], ['eventos.html', 'Eventos', 1, ['eventos.html', 'ev.html', 'reporte.html']], ['equipo.html', 'Equipo', 1, ['equipo.html', 'staff.html']],
-    ['plata.html', 'Plata', 1, ['plata.html', 'cuenta.html', 'gastos-hist.html']], ['directorio.html', 'Directorio', 1, ['directorio.html', 'proveedores.html', 'valija.html']],
+    ['plata.html', 'Cuentas', 1, ['plata.html', 'cuenta.html', 'gastos-hist.html', 'buscar.html']], ['directorio.html', 'Directorio', 1, ['directorio.html', 'proveedores.html', 'valija.html']],
     ['mi.html', 'Mi Fonzi', 3, ['mi.html']], ['evento.html', 'App del evento', 3, ['evento.html']], ['acreditar.html', 'Puerta', 3, ['acreditar.html']]];
   var MIO = [['mi.html', 'Mi Fonzi', 1]];
   APPS.forEach(function (a) { if (a[3].indexOf(aqui) >= 0) aquiV = a[0]; });
@@ -61,6 +61,16 @@
     '#fzNav .fzI{margin-left:auto;background:#B8935A;color:#0E0E10;border:0;font:inherit;padding:5px 11px;border-radius:99px;cursor:pointer;white-space:nowrap}#fzNav .fzOc{display:none}' +
     '#fzAyuda{position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:100;display:flex;align-items:flex-end;justify-content:center;font:15px Inter,system-ui,sans-serif}' +
     '#fzAyuda .in{background:#fff;color:#1C1C1E;border-radius:18px 18px 0 0;padding:18px 18px max(18px,env(safe-area-inset-bottom));max-width:520px;width:100%;line-height:1.5}#fzAyuda ol{padding-left:20px}' +
+    '#fzNav .fzB{margin-left:12px;background:#2A2A2E;color:#E5E5EA;border:0;font:inherit;padding:5px 11px;border-radius:99px;cursor:pointer;white-space:nowrap}#fzNav .fzB .k{opacity:.55;font-size:11px;margin-left:4px}' +
+    '#fzBusO{position:fixed;inset:0;background:rgba(14,14,16,.45);z-index:200;display:flex;justify-content:center;align-items:flex-start;padding:8vh 12px 12px;font:15px Inter,system-ui,sans-serif}' +
+    '#fzBusO .bx{background:#fff;color:#1C1C1E;width:100%;max-width:680px;border-radius:18px;box-shadow:0 20px 60px rgba(0,0,0,.3);overflow:hidden;display:flex;flex-direction:column;max-height:80vh}' +
+    '#fzBusO .bi{display:flex;align-items:center;gap:10px;padding:14px 16px;border-bottom:1px solid #EFECE6}#fzBusO .bi input{flex:1;border:0;outline:0;font:inherit;font-size:18px;background:transparent;padding:0}' +
+    '#fzBusO .k{font-size:11px;color:#8E8E93;border:1px solid #DDD;border-radius:6px;padding:1px 6px}#fzBusO .br{overflow:auto;padding:6px 8px 10px}' +
+    '#fzBusO .bg{font-size:11.5px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;color:#8E8E93;padding:10px 8px 4px}#fzBusO .bv{padding:16px 10px;color:#64646A}' +
+    '#fzBusO a.it{display:flex;flex-direction:column;padding:8px 10px;border-radius:10px;color:inherit;text-decoration:none}#fzBusO a.it span{font-size:13px;color:#64646A}#fzBusO a.it.on,#fzBusO a.it:hover{background:#F6F1E8}' +
+    '#fzBusO .bev{border:1px solid #EFECE6;border-radius:12px;margin:4px 0 8px;padding:2px}#fzBusO .bev .tabs{display:flex;flex-wrap:wrap;gap:4px;padding:2px 8px 8px}' +
+    '#fzBusO .bev .tabs a.it{display:inline-block;padding:4px 10px;border:1px solid #E5E1DA;border-radius:99px;font-size:13px}#fzBusO .bev .tabs a.it.on,#fzBusO .bev .tabs a.it:hover{background:#1C1C1E;color:#fff;border-color:#1C1C1E}' +
+    '#fzBusO .bf{font-size:12px;color:#8E8E93;padding:8px 16px;border-top:1px solid #EFECE6}@media(max-width:700px){#fzNav .fzB .k{display:none}}' +
     '#fzAyuda button{width:100%;padding:12px;border-radius:12px;border:0;background:#1C1C1E;color:#fff;font:inherit;font-weight:700}';
   document.head.appendChild(css);
   function quitar() { var x = document.getElementById('fzNav'); if (x) x.remove(); }
@@ -72,10 +82,12 @@
     var mio = r.admin ? MIO.filter(ver) : [];
     d.innerHTML = '<div class="w"><b>FONZI</b>' + APPS.filter(ver).map(lnk).join('') +
       (mio.length ? '<span class="fzYo"><span><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" style="vertical-align:-2px;margin-right:4px"><circle cx="12" cy="8" r="3.6"/><path d="M5 20c.8-3.8 3.6-6 7-6s6.2 2.2 7 6"/></svg>' + String(r.nombre || 'Yo').split(' ')[0].replace(/[<>&"]/g, '') + '</span>' + mio.map(lnk).join('') + '</span>' : '') +
+      (r.admin ? '<button type="button" id="fzBus" class="fzB" title="Buscar (⌘K)"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="vertical-align:-2px;margin-right:5px"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>Buscar <span class="k">⌘K</span></button>' : '') +
       (instalada ? '' : '<button type="button" id="fzInst" class="fzI' + (instalar || ios ? '' : ' fzOc') + '">📲 Instalar app</button>') + '</div>';
     document.body.insertBefore(d, document.body.firstChild);
     window.fzNavMarcar = function (href) { aquiV = href; d.querySelectorAll('a').forEach(function (x) { x.classList.toggle('on', x.getAttribute('href') === href); }); };
     try { botonAvisos(d); } catch (x) {}
+    var bb = document.getElementById('fzBus'); if (bb) bb.onclick = function () { abrirBus(''); };
     var bi = document.getElementById('fzInst');
     if (bi) bi.onclick = function () { if (instalar) { instalar.prompt(); instalar.userChoice.then(function () { instalar = null; }); } else ayudaIos(); };
   }
@@ -100,12 +112,75 @@
     b.onclick = function () { b.disabled = true; Notification.requestPermission().then(function (p) { if (p !== 'granted') { b.remove(); alert('Sin permiso no te pueden llegar los avisos. Se cambia en Ajustes del celular → Notificaciones.'); return; }
       return suscribir(true).then(function () { b.remove(); alert('Listo: los avisos de Fonzi te llegan a este celular. Te mandamos uno de prueba.'); }); }).catch(function (e) { b.disabled = false; alert('No se pudo activar: ' + e.message); }); };
   }
+  /* v0.56: buscador general (⌘K). Eventos con acceso directo a cada pestaña, personas, proveedores, invitados y pantallas. */
+  var PEST = [['resumen', 'Resumen', 'resumen ficha datos'], ['equipo', 'Equipo', 'equipo staff convocatoria convocatorias'], ['invitados', 'Invitados', 'invitados lista mesas confirmaciones rsvp'],
+    ['tareas', 'Timing y tareas', 'timing tareas cronograma horarios encargados'], ['logistica', 'Logística', 'logistica valija remito remitos plano proveedores handies merienda'],
+    ['plata', 'Cuentas', 'cuentas plata gastos balance pagos honorarios seguro'], ['puerta', 'Puerta', 'puerta acreditacion acreditar qr'], ['reporte', 'Reporte', 'reporte cierre calificaciones'], ['dia', 'Modo día', 'dia app modo']];
+  var PANT = [['Inicio', 'inicio.html', 'inicio home'], ['Eventos', 'eventos.html', 'eventos lista'], ['Nuevo evento', 'eventos.html?nuevo=1', 'nuevo crear evento'],
+    ['Staff', 'equipo.html?t=staff', 'staff equipo personas'], ['Convocatorias', 'equipo.html?t=conv', 'convocatorias convocar'], ['Pagos al equipo', 'plata.html?t=pagos', 'pagos equipo honorarios reintegros cuentas plata'],
+    ['Facturas', 'plata.html?t=facturas', 'facturas'], ['Histórico de gastos', 'plata.html?t=gastos', 'historico gastos metricas promedio'], ['Mi cuenta', 'plata.html?t=cuenta', 'mi cuenta horas cobros', 2],
+    ['Buscador de cuentas', 'plata.html?t=buscar', 'buscador cuentas'], ['Proveedores', 'directorio.html?t=proveedores', 'proveedores directorio salones'], ['Mapa', 'directorio.html?t=mapa', 'mapa salones'],
+    ['Valija (stock)', 'directorio.html?t=valija', 'valija stock'], ['Mi Fonzi', 'mi.html', 'mi fonzi']];
+  var sinAc = function (t) { return String(t || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, ''); };
+  var escN = function (t) { return String(t == null ? '' : t).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); };
+  var YO = null, busT = null, busSel = 0, busItems = [];
+  function irA(u) { try { window.top.location.href = u; } catch (x) { location.href = u; } }
+  function urlEv(id, rsvp, k) { if (k === 'dia') return 'evento.html?e=' + id; return 'ev.html?e=' + id + (k && k !== 'resumen' ? '&t=' + k : ''); }
+  function abrirBus(q) {
+    if (window.top !== window) { try { if (window.top.fzBuscar) return window.top.fzBuscar(q); } catch (x) {} }
+    var o = document.getElementById('fzBusO'); if (o) { o.querySelector('input').focus(); return; }
+    o = document.createElement('div'); o.id = 'fzBusO';
+    o.innerHTML = '<div class="bx"><div class="bi"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg><input placeholder="Buscá un evento, una persona, un proveedor… (ej. tux cuentas)" autocomplete="off"><span class="k">esc</span></div><div class="br"></div>' +
+      '<div class="bf">↑↓ para moverte · Enter para abrir · sumá una palabra como <b>cuentas</b>, <b>invitados</b> o <b>timing</b> para ir directo a esa parte</div></div>';
+    document.body.appendChild(o);
+    var inp = o.querySelector('input'); inp.value = q || '';
+    o.onclick = function (e) { if (e.target === o) cerrarBus(); };
+    inp.oninput = function () { clearTimeout(busT); busT = setTimeout(function () { buscarBus(inp.value); }, 220); };
+    inp.onkeydown = function (e) {
+      if (e.key === 'Escape') { cerrarBus(); return; }
+      if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); busSel = Math.max(0, Math.min(busItems.length - 1, busSel + (e.key === 'ArrowDown' ? 1 : -1))); marcarBus(); return; }
+      if (e.key === 'Enter' && busItems[busSel]) { e.preventDefault(); irA(busItems[busSel]); }
+    };
+    setTimeout(function () { inp.focus(); }, 0); buscarBus(inp.value);
+  }
+  window.fzBuscar = abrirBus;
+  function cerrarBus() { var o = document.getElementById('fzBusO'); if (o) o.remove(); }
+  function marcarBus() { var o = document.getElementById('fzBusO'); if (!o) return; o.querySelectorAll('[data-bi]').forEach(function (a) { var on = +a.getAttribute('data-bi') === busSel; a.classList.toggle('on', on); if (on) a.scrollIntoView({ block: 'nearest' }); }); }
+  function buscarBus(q) {
+    var o = document.getElementById('fzBusO'); if (!o) return; var br = o.querySelector('.br');
+    var tk = sinAc(q).split(/\s+/).filter(function (w) { return w.length >= 2; });
+    var kw = null, resto = tk.filter(function (w) { var p = PEST.filter(function (x) { return (' ' + x[2] + ' ').indexOf(' ' + w) >= 0 && w.length >= 3; })[0]; if (p && !kw) { kw = p[0]; return false; } return true; });
+    var pant = PANT.filter(function (p) { return (!p[3] || (YO && YO.duenio)) && tk.length && tk.every(function (w) { return sinAc(p[0] + ' ' + p[2]).indexOf(w) >= 0; }); });
+    var pinta = function (R) {
+      busItems = []; var h = '', n = 0, add = function (url, html) { busItems.push(url); return '<a href="' + escN(url) + '" data-bi="' + (n++) + '" class="it">' + html + '</a>'; };
+      var ev = R.filter(function (x) { return x.tipo === 'Evento'; });
+      if (ev.length) h += '<div class="bg">Eventos</div>' + ev.map(function (e) {
+        return '<div class="bev">' + add(urlEv(e.id, e.rsvp, kw), '<b>' + escN(e.txt) + '</b><span>' + escN(e.det || '') + (kw ? ' → ' + PEST.filter(function (p) { return p[0] === kw; })[0][1] : '') + '</span>') +
+          '<div class="tabs">' + PEST.filter(function (p) { return (p[0] !== 'invitados' && p[0] !== 'puerta') || e.rsvp; }).map(function (p) { return add(urlEv(e.id, e.rsvp, p[0]), escN(p[1])); }).join('') + '</div></div>'; }).join('');
+      var grupos = [['Persona', 'Personas', function (x) { return 'equipo.html?t=staff&p=' + encodeURIComponent(x.id); }], ['Proveedor', 'Proveedores', function (x) { return 'directorio.html?t=proveedores&p=' + x.id; }],
+        ['Invitado', 'Invitados', function (x) { return x.id ? 'ev.html?e=' + x.id + '&t=invitados' : 'panel.html?e=' + x.rsvp; }]];
+      grupos.forEach(function (g) { var L = R.filter(function (x) { return x.tipo === g[0]; }); if (!L.length) return;
+        h += '<div class="bg">' + g[1] + '</div>' + L.map(function (x) { return add(g[2](x), '<b>' + escN(x.txt) + '</b><span>' + escN(x.det || '') + '</span>') + (g[0] === 'Persona' ? '' : ''); }).join(''); });
+      if (pant.length) h += '<div class="bg">Pantallas</div>' + pant.map(function (p) { return add(p[1], '<b>' + escN(p[0]) + '</b>'); }).join('');
+      if (q.trim().length >= 2) h += '<div class="bg">Cuentas</div>' + add('plata.html?t=buscar&q=' + encodeURIComponent(q.trim()), '<b>Buscar «' + escN(q.trim()) + '» en gastos, honorarios y pagos</b><span>Cuentas → Buscador</span>');
+      if (!h) h = '<div class="bv">' + (q.trim() ? 'Buscando…' : 'Escribí el nombre de un evento, una persona o un proveedor. O una pantalla: <b>pagos</b>, <b>valija</b>, <b>mi cuenta</b>…') + '</div>';
+      br.innerHTML = h; busSel = 0; marcarBus();
+    };
+    if (!resto.length) { pinta([]); return; }
+    pinta([]);
+    sb.rpc('ops_buscar_todo', { p_q: resto.join(' ') }).then(function (r) { var o2 = document.getElementById('fzBusO'); if (!o2 || o2.querySelector('input').value !== q) return; pinta(r.error ? [] : (r.data || [])); });
+  }
+  document.addEventListener('keydown', function (e) {
+    if (!ADM) return;
+    if ((e.metaKey || e.ctrlKey) && (e.key === 'k' || e.key === 'K')) { e.preventDefault(); abrirBus(''); return; }
+    if (e.key === '/' && !/input|textarea|select/i.test((e.target.tagName || '')) && !e.target.isContentEditable) { e.preventDefault(); abrirBus(''); }
+  });
   function cargar() {
     sb.auth.getSession().then(function (s) {
       var tok = s.data && s.data.session ? s.data.session.access_token : '';
       if (!tok) { ultimo = ''; return quitar(); }
       if (tok === ultimo) return; ultimo = tok;
-      sb.rpc('yo_nav').then(function (r) { pintar(r.error ? null : r.data); });
+      sb.rpc('yo_nav').then(function (r) { YO = r.error ? null : r.data; pintar(YO); if (YO && YO.admin) ADM = true; });
     });
   }
   sb.auth.onAuthStateChange(function () { setTimeout(cargar, 0); });

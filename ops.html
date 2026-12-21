@@ -59,6 +59,7 @@
   .cvT td.cvC { text-align: center; cursor: pointer; padding: 4px; min-width: 58px; } .cvT td.cvC b { display: block; font-size: 15px; } .cvT td.cvC small { font-size: 10.5px; color: var(--ok); }
   .cvT td.cvC.ok { background: #EEF8F1; color: var(--ok); } .cvT td.cvC.av { background: #FFF6E3; color: var(--av); } .cvT td.cvC.mal { background: #FCEFED; color: var(--mal); } .cvT td.cvC:empty { cursor: default; }
   @media (max-width: 700px) { main { padding: 16px 12px 70px; } .hw { padding: 10px 12px; } }
+.bal4{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:10px}.bal4>div{border:1px solid var(--line,#E5E1DA);border-radius:12px;padding:10px 12px;display:flex;flex-direction:column;gap:1px}.bal4 span,.bal4 small{font-size:12.5px;color:#64646A}.bal4 b{font-size:19px}.bal4 .tot{border:2px solid #5F8571}@media(max-width:700px){.bal4{grid-template-columns:1fr 1fr}}
 </style>
 </head>
 <body>
@@ -286,6 +287,7 @@ function pintarEvento() {
   $('volver').onclick = function (x) { x.preventDefault(); ir('eventos'); };
   $('bDat').onclick = function () { modalEvento(e); };
   $('bApp').onclick = function () { modalApp(e); };
+  if (FZ_EMB) { $('bDat').style.display = 'none'; if (S.tab === 'gastos') $('bApp').style.display = 'none'; }   // en la ficha nueva: los datos están en "Editar datos" arriba
   document.querySelectorAll('[data-t]').forEach(function (b) { b.onclick = function () { if (S.sucio && !confirm('Hay cambios sin guardar en la previa. ¿Salir igual?')) return; S.sucio = false; S.tab = b.getAttribute('data-t'); pintarEvento(); }; });
   if (S.tab === 'dispo') tabDispo(); else if (S.tab === 'gastos') tabGastos(); else tabPrevia();
   fichaResumen(e);
@@ -451,10 +453,11 @@ function tabDispo() {
 }
 function tabGastos() {
   var gs = S.ev.gastos, tot = gs.reduce(function (a, g) { return a + (+g.monto || 0); }, 0), bloq = fuentePlanilla(), EG = { Pendiente: 'av', Pagado: 'ok', 'Pago directo': 'az' };
-  $('tab').innerHTML = '<div class="fila entre"><span class="ayuda">' + (bloq ? 'Mientras convivan, los gastos se cargan en la app de Gastos (o el staff desde Mi Fonzi).' : 'Pendiente = hay que reintegrarlo · Pago directo = lo pagó la caja de Fonzi.') + '</span><span class="fila"><button class="btn sec" id="gSe"' + (bloq ? ' disabled' : '') + '>' + ico('doc', 16) + ' Seguro</button><button class="btn" id="gNu"' + (bloq ? ' disabled' : '') + '>+ Gasto</button></span></div>' +
+  $('tab').innerHTML = '<div id="balEv"></div><div class="fila entre"><span class="ayuda">' + (bloq ? 'Mientras convivan, los gastos se cargan en la app de Gastos (o el staff desde Mi Fonzi).' : 'Pendiente = hay que reintegrarlo · Pago directo = lo pagó la caja de Fonzi.') + '</span><span class="fila"><button class="btn sec" id="gSe"' + (bloq ? ' disabled' : '') + '>' + ico('doc', 16) + ' Seguro</button><button class="btn" id="gNu"' + (bloq ? ' disabled' : '') + '>+ Gasto</button></span></div>' +
     (gs.length ? '<div class="tabla"><table><thead><tr><th>Fecha</th><th>Concepto</th><th>Categoría</th><th>Pagó</th><th class="num">Monto</th><th>Estado</th><th>Ticket</th></tr></thead><tbody>' + gs.map(function (g, i) {
     return '<tr class="' + (bloq ? '' : 'click') + '" data-gi="' + i + '"><td>' + fCorta(g.fecha) + '</td><td>' + esc(g.concepto) + (g.obs ? '<div class="ayuda">' + esc(g.obs) + '</div>' : '') + '</td><td>' + esc(g.categoria) + '</td><td>' + esc(g.quien_pago) + '</td><td class="num">' + plata(g.monto) + '</td><td><span class="chip ' + (EG[g.estado] || '') + '">' + esc(g.estado) + '</span></td><td>' + (g.link ? '<a href="' + esc(g.link) + '" target="_blank" rel="noopener">ver ↗</a>' : '') + '</td></tr>'; }).join('') +
     '</tbody><tfoot><tr><td colspan="4"><b>Total</b></td><td class="num"><b>' + plata(tot) + '</b></td><td colspan="2"></td></tr></tfoot></table></div>' : '<div class="card vacio">Todavía no hay gastos cargados para este evento.</div>');
+  balanceEv();
   if (bloq) return;
   $('gNu').onclick = function () { gastoModal({ fecha: hoyIso(), estado: 'Pago directo', evento: S.ev.evento.nombre }); };
   // v0.40: el seguro del evento (archivo + monto + quién lo pagó) queda como gasto del evento
@@ -462,6 +465,22 @@ function tabGastos() {
     gastoModal(ya || { fecha: hoyIso(), estado: 'Pago directo', evento: S.ev.evento.nombre, concepto: 'Seguro', categoria: 'Seguros', seguro: true }); };
   if (window.SEG_AUTO && $('gSe') && !$('gSe').disabled) { window.SEG_AUTO = false; $('gSe').click(); }
   document.querySelectorAll('[data-gi]').forEach(function (t) { t.onclick = function (e) { if (e.target.closest('a')) return; gastoModal(gs[+t.getAttribute('data-gi')]); }; });
+}
+// v0.56: el balance del evento arriba de los gastos (honorarios del equipo + gastos = lo que salió)
+var BAL_AB = false;
+function balanceEv() {
+  var el = $('balEv'); if (!el) return;
+  rpc('ev_balance', { p_evento: S.ev.evento.id }).then(function (B) {
+    var sm = function (l, k) { return l.reduce(function (a, x) { return a + (+x[k] || 0); }, 0); };
+    var hT = sm(B.honorarios, 'total'), hP = sm(B.honorarios, 'pagado'), gT = sm(B.gastos, 'monto'), gR = sm(B.gastos.filter(function (g) { return g.estado === 'Pendiente'; }), 'monto');
+    el.innerHTML = '<div class="card" style="margin-bottom:12px"><div class="fila entre"><b style="font-size:16px">Balance del evento</b><span class="fila"><button class="btn sec peq" id="balH">' + (BAL_AB ? 'Ocultar honorarios' : 'Ver honorarios') + '</button><a class="btn sec peq" href="reporte.html?e=' + S.ev.evento.id + '">Reporte completo</a></span></div>' +
+      '<div class="bal4"><div><span>Honorarios del equipo</span><b>' + plata(hT) + '</b><small>' + (hT - hP > 0.5 ? 'falta pagar ' + plata(hT - hP) : 'todo pagado') + '</small></div>' +
+      '<div><span>Gastos</span><b>' + plata(gT) + '</b><small>' + (gR > 0.5 ? plata(gR) + ' a reintegrar' : 'nada a reintegrar') + '</small></div>' +
+      '<div class="tot"><span>Total que salió</span><b>' + plata(hT + gT) + '</b><small>' + B.honorarios.length + ' personas · ' + B.gastos.length + ' gastos</small></div>' +
+      '<div><span>Falta pagar</span><b>' + plata(hT - hP + gR) + '</b><small>honorarios + reintegros</small></div></div>' +
+      (BAL_AB ? '<table style="margin-top:8px"><tbody>' + B.honorarios.map(function (x) { return '<tr><td>' + esc(x.persona) + ' <span class="ayuda">' + esc(x.puesto || '') + '</span></td><td class="num">' + plata(x.total) + '</td><td>' + (+x.pagado >= +x.total - 0.5 ? '<span class="chip ok">pagado</span>' : '<span class="chip av">falta ' + plata(x.total - x.pagado) + '</span>') + '</td></tr>'; }).join('') + '</tbody></table>' : '') + '</div>';
+    $('balH').onclick = function () { BAL_AB = !BAL_AB; balanceEv(); };
+  }).catch(function () { el.innerHTML = ''; });
 }
 function gastoModal(g) {
   var c = cfg(), eq = S.ev.equipo || [];

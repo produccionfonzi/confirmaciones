@@ -20,7 +20,7 @@
 <script>
 window.FZ_PAGE = { titulo: 'Equipo', soloFonzi: true, arrancar: function () { $('app').classList.remove('oculto');
   fzHub({ el: $('hub'), def: 'staff', tabs: [
-    { k: 'staff', t: 'Staff e historial', ico: 'gente', src: function () { return 'staff.html'; } },
+    { k: 'staff', t: 'Staff e historial', ico: 'gente', src: function () { var p = new URLSearchParams(location.search).get('p'); return 'staff.html' + (p ? '?p=' + encodeURIComponent(p) : ''); } },
     { k: 'conv', t: 'Convocatorias del año', ico: 'cal', src: function () { return 'ops.html?v=conv'; } },
     { k: 'datos', t: 'Datos y accesos', ico: 'persona', src: function () { return 'ops.html?v=equipo'; } }] }); } };
 </script>

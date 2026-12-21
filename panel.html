@@ -164,7 +164,9 @@ function cerrar() { $('velo').classList.add('oculto'); $('modal').innerHTML = ''
 $('velo').onclick = function (e) { if (e.target === $('velo')) cerrar(); };
 var MESES = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
 function fCorta(iso) { if (!iso) return 'sin fecha'; var p = String(iso).slice(0, 10).split('-'); return +p[2] + ' ' + MESES[+p[1] - 1] + ' ' + p[0]; }
-function linkDe(g) { return location.href.replace(/[^\/]*(\?.*)?(#.*)?$/, '') + '#' + (g.corto || g.token); }
+// v0.57: las invitaciones salen siempre con rsvp.fonzievents.com (la plataforma de Fonzi está en app.fonzievents.com)
+var BASE_INV = /(^|\.)fonzievents\.com$/.test(location.hostname) ? 'https://rsvp.fonzievents.com/' : location.href.replace(/[^\/]*(\?.*)?(#.*)?$/, '');
+function linkDe(g) { return BASE_INV + '#' + (g.corto || g.token); }
 function linkCliente(e) { return location.origin + location.pathname.replace(/[^\/]*$/, '') + 'panel.html#c=' + e.cliente_token; }
 function copiar(t) { (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(function () { toast('✓ Link copiado'); }).catch(function () { prompt('Copiá el link:', t); }); }
 

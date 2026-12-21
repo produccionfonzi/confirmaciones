@@ -29,6 +29,7 @@ if (new URLSearchParams(location.search).get('nuevo') === '1') setTimeout(functi
 function tono(e) { var t = (e.tipo || '') + ' ' + e.nombre; return /boda|casamiento/i.test(t) ? 'ciruela' : /xv|15|quince|bat|bar mitz/i.test(t) ? 'terracota' : /corpo|empresa/i.test(t) ? 'pizarra' : 'oro'; }
 function pintar() { var h = hoyIso(), q = $('q').value.toLowerCase().trim();
   var X = L.filter(function (e) { var f = String(e.fecha || '').slice(0, 10); return (F === 'todos' || (F === 'prox' && (!f || f >= h)) || (F === 'pas' && f && f < h) || (F === 'abiertos' && !e.cerrado)) && (!q || (e.nombre + ' ' + (e.salon || '')).toLowerCase().indexOf(q) >= 0); });
+  if (F === 'prox' && !X.length && !q && !pintar.auto && L.some(function (e) { return !e.cerrado; })) { pintar.auto = true; F = 'abiertos'; document.querySelectorAll('[data-f]').forEach(function (b) { b.classList.toggle('on', b.getAttribute('data-f') === F); }); return pintar(); }   // sin próximos: mostrar los que faltan cerrar
   if (F === 'prox') X = X.slice().reverse();
   $('lista').innerHTML = X.length ? X.map(function (e) { var d = dias(e.fecha);
     return '<a class="card tono" style="--t:' + TONOS[tono(e)] + ';text-decoration:none;color:inherit" href="ev.html?e=' + e.id + '"><div class="fila entre"><span class="ayuda" style="font-weight:700">' + (d == null ? 'Sin fecha' : d === 0 ? 'HOY' : d === 1 ? 'Mañana' : d > 0 ? 'En ' + d + ' días' : fLarga(e.fecha)) + (d != null && d >= 0 ? ' · ' + fDia(e.fecha) : '') + '</span>' + (e.tipo ? '<span class="chip">' + esc(e.tipo) + '</span>' : '') + '</div>' +

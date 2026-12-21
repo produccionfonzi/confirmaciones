@@ -97,13 +97,9 @@ function bandeja() {
     B.querySelectorAll('[data-foto]').forEach(function (a) { a.onclick = function (e) { e.preventDefault(); rpc('ev_foto_incidente', { p_id: a.getAttribute('data-foto') }).then(function (f) { modal('<button class="x">×</button><img src="' + esc(f) + '" style="width:100%;border-radius:12px">'); }); }; });
   }).catch(function (e) { B.innerHTML = '<div class="aviso mal">' + esc(e.message) + '</div>'; });
 }
-var tq;
-$('q').oninput = function () { var v = this.value.trim(); clearTimeout(tq); if (v.length < 2) { $('res').classList.add('oculto'); return; }
-  tq = setTimeout(function () { rpc('ops_buscar', { p_q: v }).then(function (r) {
-    var link = function (x) { return x.tipo === 'Evento' ? 'ev.html?e=' + x.id : x.tipo === 'Staff' ? 'staff.html?p=' + encodeURIComponent(x.id) : x.tipo === 'Proveedor' ? 'directorio.html?t=proveedores&p=' + x.id : 'ev.html?r=' + x.id + '&t=invitados'; };
-    $('res').innerHTML = r.length ? r.map(function (x) { return '<a href="' + link(x) + '"><span class="chip">' + x.tipo + '</span><b>' + esc(x.txt) + '</b><span class="ayuda">' + esc(x.det) + '</span></a>'; }).join('') : '<div class="ayuda" style="padding:12px">No encontré nada.</div>';
-    $('res').classList.remove('oculto'); }).catch(function () {}); }, 250); };
-document.addEventListener('click', function (e) { if (!e.target.closest('#res') && e.target !== $('q')) $('res').classList.add('oculto'); });
+// El buscador de Inicio abre el buscador general (el mismo de ⌘K)
+$('q').readOnly = true; $('q').placeholder = 'Buscar evento, persona, proveedor o invitado  (⌘K)';
+$('q').onclick = $('q').onfocus = function () { this.blur(); if (window.fzBuscar) window.fzBuscar(''); };
 $('anio').ontoggle = function () { if (!this.open || $('anioC').dataset.ok) return; var a = new Date().getFullYear(); cargando('anioC');
   rpc('ops_anio', { p_anio: a }).then(function (x) { $('anioC').dataset.ok = 1; var mx = Math.max.apply(null, x.por_mes.concat([1]));
     $('anioC').innerHTML = '<div class="nums" style="margin-top:10px"><div><b>' + x.eventos + '</b><span>eventos en ' + a + '</span></div><div><b>' + (+x.invitados).toLocaleString('es-AR') + '</b><span>invitados que ingresaron</span></div>' +
