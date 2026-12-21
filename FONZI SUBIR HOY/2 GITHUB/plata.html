@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8"><link rel="icon" type="image/png" href="favicon.png"><link rel="apple-touch-icon" href="icono.png"><link rel="manifest" href="manifest.webmanifest">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="robots" content="noindex, nofollow"><meta name="theme-color" content="#1C1C1E">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Fonzi">
+<title>Cuentas · Fonzi</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+</head>
+<body>
+<div id="app" class="oculto">
+  <div class="fzTop"><div class="w"><h1>Cuentas</h1><span class="ayuda">Buscador, pagos al equipo, facturas, gastos y tu cuenta, todo junto.</span></div></div>
+  <div id="hub"></div>
+</div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script src="config.js"></script>
+<script src="iconos.js"></script>
+<script src="fz.js"></script>
+<script src="hub.js"></script>
+<script>
+window.FZ_PAGE = { titulo: 'Cuentas', soloFonzi: true, arrancar: function (y) { $('app').classList.remove('oculto');
+  fzHub({ el: $('hub'), def: 'pagos', tabs: [
+    { k: 'buscar', t: 'Buscador', ico: 'buscar', src: function () { var q = new URLSearchParams(location.search).get('q'); return 'buscar.html' + (q ? '?q=' + encodeURIComponent(q) : ''); } },
+    { k: 'pagos', t: 'Pagos al equipo', ico: 'plata', src: function () { return 'ops.html?v=pagos'; } },
+    { k: 'facturas', t: 'Facturas', ico: 'doc', src: function () { return 'ops.html?v=facturas'; } },
+    { k: 'gastos', t: 'Histórico de gastos', ico: 'grafico', src: function () { return 'gastos-hist.html'; } },
+    { k: 'cuenta', t: 'Mi cuenta (horas y cobros)', ico: 'persona', oculto: !y.duenio, src: function () { return 'cuenta.html'; } }] }); } };
+</script>
+<script src="nav.js"></script>
+</body>
+</html>

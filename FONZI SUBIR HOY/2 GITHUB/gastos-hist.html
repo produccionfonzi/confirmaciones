@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8"><link rel="icon" type="image/png" href="favicon.png"><link rel="apple-touch-icon" href="icono.png"><link rel="manifest" href="manifest.webmanifest">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="robots" content="noindex, nofollow"><meta name="theme-color" content="#1C1C1E">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Fonzi">
+<title>Histórico de gastos · Fonzi</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>.kp{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:10px;margin:12px 0}.kp div{background:#fff;border:1px solid var(--line);border-radius:14px;padding:12px 14px}.kp b{display:block;font-size:21px;font-variant-numeric:tabular-nums}.kp span{font-size:12.5px;color:var(--sub)}
+.filt{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.filt select{width:auto}.filt input[type=checkbox]{width:auto}
+.tw{overflow:auto;border:1px solid var(--line);border-radius:14px;background:#fff;max-height:70vh}
+table.h{border-collapse:separate;border-spacing:0;width:100%;font-size:13.5px;font-variant-numeric:tabular-nums}
+table.h th,table.h td{padding:8px 10px;border-bottom:1px solid var(--line2);white-space:nowrap;text-align:right}
+table.h th{position:sticky;top:0;background:#F6F4F0;z-index:2;font-size:12px;color:var(--sub);font-weight:700;cursor:pointer;user-select:none}
+table.h th:first-child,table.h td:first-child{text-align:left;position:sticky;left:0;background:#fff;z-index:1;max-width:240px;overflow:hidden;text-overflow:ellipsis}
+table.h th:first-child{background:#F6F4F0;z-index:3}
+table.h td.tx{text-align:left}table.h tr.ev{cursor:pointer}table.h tr.ev:hover td{background:#FBF8F2}
+table.h tfoot td{font-weight:700;background:#F6F4F0;position:sticky;bottom:0}table.h tfoot tr.pr td{background:#FAF8F4;font-weight:600;bottom:auto}
+td.cero{color:#C9C3B8}td.tot{font-weight:700}tr.det td{background:#FCFBF8;text-align:left;white-space:normal}
+.bar{height:8px;border-radius:5px;background:#EEE9E0;overflow:hidden;min-width:80px}.bar i{display:block;height:100%;background:#B8935A}</style>
+</head>
+<body>
+<div id="app" class="oculto">
+  <div class="fzTop"><div class="w"><div style="flex:1;min-width:200px"><h1>Histórico de gastos</h1><div class="ayuda">Todos los gastos de todos los eventos, en un solo cuadro. Tocá un evento para ver el detalle.</div></div>
+    <button class="btn sec peq" id="bCsv">Descargar (Excel)</button></div></div>
+  <main>
+    <div class="filt"><select id="fA"></select><select id="fT"></select><select id="fV"><option value="ev">Cuadro por evento</option><option value="mes">Cuadro por mes</option><option value="tipo">Cuadro por tipo de evento</option></select>
+      <label style="display:flex;gap:6px;align-items:center;font-size:14px;white-space:nowrap"><input type="checkbox" id="fH" checked> Sumar honorarios del equipo</label></div>
+    <div class="kp" id="kp"></div>
+    <div class="tw" id="tw"></div>
+    <div class="g2" style="margin-top:14px"><section class="card" id="cats"></section><section class="card" id="tipos"></section></div>
+  </main>
+</div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script src="config.js"></script>
+<script src="iconos.js"></script>
+<script src="fz.js"></script>
+<script>
+var H = null, ORD = { k: 'fecha', d: 1 }, ABI = {};
+window.FZ_PAGE = { titulo: 'Histórico de gastos', soloFonzi: true, arrancar: function () { $('app').classList.remove('oculto'); cargando('tw');
+  rpc('ops_gastos_hist').then(function (r) { H = r; armarFiltros(); pintar(); }).catch(function (e) { $('tw').innerHTML = '<div class="aviso mal">' + esc(e.message) + '</div>'; }); } };
+function armarFiltros() {
+  var an = {}, ti = {}; H.eventos.forEach(function (e) { if (e.fecha) an[e.fecha.slice(0, 4)] = 1; ti[e.tipo] = 1; }); H.gastos.forEach(function (g) { if (g.fecha) an[String(g.fecha).slice(0, 4)] = 1; });
+  $('fA').innerHTML = '<option value="">Todos los años</option>' + Object.keys(an).sort().reverse().map(function (a) { return '<option>' + a + '</option>'; }).join('');
+  $('fT').innerHTML = '<option value="">Todos los tipos de evento</option>' + Object.keys(ti).sort().map(function (t) { return '<option>' + esc(t) + '</option>'; }).join('');
+  ['fA', 'fT', 'fV', 'fH'].forEach(function (id) { $(id).onchange = pintar; });
+  $('bCsv').onclick = csv;
+}
+var MES = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
+function datos() {
+  var A = $('fA').value, T = $('fT').value, conH = $('fH').checked, EV = {}, cats = {};
+  H.eventos.forEach(function (e) { EV[e.id] = { id: e.id, nombre: e.nombre, fecha: e.fecha, tipo: e.tipo, inv: +e.invitados || 0, hon: +e.honorarios || 0, c: {}, gas: 0, items: [] }; });
+  var sin = { id: '', nombre: 'Sin evento asignado', fecha: null, tipo: '—', inv: 0, hon: 0, c: {}, gas: 0, items: [] };
+  H.gastos.forEach(function (g) { var e = g.evento_id && EV[g.evento_id] ? EV[g.evento_id] : sin; var m = +g.monto || 0;
+    e.c[g.categoria] = (e.c[g.categoria] || 0) + m; e.gas += m; e.items.push(g); cats[g.categoria] = 1; });
+  var filas = Object.keys(EV).map(function (k) { return EV[k]; }).concat(sin.items.length ? [sin] : []).filter(function (e) {
+    var f = e.fecha || (e.items[0] && String(e.items[0].fecha)) || ''; if (A && f.slice(0, 4) !== A) return false; if (T && e.tipo !== T) return false; return e.gas > 0 || (conH && e.hon > 0); });
+  filas.forEach(function (e) { e.tot = e.gas + (conH ? e.hon : 0); e.pi = e.inv ? e.tot / e.inv : null; });
+  var C = Object.keys(cats).sort(function (a, b) { return tot(filas, b) - tot(filas, a); }).filter(function (c) { return tot(filas, c) > 0; });
+  return { filas: filas, C: C, conH: conH };
+}
+function tot(filas, c) { return filas.reduce(function (a, e) { return a + (e.c[c] || 0); }, 0); }
+function agrupar(d, por) {
+  var G = {}; d.filas.forEach(function (e) { var k = por === 'mes' ? (e.fecha ? e.fecha.slice(0, 7) : 'Sin fecha') : e.tipo;
+    var g = G[k] = G[k] || { id: 'g' + k, nombre: por === 'mes' ? (e.fecha ? MES[+k.slice(5) - 1] + ' ' + k.slice(0, 4) : 'Sin fecha') : k, fecha: k, tipo: '', inv: 0, hon: 0, c: {}, gas: 0, tot: 0, n: 0, items: [] };
+    g.n++; g.inv += e.inv; if (e.inv) g.tinv = (g.tinv || 0) + e.tot; g.hon += e.hon; g.gas += e.gas; g.tot += e.tot; Object.keys(e.c).forEach(function (c) { g.c[c] = (g.c[c] || 0) + e.c[c]; }); g.items = g.items.concat(e.items); });
+  return Object.keys(G).map(function (k) { var g = G[k]; g.pi = g.inv ? (g.tinv || 0) / g.inv : null; return g; });
+}
+function pintar() {
+  var d = datos(), V = $('fV').value, F = V === 'ev' ? d.filas : agrupar(d, V), n = d.filas.filter(function (e) { return e.id; }).length;
+  var gT = d.filas.reduce(function (a, e) { return a + e.gas; }, 0), hT = d.filas.reduce(function (a, e) { return a + e.hon; }, 0), tT = gT + (d.conH ? hT : 0);
+  var inv = d.filas.reduce(function (a, e) { return a + e.inv; }, 0), conInv = d.filas.filter(function (e) { return e.inv; }), tInv = conInv.reduce(function (a, e) { return a + e.tot; }, 0);
+  var mayor = d.C[0];
+  $('kp').innerHTML = [[plata(gT), 'gastos en total'], [n, 'eventos'], [plata(n ? gT / n : 0), 'gasto promedio por evento']].concat(d.conH ? [[plata(hT), 'honorarios del equipo'], [plata(n ? tT / n : 0), 'costo total promedio por evento']] : [])
+    .concat([[inv ? plata(tInv / conInv.reduce(function (a, e) { return a + e.inv; }, 0)) : '—', 'costo promedio por invitado'], [mayor ? esc(mayor) : '—', mayor ? 'en lo que más se gasta (' + Math.round(tot(d.filas, mayor) / (gT || 1) * 100) + ' %)' : 'en lo que más se gasta']])
+    .map(function (x) { return '<div><b>' + x[0] + '</b><span>' + x[1] + '</span></div>'; }).join('');
+  // orden
+  F.sort(function (a, b) { var k = ORD.k, x = k === 'nombre' ? a.nombre : k === 'fecha' ? (a.fecha || '') : k.indexOf('c:') === 0 ? (a.c[k.slice(2)] || 0) : a[k], y = k === 'nombre' ? b.nombre : k === 'fecha' ? (b.fecha || '') : k.indexOf('c:') === 0 ? (b.c[k.slice(2)] || 0) : b[k];
+    x = x == null ? -1 : x; y = y == null ? -1 : y; return (x > y ? 1 : x < y ? -1 : 0) * ORD.d; });
+  var col = [['nombre', V === 'ev' ? 'Evento' : V === 'mes' ? 'Mes' : 'Tipo de evento'], ['fecha', V === 'ev' ? 'Fecha' : 'Eventos']].concat(V === 'ev' ? [['tipo', 'Tipo']] : []).concat([['inv', 'Invitados']])
+    .concat(d.C.map(function (c) { return ['c:' + c, c]; })).concat([['gas', 'Total gastos']]).concat(d.conH ? [['hon', 'Honorarios'], ['tot', 'Total']] : []).concat([['pi', '$ por invitado']]);
+  var celda = function (e, k) { var v = k === 'nombre' ? null : k === 'fecha' ? null : k === 'tipo' ? null : k.indexOf('c:') === 0 ? (e.c[k.slice(2)] || 0) : e[k];
+    if (k === 'nombre') return '<td>' + (V === 'ev' && e.items.length ? '<span class="ayuda">' + (ABI[e.id] ? '▾' : '▸') + '</span> ' : '') + esc(e.nombre) + '</td>';
+    if (k === 'fecha') return '<td class="tx">' + (V === 'ev' ? (e.fecha ? fDia(e.fecha) : '—') : e.n) + '</td>';
+    if (k === 'tipo') return '<td class="tx">' + esc(e.tipo) + '</td>';
+    if (k === 'inv') return '<td' + (v ? '' : ' class="cero"') + '>' + (v || '—') + '</td>';
+    if (k === 'pi') return '<td>' + (v == null ? '<span class="cero">—</span>' : plata(v)) + '</td>';
+    return '<td class="' + (v ? '' : 'cero') + (k === 'tot' || (k === 'gas' && !d.conH) ? ' tot' : '') + '">' + (v ? plata(v) : '—') + '</td>'; };
+  var nEv = F.length, sum = function (k) { return F.reduce(function (a, e) { return a + (k.indexOf('c:') === 0 ? (e.c[k.slice(2)] || 0) : (+e[k] || 0)); }, 0); };
+  var pie = function (prom) { return '<tr' + (prom ? ' class="pr"' : '') + '>' + col.map(function (c, i) { var k = c[0];
+    if (i === 0) return '<td>' + (prom ? 'Promedio por ' + (V === 'ev' ? 'evento' : V === 'mes' ? 'mes' : 'tipo') : 'Total') + '</td>';
+    if (k === 'fecha') return '<td class="tx">' + (prom ? '' : (V === 'ev' ? nEv + ' ev.' : sum('n'))) + '</td>'; if (k === 'tipo') return '<td></td>';
+    if (k === 'pi') return '<td>' + (prom ? '' : (inv ? plata(tInv / conInv.reduce(function (a, e) { return a + e.inv; }, 0)) : '—')) + '</td>';
+    if (k === 'inv') { var s = sum('inv'), ci = F.filter(function (e) { return e.inv; }).length; return '<td>' + (prom ? (ci ? Math.round(s / ci) : '—') : s) + '</td>'; }
+    var s2 = sum(k); return '<td>' + (prom ? (nEv ? plata(s2 / nEv) : '—') : plata(s2)) + '</td>'; }).join('') + '</tr>'; };
+  $('tw').innerHTML = F.length ? '<table class="h"><thead><tr>' + col.map(function (c) { return '<th data-o="' + esc(c[0]) + '">' + esc(c[1]) + (ORD.k === c[0] ? (ORD.d > 0 ? ' ↑' : ' ↓') : '') + '</th>'; }).join('') + '</tr></thead><tbody>' +
+    F.map(function (e) { return '<tr class="ev" data-id="' + esc(e.id) + '">' + col.map(function (c) { return celda(e, c[0]); }).join('') + '</tr>' +
+      (V === 'ev' && ABI[e.id] ? '<tr class="det"><td colspan="' + col.length + '"><table class="t" style="width:100%">' + e.items.map(function (g) { return '<tr><td>' + fDia(g.fecha) + '</td><td><b>' + esc(g.categoria) + '</b></td><td>' + esc(g.concepto || '') + '</td><td>' + esc(g.quien || '') + '</td><td>' + (g.estado === 'Pendiente' ? '<span class="chip av">a reintegrar</span>' : '<span class="chip ok">' + esc(g.estado || '') + '</span>') + '</td><td style="text-align:right">' + plata(g.monto) + '</td></tr>'; }).join('') +
+        (e.id ? '<tr><td colspan="6"><a class="btn sec peq" href="ev.html?e=' + e.id + '&t=plata">Abrir el evento</a></td></tr>' : '') + '</table></td></tr>' : ''); }).join('') +
+    '</tbody><tfoot>' + pie(true) + pie(false) + '</tfoot></table>' : '<div class="vacio">No hay gastos con estos filtros.</div>';
+  document.querySelectorAll('[data-o]').forEach(function (th) { th.onclick = function () { var k = th.getAttribute('data-o'); ORD = { k: k, d: ORD.k === k ? -ORD.d : (k === 'nombre' || k === 'fecha' ? 1 : -1) }; pintar(); }; });
+  if (V === 'ev') document.querySelectorAll('tr.ev').forEach(function (tr) { tr.onclick = function () { var id = tr.getAttribute('data-id'); ABI[id] = !ABI[id]; pintar(); }; });
+  // por tipo de gasto
+  var conG = d.filas.filter(function (e) { return e.gas > 0 && e.id; }).length;
+  $('cats').innerHTML = cab('grafico', 'Por tipo de gasto', 'oro') + (d.C.length ? '<table class="t" style="width:100%"><tr><th style="text-align:left">Tipo</th><th>Total</th><th>%</th><th>Promedio por evento</th><th>Eventos</th></tr>' +
+    d.C.map(function (c) { var t = tot(d.filas, c), ne = d.filas.filter(function (e) { return e.c[c]; }).length;
+      return '<tr><td><b>' + esc(c) + '</b><div class="bar"><i style="width:' + Math.round(t / (gT || 1) * 100) + '%"></i></div></td><td style="text-align:right">' + plata(t) + '</td><td style="text-align:right">' + Math.round(t / (gT || 1) * 100) + ' %</td><td style="text-align:right">' + plata(conG ? t / conG : 0) + '</td><td style="text-align:right">' + ne + '</td></tr>'; }).join('') + '</table>' +
+    '<div class="ayuda">Promedio por evento = total de ese tipo ÷ ' + conG + ' eventos con gastos.</div>' : '<div class="ayuda">Sin gastos.</div>');
+  var TT = agrupar(d, 'tipo').filter(function (g) { return g.nombre !== '—'; }).sort(function (a, b) { return b.tot / b.n - a.tot / a.n; });
+  $('tipos').innerHTML = cab('estrella', 'Por tipo de evento', 'pizarra') + (TT.length ? '<table class="t" style="width:100%"><tr><th style="text-align:left">Tipo</th><th>Eventos</th><th>Gasto promedio</th>' + (d.conH ? '<th>Costo total promedio</th>' : '') + '<th>$ por invitado</th></tr>' +
+    TT.map(function (g) { return '<tr><td><b>' + esc(g.nombre) + '</b></td><td style="text-align:right">' + g.n + '</td><td style="text-align:right">' + plata(g.gas / g.n) + '</td>' + (d.conH ? '<td style="text-align:right">' + plata(g.tot / g.n) + '</td>' : '') + '<td style="text-align:right">' + (g.pi == null ? '—' : plata(g.pi)) + '</td></tr>'; }).join('') + '</table>' : '<div class="ayuda">Sin datos.</div>');
+}
+function csv() {
+  var q = function (v) { v = v == null ? '' : String(v); return /[;"\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; }, L = [['Fecha', 'Evento', 'Tipo de evento', 'Tipo de gasto', 'Concepto', 'Quién pagó', 'Estado', 'Monto']];
+  var EV = {}; H.eventos.forEach(function (e) { EV[e.id] = e; });
+  H.gastos.forEach(function (g) { var e = EV[g.evento_id] || {}; L.push([g.fecha, e.nombre || g.evento || 'Sin evento', e.tipo || '', g.categoria, g.concepto, g.quien, g.estado, String(+g.monto || 0).replace('.', ',')]); });
+  var b = new Blob(['﻿' + L.map(function (r) { return r.map(q).join(';'); }).join('\n')], { type: 'text/csv;charset=utf-8' }), a = document.createElement('a');
+  a.href = URL.createObjectURL(b); a.download = 'Gastos Fonzi.csv'; a.click();
+}
+</script>
+<script src="nav.js"></script>
+</body>
+</html>

@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8"><link rel="icon" type="image/png" href="favicon.png"><link rel="apple-touch-icon" href="icono.png"><link rel="manifest" href="manifest.webmanifest">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="robots" content="noindex, nofollow"><meta name="theme-color" content="#1C1C1E">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Fonzi">
+<title>Buscador · Fonzi</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>.bq{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.bq #q{flex:1;min-width:240px;font-size:18px;padding:12px 14px}
+.chips2{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0}.chips2 button{border:1px solid var(--line);background:#fff;border-radius:99px;padding:6px 12px;font:inherit;font-size:13.5px;cursor:pointer}.chips2 button.on{background:var(--txt);color:#fff;border-color:var(--txt)}
+.kp{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:10px;margin:8px 0 12px}.kp div{background:#fff;border:1px solid var(--line);border-radius:14px;padding:12px 14px}.kp b{display:block;font-size:20px;font-variant-numeric:tabular-nums}.kp span{font-size:12.5px;color:var(--sub)}
+.tw{overflow:auto;border:1px solid var(--line);border-radius:14px;background:#fff}
+table.h{border-collapse:collapse;width:100%;font-size:13.5px;font-variant-numeric:tabular-nums}table.h th,table.h td{padding:8px 10px;border-bottom:1px solid var(--line2);text-align:left;vertical-align:top}
+table.h th{background:#F6F4F0;font-size:12px;color:var(--sub);position:sticky;top:0}table.h td.n,table.h th.n{text-align:right;white-space:nowrap}table.h tr.ev{cursor:pointer}table.h tr.ev:hover td{background:#FBF8F2}
+table.h tr.gr td{background:#FAF8F4;font-weight:700}table.h tfoot td{font-weight:700;background:#F6F4F0}</style>
+</head>
+<body>
+<div id="app" class="oculto">
+  <div class="fzTop"><div class="w"><div style="flex:1;min-width:200px"><h1>Buscador</h1><div class="ayuda">Escribí una persona, un evento o un concepto (ej. <b>gero avolta</b>, <b>uber</b>, <b>merienda tux</b>). Trae gastos, honorarios, pagos y Mi cuenta.</div></div>
+    <button class="btn sec peq" id="bCsv">Descargar (Excel)</button></div></div>
+  <main>
+    <div class="bq"><input id="q" placeholder="Buscar…" autocomplete="off"><label style="display:flex;gap:6px;align-items:center;font-size:14px;white-space:nowrap"><input type="checkbox" id="gEv" style="width:auto"> Agrupar por evento</label></div>
+    <div class="chips2" id="ch"></div>
+    <div class="kp" id="kp"></div>
+    <div id="res"><div class="vacio">Escribí algo para buscar.</div></div>
+  </main>
+</div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script src="config.js"></script>
+<script src="iconos.js"></script>
+<script src="fz.js"></script>
+<script>
+var R = [], FT = '', TMR = null, Q = new URLSearchParams(location.search);
+window.FZ_PAGE = { titulo: 'Buscador', soloFonzi: true, arrancar: function () { $('app').classList.remove('oculto');
+  $('q').value = Q.get('q') || ''; $('q').oninput = function () { clearTimeout(TMR); TMR = setTimeout(buscar, 350); }; $('gEv').onchange = pintar; $('bCsv').onclick = csv;
+  if ($('q').value) buscar(); $('q').focus(); } };
+function buscar() {
+  var q = $('q').value.trim(); try { history.replaceState(null, '', location.pathname + (q ? '?q=' + encodeURIComponent(q) + (Q.get('embed') ? '&embed=1' : '') : (Q.get('embed') ? '?embed=1' : ''))); } catch (e) {}
+  if (q.length < 2) { R = []; pintar(); return; }
+  $('res').innerHTML = '<div class="vacio"><span class="spin"></span></div>';
+  rpc('ops_cuentas_buscar', { p_q: q }).then(function (r) { if ($('q').value.trim() !== q) return; R = r; pintar(); }).catch(function (e) { $('res').innerHTML = '<div class="aviso mal">' + esc(e.message) + '</div>'; });
+}
+var TIPOS = ['Gasto', 'Honorario', 'Pago', 'Mi cuenta'];
+function pintar() {
+  var q = $('q').value.trim();
+  if (q.length < 2) { $('ch').innerHTML = $('kp').innerHTML = ''; $('res').innerHTML = '<div class="vacio">Escribí algo para buscar.</div>'; return; }
+  var cnt = {}; R.forEach(function (x) { cnt[x.tipo] = (cnt[x.tipo] || 0) + 1; });
+  if (FT && !cnt[FT]) FT = '';
+  $('ch').innerHTML = '<button data-f=""' + (!FT ? ' class="on"' : '') + '>Todo (' + R.length + ')</button>' + TIPOS.filter(function (t) { return cnt[t]; }).map(function (t) { return '<button data-f="' + t + '"' + (FT === t ? ' class="on"' : '') + '>' + t + (t === 'Gasto' ? 's' : t === 'Honorario' ? 's' : t === 'Pago' ? 's' : '') + ' (' + cnt[t] + ')</button>'; }).join('');
+  document.querySelectorAll('[data-f]').forEach(function (b) { b.onclick = function () { FT = b.getAttribute('data-f'); pintar(); }; });
+  var L = R.filter(function (x) { return !FT || x.tipo === FT; }), s = function (t, k) { return R.filter(function (x) { return x.tipo === t; }).reduce(function (a, x) { return a + (+x[k] || 0); }, 0); };
+  var mc = R.filter(function (x) { return x.tipo === 'Mi cuenta' && x.categoria !== 'Pago'; });
+  $('kp').innerHTML = [[plata(s('Gasto', 'monto')), 'en gastos' + (s('Gasto', 'falta') ? ' · ' + plata(s('Gasto', 'falta')) + ' sin reintegrar' : '')], [plata(s('Honorario', 'monto')), 'en honorarios' + (s('Honorario', 'falta') ? ' · falta pagar ' + plata(s('Honorario', 'falta')) : '')],
+    [plata(s('Pago', 'monto')), 'pagado desde Fonzi']].concat(mc.length ? [[plata(mc.reduce(function (a, x) { return a + +x.monto; }, 0)), 'en Mi cuenta · falta ' + plata(mc.reduce(function (a, x) { return a + +x.falta; }, 0))]] : [])
+    .filter(function (k) { return k[0] !== plata(0); }).map(function (k) { return '<div><b>' + k[0] + '</b><span>' + k[1] + '</span></div>'; }).join('');
+  if (!L.length) { $('res').innerHTML = '<div class="vacio">No encontré nada con "' + esc(q) + '".</div>'; return; }
+  var chip = function (e) { return /pagado$/i.test(e) && !/parte/.test(e) || e === 'Pago recibido' ? '<span class="chip ok">' + esc(e) + '</span>' : '<span class="chip av">' + esc(e) + '</span>'; };
+  var fila = function (x, i) { return '<tr class="' + (x.evento_id ? 'ev' : '') + '" data-i="' + i + '"><td style="white-space:nowrap">' + (x.fecha ? fDia(x.fecha) : '—') + '</td><td>' + esc(x.tipo) + '<div class="ayuda">' + esc(x.categoria || '') + '</div></td><td>' + esc(x.persona || '') + '</td><td>' + esc(x.evento || '—') + '</td><td>' + esc(x.concepto || '') + '</td>' +
+    '<td class="n"><b>' + plata(x.monto) + '</b></td><td>' + chip(x.estado || '') + (x.pagado_el && x.tipo !== 'Pago' ? '<div class="ayuda">' + fDia(x.pagado_el) + (x.medio ? ' · ' + esc(x.medio) : '') + '</div>' : '') + '</td><td class="n">' + (+x.falta ? plata(x.falta) : '—') + '</td></tr>'; };
+  var cab = '<table class="h"><thead><tr><th>Fecha</th><th>Qué</th><th>Persona</th><th>Evento</th><th>Concepto</th><th class="n">Monto</th><th>Estado</th><th class="n">Falta</th></tr></thead><tbody>';
+  var tot = function (l) { return '<tr><td colspan="5">' + l.length + ' resultados</td><td class="n">' + plata(l.reduce(function (a, x) { return a + (x.tipo === 'Pago' ? 0 : +x.monto); }, 0)) + '</td><td></td><td class="n">' + plata(l.reduce(function (a, x) { return a + +x.falta; }, 0)) + '</td></tr>'; };
+  var h = '';
+  if ($('gEv').checked) { var G = {}, ord = []; L.forEach(function (x, i) { var k = x.evento || 'Sin evento'; if (!G[k]) { G[k] = []; ord.push(k); } G[k].push([x, i]); });
+    h = cab + ord.map(function (k) { var l = G[k].map(function (y) { return y[0]; }); return '<tr class="gr"><td colspan="5">' + esc(k) + ' <span class="ayuda">' + l.length + '</span></td><td class="n">' + plata(l.reduce(function (a, x) { return a + (x.tipo === 'Pago' ? 0 : +x.monto); }, 0)) + '</td><td></td><td class="n">' + plata(l.reduce(function (a, x) { return a + +x.falta; }, 0)) + '</td></tr>' + G[k].map(function (y) { return fila(y[0], y[1]); }).join(''); }).join('') + '</tbody><tfoot>' + tot(L) + '</tfoot></table>';
+  } else h = cab + L.map(function (x) { return fila(x, R.indexOf(x)); }).join('') + '</tbody><tfoot>' + tot(L) + '</tfoot></table>';
+  $('res').innerHTML = '<div class="tw">' + h + '</div><div class="ayuda" style="margin-top:6px">Los totales no suman los pagos (son la plata que ya salió para cubrir lo de arriba). Tocá una fila para abrir el evento.</div>';
+  document.querySelectorAll('tr.ev[data-i]').forEach(function (tr) { tr.onclick = function () { var x = R[+tr.getAttribute('data-i')]; var u = 'ev.html?e=' + x.evento_id + '&t=' + (x.tipo === 'Honorario' ? 'equipo' : 'plata'); try { window.top.location.href = u; } catch (e) { location.href = u; } }; });
+}
+function csv() {
+  var q = function (v) { v = v == null ? '' : String(v); return /[;"\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; }, L = [['Fecha', 'Qué', 'Tipo', 'Persona', 'Evento', 'Concepto', 'Monto', 'Estado', 'Falta']];
+  R.filter(function (x) { return !FT || x.tipo === FT; }).forEach(function (x) { L.push([x.fecha, x.tipo, x.categoria, x.persona, x.evento, x.concepto, String(+x.monto || 0).replace('.', ','), x.estado, String(+x.falta || 0).replace('.', ',')]); });
+  var b = new Blob(['\ufeff' + L.map(function (r) { return r.map(q).join(';'); }).join('\n')], { type: 'text/csv;charset=utf-8' }), a = document.createElement('a');
+  a.href = URL.createObjectURL(b); a.download = 'Busqueda ' + $('q').value.trim().replace(/[^\w áéíóúñ-]/gi, '') + '.csv'; a.click();
+}
+</script>
+<script src="nav.js"></script>
+</body>
+</html>
