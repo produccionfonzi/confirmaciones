@@ -1018,6 +1018,8 @@ function tabSalon() {
   var adm = S.ev.admin;
   if (!SS.plano || SS.ev !== S.ev.evento.id) { SS.plano = JSON.parse(JSON.stringify(salonCfg())); SS.ev = S.ev.evento.id; SS.sucio = false; SS.mesa = null; SS.multi = []; SS.sel = null; SS.ver = null; }
   if (!SS.plano.zonas) SS.plano.zonas = [];
+  // Si ya están todos sentados, la lista arranca en "Todos" (así se puede cambiar a una persona de mesa sin buscar el filtro)
+  if (!SS.filElegido && SS.fil === 'sin' && !personas().some(function (x) { return x.i.asiste !== false && !x.i.momento && !mesaDe(SS.plano, x.i.mesa); })) SS.fil = 'todos';
   if (!adm) SS.modo = 'ubicar';
   var c = SS.plano, ps = personas(), ocup = {};
   ps.forEach(function (x) { if (mesaDe(c, x.i.mesa) && x.i.asiste !== false && !x.i.momento) (ocup[x.i.mesa] = ocup[x.i.mesa] || []).push(x); });
@@ -1060,7 +1062,7 @@ function tabSalon() {
     };
   }
   if (SS.modo === 'editar') return editarPlano(c);
-  $('sQ').oninput = function () { SS.q = this.value; listaSalon(); }; $('sFil').onchange = function () { SS.fil = this.value; listaSalon(); };
+  $('sQ').oninput = function () { SS.q = this.value; listaSalon(); }; $('sFil').onchange = function () { SS.fil = this.value; SS.filElegido = true; listaSalon(); };
   $('sPs').onclick = function (ev) { var b = ev.target.closest('[data-sp],[data-sg]'); if (!b) return;
     var v = b.hasAttribute('data-sp') ? { p: b.getAttribute('data-sp') } : { g: b.getAttribute('data-sg') };
     SS.sel = SS.sel && (SS.sel.p === v.p && v.p || SS.sel.g === v.g && v.g) ? null : v; SS.ver = null; marcarSalon(); };
@@ -1307,7 +1309,7 @@ function marcarSalon() {
     bar.querySelectorAll('[data-sq]').forEach(function (a) { a.onclick = function (e) { e.preventDefault(); guardarMesas([{ id: a.getAttribute('data-sq'), mesa: '' }], 'Sacado de la mesa'); }; });
     $('sCer').onclick = function () { SS.ver = null; marcarSalon(); }; return;
   }
-  if (!sel.length) { bar.innerHTML = '<span class="ayuda">' + (SS.sel ? 'Ese grupo no tiene a nadie que venga.' : 'Elegí una persona o un grupo y tocá la mesa. Si tocás una mesa sin elegir a nadie, ves quiénes están.') + '</span>'; return; }
+  if (!sel.length) { bar.innerHTML = '<span class="ayuda">' + (SS.sel ? 'Ese grupo no tiene a nadie que venga.' : 'Para mover a una sola persona: tocá su nombre (no el del grupo) y después la mesa nueva. Tocando el grupo movés a todos juntos. Si tocás una mesa sin elegir a nadie, ves quiénes están.') + '</span>'; return; }
   var una = sel.length === 1, x = sel[0], mt = mesaTxt(x.i.mesa, c);
   bar.innerHTML = '<span>Ubicando a <b>' + esc(una ? nc(x.i) : x.g.nombre + ' (' + sel.length + ')') + '</b>' + (una && mt ? ' · hoy en ' + esc(mt) : '') + ' → tocá la mesa</span>' +
     (sel.some(function (y) { return y.i.mesa; }) ? '<button class="btn sec peq" id="sQuitar">Sacar de la mesa</button>' : '') + '<button class="btn sec peq" id="sCan2">Cancelar</button>';

@@ -34,7 +34,7 @@
 var EV = new URLSearchParams(location.search).get('e'), R = null;
 window.FZ_PAGE = { titulo: 'Reporte', soloFonzi: true, arrancar: function () { $('app').classList.remove('oculto'); if (!EV) { $('vista').innerHTML = '<div class="card vacio">Elegí un evento desde <a href="inicio.html">Inicio</a>.</div>'; return; } cargar(); } };
 document.querySelectorAll('#modo [data-m]').forEach(function (b) { b.onclick = function () { document.querySelectorAll('#modo button').forEach(function (x) { x.classList.toggle('on', x === b); }); document.body.classList.toggle('cliente', b.getAttribute('data-m') === 'cliente'); }; });
-function cargar() { cargando('vista'); rpc('ev_reporte', { p_evento: EV }).then(function (r) { R = r; pintar(); }).catch(function (e) { $('vista').innerHTML = '<div class="aviso mal">' + esc(e.message) + '</div>'; }); }
+function cargar() { cargando('vista'); Promise.all([rpc('ev_reporte', { p_evento: EV }), rpc('ev_balance', { p_evento: EV }).catch(function (e) { return { error: e.message || String(e) }; })]).then(function (x) { R = x[0]; R.balance = x[1]; pintar(); }).catch(function (e) { $('vista').innerHTML = '<div class="aviso mal">' + esc(e.message) + '</div>'; }); }
 function difMin(plan, real, fecha) { var m = String(plan || '').match(/^(\d{1,2})[:.hH]?(\d{2})?/); if (!m || !real) return null; var r = new Date(real), p = new Date(r); p.setHours(+m[1] % 24, +(m[2] || 0), 0, 0);
   var d = Math.round((r - p) / 60000); if (d > 720) d -= 1440; if (d < -720) d += 1440; return d; }
 function num(v, t) { return '<div><b>' + v + '</b><span>' + t + '</span></div>'; }
@@ -51,6 +51,24 @@ function pintar() {
     num(R.staff.length, 'personas del staff') + '<div class="int"><b>' + inc.length + '</b><span>incidentes</span></div>' + (I && I.primero ? num(hhmm(I.primero) + ' – ' + hhmm(I.ultimo), 'primer y último ingreso') : '') + '</div>';
   var encK = Object.keys(E.encargados || {});
   if (encK.length) h += '<section class="card int">' + cab('persona', 'Encargados', 'pizarra') + '<div class="fila" style="font-size:14px">' + encK.map(function (k) { return '<span class="chip">' + esc(k) + ': ' + esc(E.encargados[k]) + '</span>'; }).join('') + '</div></section>';
+  // Balance: honorarios + gastos = cuánta plata salió (interno, no lo ve el cliente)
+  if (R.balance && R.balance.error) h += '<section class="card int">' + cab('plata', 'Balance del evento (interno)', 'salvia') + '<div class="aviso mal">No se pudo cargar el balance: ' + esc(R.balance.error) + (/ev_balance|function/i.test(R.balance.error) ? ' — falta correr en Supabase el SQL del balance (ev_balance).' : '') + '</div></section>';
+  else if (R.balance) (function () {
+    var B = R.balance, sum = function (l, k) { return l.reduce(function (a, x) { return a + (+x[k] || 0); }, 0); };
+    var hT = sum(B.honorarios, 'total'), hP = sum(B.honorarios, 'pagado'), gT = sum(B.gastos, 'monto'), gPe = sum(B.gastos.filter(function (g) { return g.estado === 'Pendiente'; }), 'monto');
+    var cats = {}; B.gastos.forEach(function (g) { cats[g.categoria] = (cats[g.categoria] || 0) + (+g.monto || 0); });
+    var tot = hT + gT, falta = (hT - hP) + gPe;
+    h += '<section class="card int">' + cab('plata', 'Balance del evento (interno)', 'salvia') +
+      '<div class="nums">' + num(plata(hT), 'honorarios del equipo') + num(plata(gT), 'gastos') + '<div style="border:2px solid #5F8571"><b>' + plata(tot) + '</b><span>total que salió</span></div>' +
+        num(plata(falta), falta > 0 ? 'falta pagar' : 'todo pagado') + '</div>' +
+      '<div class="g2" style="margin-top:12px"><div><b>Honorarios</b><table class="t">' + (B.honorarios.length ? B.honorarios.map(function (x) { var p = +x.pagado >= +x.total;
+          return '<tr><td>' + esc(x.persona) + (x.puesto ? ' <span class="ayuda">' + esc(x.puesto) + '</span>' : '') + '</td><td style="text-align:right">' + plata(x.total) + '</td><td>' + (p ? '<span class="chip ok">pagado</span>' : '<span class="chip av">falta ' + plata(x.total - x.pagado) + '</span>') + '</td></tr>'; }).join('') +
+          '<tr><td><b>Total</b></td><td style="text-align:right"><b>' + plata(hT) + '</b></td><td></td></tr>' : '<tr><td class="ayuda">Sin staff confirmado.</td></tr>') + '</table></div>' +
+        '<div><b>Gastos</b><table class="t">' + (B.gastos.length ? Object.keys(cats).map(function (c) { return '<tr><td><b>' + esc(c) + '</b></td><td style="text-align:right">' + plata(cats[c]) + '</td></tr>' +
+            B.gastos.filter(function (g) { return g.categoria === c; }).map(function (g) { return '<tr><td style="padding-left:14px">' + esc(g.concepto) + ' <span class="ayuda">' + esc(g.quien || '') + '</span>' + (g.estado === 'Pendiente' ? ' <span class="chip av">a reintegrar</span>' : '') + '</td><td style="text-align:right">' + plata(g.monto) + '</td></tr>'; }).join(''); }).join('') +
+          '<tr><td><b>Total</b></td><td style="text-align:right"><b>' + plata(gT) + '</b></td></tr>' : '<tr><td class="ayuda">Sin gastos cargados.</td></tr>') + '</table></div></div>' +
+      '<div class="ayuda" style="margin-top:8px">Honorarios del staff confirmado + todos los gastos cargados al evento (incluye seguro y merienda). No aparece en la versión para el cliente.</div></section>';
+  })();
   // 2. invitados
   if (I && I.por15.length > 1) { var t0 = +new Date(I.por15[0].t), t1 = +new Date(I.por15[I.por15.length - 1].t);
     if (t1 - t0 <= 8 * 3600e3) { var m = {}; I.por15.forEach(function (x) { m[+new Date(x.t)] = x.n; }); I.por15 = []; for (var tt = t0; tt <= t1; tt += 900e3) I.por15.push({ t: new Date(tt).toISOString(), n: m[tt] || 0 }); } }
