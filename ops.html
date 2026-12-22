@@ -322,6 +322,7 @@ function sugerido(f) { if (f.solo_acred) return +cfg().acred_monto || 50000; var
 function celdaSug(sg, i) { return sg ? '<span class="sug" data-sug="' + i + '" title="Usar este monto">' + plata(sg) + '</span>' : '—'; }
 function hs(n) { return n == null ? '—' : String(Math.round(n * 100) / 100).replace('.', ','); }
 function tabPrevia() {
+  if (!S.FL) { S.FL = {}; rpc('ops_factura_flags').then(function (f) { S.FL = f || {}; var dl = document.getElementById('lEq'); if (dl && !S.sucio) pintar(); }).catch(function () {}); }
   var filas = S.ev.filas.map(function (f) { return Object.assign({}, f); }), eq = S.ev.equipo, e = S.ev.evento;
   S.sucio = false;
   function pintar() {
@@ -349,7 +350,7 @@ function tabPrevia() {
           '<td><span class="chip ' + st[1] + '">' + st[0] + '</span>' + (+f.pagado ? '<div class="ayuda" style="font-size:11.5px">pagado ' + plata(f.pagado) + '</div>' : '') + '</td>' +
           '<td style="white-space:nowrap">' + (f.baja ? '<button class="btn sec peq" data-vuelve="' + i + '">Volver a sumar</button>' : (f.id ? '<button class="btn sec peq" data-wa="' + i + '" title="Mandar la propuesta por WhatsApp">WhatsApp</button> <button class="btn sec peq" data-mas="' + i + '">⋯</button>' : '<span class="ayuda">guardá para mandar</span>') + ' <button class="btn rojo peq" data-quitar="' + i + '" title="Quitar">✕</button>') + '</td></tr>';
       }).join('') + '</tbody><tfoot><tr><td></td><td colspan="6"><button class="btn sec peq" id="pAdd">+ Persona</button></td><td class="num" id="ftH">' + hs(totH) + '</td><td></td><td></td><td class="num" id="ftM">' + plata(totM) + '</td><td class="num ayuda" id="ftP">' + (totHM ? 'prom. ' + plata(totM / totHM) : '') + '</td><td colspan="4"></td></tr></tfoot></table></div>' +
-      '<datalist id="lEq">' + eq.map(function (x) { return '<option value="' + esc(x.nombre) + '">' + esc(x.dispo || '') + '</option>'; }).join('') + '</datalist><datalist id="lPu">' + (S.ev.puestos || []).map(function (p) { return '<option value="' + esc(p.nombre) + '">'; }).join('') + '</datalist>' +
+      '<datalist id="lEq">' + eq.slice().sort(function (a, b) { var fa = (S.FL[a.nombre] || {}).factura === 'si' ? 0 : 1, fb = (S.FL[b.nombre] || {}).factura === 'si' ? 0 : 1; return fa - fb; }).map(function (x) { var fx = (S.FL[x.nombre] || {}).factura; return '<option value="' + esc(x.nombre) + '">' + esc([fx === 'si' ? '✓ Hace factura' : fx === 'no' ? 'No factura' : '', x.dispo || ''].filter(Boolean).join(' · ')) + '</option>'; }).join('') + '</datalist><datalist id="lPu">' + (S.ev.puestos || []).map(function (p) { return '<option value="' + esc(p.nombre) + '">'; }).join('') + '</datalist>' +
       (e.link_grupo ? '' : '<p class="ayuda">Tip: pegá el link del grupo de WhatsApp del evento en "Datos del evento" y va solo en cada propuesta.</p>');
     var tb = document.querySelector('.prev tbody');
     // se actualizan solo las cuentas de la fila y el total (sin redibujar: no se pierde lo que estás escribiendo)

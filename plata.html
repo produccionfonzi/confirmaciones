@@ -22,7 +22,7 @@ window.FZ_PAGE = { titulo: 'Cuentas', soloFonzi: true, arrancar: function (y) { 
   fzHub({ el: $('hub'), def: 'pagos', tabs: [
     { k: 'buscar', t: 'Buscador', ico: 'buscar', src: function () { var q = new URLSearchParams(location.search).get('q'); return 'buscar.html' + (q ? '?q=' + encodeURIComponent(q) : ''); } },
     { k: 'pagos', t: 'Pagos al equipo', ico: 'plata', src: function () { return 'ops.html?v=pagos'; } },
-    { k: 'facturas', t: 'Facturas', ico: 'doc', src: function () { return 'ops.html?v=facturas'; } },
+    { k: 'facturas', t: 'Facturas', ico: 'doc', src: function () { return 'facturas.html'; } },
     { k: 'gastos', t: 'Histórico de gastos', ico: 'grafico', src: function () { return 'gastos-hist.html'; } },
     { k: 'cuenta', t: 'Mi cuenta (horas y cobros)', ico: 'persona', oculto: !y.duenio, src: function () { return 'cuenta.html'; } }] }); } };
 </script>

@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8"><link rel="icon" type="image/png" href="favicon.png"><link rel="apple-touch-icon" href="icono.png"><link rel="manifest" href="manifest.webmanifest">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="robots" content="noindex, nofollow"><meta name="theme-color" content="#1C1C1E">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Fonzi">
+<title>Facturas · Fonzi</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>.kp{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:10px;margin:12px 0}.kp div{background:#fff;border:1px solid var(--line);border-radius:14px;padding:12px 14px;cursor:pointer}.kp div.on{border:2px solid var(--txt)}.kp b{display:block;font-size:20px;font-variant-numeric:tabular-nums}.kp span{font-size:12.5px;color:var(--sub)}
+.filt{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.filt select,.filt input[type=search]{width:auto}.filt label{display:flex;gap:6px;align-items:center;font-size:14px;white-space:nowrap}.filt input[type=checkbox]{width:auto}
+.grp{background:#fff;border:1px solid var(--line);border-radius:14px;margin-top:12px;overflow:hidden}.grp .gh{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 14px;background:#FAF8F4;border-bottom:1px solid var(--line2);flex-wrap:wrap}
+.grp .gh b{font-size:15.5px}.bar{height:6px;border-radius:4px;background:#EEE9E0;overflow:hidden;width:120px;display:inline-block;vertical-align:middle;margin-left:6px}.bar i{display:block;height:100%;background:#5F8571}
+table.f{width:100%;border-collapse:collapse;font-size:14px;font-variant-numeric:tabular-nums}table.f td{padding:8px 14px;border-bottom:1px solid var(--line2);vertical-align:middle}table.f tr:last-child td{border-bottom:0}table.f td.n{text-align:right;white-space:nowrap}
+select.fl{width:auto;padding:3px 6px;font-size:12.5px;border-radius:8px}.acc{display:flex;gap:6px;justify-content:flex-end;flex-wrap:wrap}  .modal { position: fixed; inset: 0; background: rgba(0,0,0,.45); z-index: 40; display: flex; align-items: flex-end; justify-content: center; }
+  .modal .in { background: var(--bg); width: 100%; max-width: 560px; max-height: 92vh; overflow: auto; border-radius: 18px 18px 0 0; padding: 16px 14px max(16px, env(safe-area-inset-bottom)); display: flex; flex-direction: column; gap: 10px; }
+  @media (min-width: 700px) { .modal { align-items: center; } .modal .in { border-radius: 18px; } }
+  .ops { display: flex; gap: 6px; flex-wrap: wrap; } .ops button { border: 1px solid #D6D2CA; background: #fff; border-radius: 99px; padding: 7px 12px; font: inherit; font-size: 13.5px; cursor: pointer; } .ops button.on { background: var(--txt); color: #fff; border-color: var(--txt); font-weight: 700; }
+</style>
+</head>
+<body>
+<div id="app" class="oculto">
+  <div class="fzTop"><div class="w"><div style="flex:1;min-width:200px"><h1>Facturas</h1><div class="ayuda">Quién tiene que facturar en cada evento, quién ya lo hizo y qué falta revisar.</div></div>
+    <a class="btn sec peq" href="ops.html?v=facturas" data-directo="1">Datos de facturación de Fonzi</a></div></div>
+  <main>
+    <div class="filt"><select id="fE"></select><input type="search" id="fP" placeholder="Buscar persona"><select id="fV"><option value="ev">Por evento</option><option value="pe">Por persona</option></select>
+      <label><input type="checkbox" id="fF"> Solo los que hacen factura</label></div>
+    <div class="kp" id="kp"></div>
+    <div id="lista"><div class="vacio"><span class="spin"></span></div></div>
+  </main>
+  <div id="modal" class="modal oculto"><div class="in" id="mIn"></div></div>
+</div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script src="config.js"></script>
+<script src="iconos.js"></script>
+<script src="fz.js"></script>
+<script>
+var D = null, FE = '', FS = '', FL = {};
+window.FZ_PAGE = { titulo: 'Facturas', soloFonzi: true, arrancar: function () { $('app').classList.remove('oculto'); cargar();
+  ['fE', 'fV', 'fF'].forEach(function (id) { $(id).onchange = pintar; }); $('fP').oninput = pintar; } };
+function cargar() { rpc('ops_facturas_ev').then(function (r) { D = r; FL = r.flags || {}; armar(); pintar(); }).catch(function (e) { $('lista').innerHTML = '<div class="aviso mal">' + esc(e.message) + '</div>'; }); }
+function armar() { var ev = [], vis = {}; D.filas.forEach(function (x) { if (!vis[x.evento_id]) { vis[x.evento_id] = 1; ev.push(x); } });
+  var cur = $('fE').value; $('fE').innerHTML = '<option value="">Todos los eventos</option>' + ev.map(function (x) { return '<option value="' + x.evento_id + '"' + (cur === x.evento_id ? ' selected' : '') + '>' + esc(x.evento) + ' · ' + fDia(x.fecha) + '</option>'; }).join(''); }
+var EST = { Falta: ['av', 'Falta la factura'], Subida: ['az', 'Para revisar'], Aprobada: ['ok', 'Aprobada'], Rechazada: ['mal', 'Rechazada'] };
+function flag(p) { var f = FL[p] || {}; return f.factura || ''; }
+function selFlag(p) { var v = flag(p), a = (FL[p] || {}).aprobadas || 0;
+  return '<select class="fl" data-fl="' + esc(p) + '" title="¿Hace factura?"><option value=""' + (!v ? ' selected' : '') + '>¿Factura? —</option><option value="si"' + (v === 'si' ? ' selected' : '') + '>Hace factura</option><option value="no"' + (v === 'no' ? ' selected' : '') + '>No factura</option></select>' +
+    (a ? ' <span class="ayuda">' + a + ' aprobada' + (a > 1 ? 's' : '') + '</span>' : ''); }
+function pintar() {
+  if (!D) return; var q = $('fP').value.toLowerCase().trim(), ev = $('fE').value, soloF = $('fF').checked;
+  var base = D.filas.filter(function (x) { return (!ev || x.evento_id === ev) && (!q || x.persona.toLowerCase().indexOf(q) >= 0) && (!soloF || flag(x.persona) === 'si'); });
+  var L = base.filter(function (x) { return !FS || x.estado === FS || (FS === 'Falta' && x.estado === 'Rechazada'); });
+  var s = function (l) { return l.reduce(function (a, x) { return a + (+x.monto || 0); }, 0); }, by = function (e) { return base.filter(function (x) { return x.estado === e; }); };
+  var fal = by('Falta').concat(by('Rechazada'));
+  $('kp').innerHTML = [['', plata(s(base)), 'a facturar · ' + base.length + ' facturas'], ['Aprobada', plata(s(by('Aprobada'))), by('Aprobada').length + ' aprobadas'], ['Subida', by('Subida').length, 'para revisar'], ['Falta', plata(s(fal)), fal.length + ' faltan (o rechazadas)']]
+    .map(function (k) { return '<div data-fs="' + k[0] + '"' + (FS === k[0] ? ' class="on"' : '') + '><b>' + k[1] + '</b><span>' + k[2] + '</span></div>'; }).join('');
+  document.querySelectorAll('[data-fs]').forEach(function (d) { d.onclick = function () { FS = d.getAttribute('data-fs'); pintar(); }; });
+  if (!L.length) { $('lista').innerHTML = '<div class="vacio">No hay nada con estos filtros.</div>'; return; }
+  var porEv = $('fV').value === 'ev', G = {}, ord = [];
+  L.forEach(function (x) { var k = porEv ? x.evento_id : x.persona.toLowerCase(); if (!G[k]) { G[k] = []; ord.push(k); } G[k].push(x); });
+  if (!porEv) ord.sort(function (a, b) { return G[a][0].persona.localeCompare(G[b][0].persona); });
+  $('lista').innerHTML = ord.map(function (k) { var l = G[k], ok = l.filter(function (x) { return x.estado === 'Aprobada'; }).length, h0 = l[0];
+    var cab = porEv ? '<div><b>' + esc(h0.evento) + '</b> <span class="ayuda">' + fDia(h0.fecha) + '</span></div><div class="ayuda">' + ok + ' de ' + l.length + ' facturadas <span class="bar"><i style="width:' + Math.round(ok / l.length * 100) + '%"></i></span> · ' + plata(s(l)) + '</div>'
+      : '<div><b>' + esc(h0.persona) + '</b> ' + selFlag(h0.persona) + '</div><div class="ayuda">' + ok + ' de ' + l.length + ' facturadas · ' + plata(s(l)) + '</div>';
+    return '<div class="grp"><div class="gh">' + cab + '</div><table class="f"><tbody>' + l.map(function (x) { var e = EST[x.estado] || ['', x.estado];
+      return '<tr><td>' + (porEv ? '<b>' + esc(x.persona) + '</b> <span class="ayuda">' + esc(x.puesto || '') + '</span><div>' + selFlag(x.persona) + '</div>' : '<b>' + esc(x.evento) + '</b> <span class="ayuda">' + fDia(x.fecha) + ' · ' + esc(x.puesto || '') + '</span>') + '</td>' +
+        '<td class="n">' + plata(x.monto) + '</td><td><span class="chip ' + e[0] + '">' + e[1] + '</span>' + (x.numero ? ' <span class="ayuda">N° ' + esc(x.numero) + '</span>' : '') + (x.motivo && x.estado === 'Rechazada' ? '<div class="ayuda">' + esc(x.motivo) + '</div>' : '') + (x.pagado ? '<div class="ayuda">honorarios pagados</div>' : '') + '</td>' +
+        '<td><div class="acc">' + (x.link ? '<a class="btn sec peq" href="' + esc(x.link) + '" target="_blank" rel="noopener">Ver factura</a>' : '') +
+          (x.estado === 'Subida' && x.factura_id ? '<button class="btn peq" data-ap="' + esc(x.factura_id) + '">Aprobar</button><button class="btn sec peq" data-re="' + esc(x.factura_id) + '">Rechazar</button>' : '') +
+          (x.estado === 'Falta' || x.estado === 'Rechazada' ? '<button class="btn peq" data-cg="' + esc(x.conv) + '">Cargarla yo</button><button class="btn sec peq" data-rc="' + esc(x.conv) + '">Pedirla</button>' : '') + '</div></td></tr>'; }).join('') + '</tbody></table></div>'; }).join('');
+  document.querySelectorAll('[data-fl]').forEach(function (sl) { sl.onclick = function (e) { e.stopPropagation(); }; sl.onchange = function () { var p = sl.getAttribute('data-fl');
+    rpc('ops_staff_factura', { p_persona: p, p_valor: sl.value }).then(function (f) { FL = f; toast('✓ Guardado'); pintar(); }).catch(function (e) { toast(e.message, true); }); }; });
+  document.querySelectorAll('[data-ap]').forEach(function (b) { b.onclick = function () { b.disabled = true; rpc('ops_factura_revisar', { p_id: b.getAttribute('data-ap'), p_aprobar: true, p_motivo: '' }).then(function () { toast('✓ Aprobada'); cargar(); }).catch(function (e) { b.disabled = false; toast(e.message, true); }); }; });
+  document.querySelectorAll('[data-re]').forEach(function (b) { b.onclick = function () { var m = prompt('¿Por qué la rechazás? (le llega por mail)'); if (!m) return;
+    rpc('ops_factura_revisar', { p_id: b.getAttribute('data-re'), p_aprobar: false, p_motivo: m }).then(function () { toast('Rechazada'); cargar(); }).catch(function (e) { toast(e.message, true); }); }; });
+  document.querySelectorAll('[data-cg]').forEach(function (b) { b.onclick = function () { cargarFac(b.getAttribute('data-cg')); }; });
+  document.querySelectorAll('[data-rc]').forEach(function (b) { b.onclick = function () { var x = D.filas.filter(function (y) { return y.conv === b.getAttribute('data-rc'); })[0];
+    var t = 'Hola ' + x.persona.split(' ')[0] + '! Te pedimos la factura de ' + x.evento + ' por ' + plata(x.monto) + '. La subís desde Mi Fonzi → Cobros. ¡Gracias!';
+    try { navigator.clipboard.writeText(t); toast('Mensaje copiado: pegalo en WhatsApp'); } catch (e) { prompt('Copiá el mensaje:', t); } }; });
+}
+function modal(h) { $('mIn').innerHTML = h; $('modal').classList.remove('oculto'); if ($('mX')) $('mX').onclick = cerrar; }
+function cerrar() { $('modal').classList.add('oculto'); $('mIn').innerHTML = ''; }
+function cargarFac(conv) {
+  var x = D.filas.filter(function (y) { return y.conv === conv; })[0];
+  var pend = D.filas.filter(function (y) { return y.persona.toLowerCase() === x.persona.toLowerCase() && (y.estado === 'Falta' || y.estado === 'Rechazada' || y.estado === 'Subida'); });
+  modal('<div class="fila entre"><h2>Cargar factura de ' + esc(x.persona) + '</h2><button class="x" id="mX">✕</button></div>' +
+    '<div class="ayuda" style="margin-bottom:8px">¿Qué eventos cubre esta factura? Si te mandó una por evento, cargá cada una por separado.</div>' +
+    pend.map(function (y) { return '<label class="fila" style="gap:8px;padding:6px 0;border-bottom:1px solid var(--line2)"><input type="checkbox" data-id="' + esc(y.conv) + '" data-m="' + (+y.monto || 0) + '"' + (y.conv === conv ? ' checked' : '') + ' style="width:auto">' +
+      '<span style="flex:1"><b>' + esc(y.evento) + '</b> <span class="ayuda">' + fDia(y.fecha) + '</span></span><span>' + plata(y.monto) + '</span></label>'; }).join('') +
+    '<label class="f">Número de factura<input id="cN" placeholder="ej. 00002-00000123"></label>' +
+    '<label class="f">Monto de la factura<input id="cM" inputmode="numeric"></label>' +
+    '<label class="f">Link al PDF (opcional)<input id="cL" placeholder="Subila a tu Drive y pegá el link"></label>' +
+    '<div class="ayuda">Queda como <b>Aprobada</b> y ya no se la pedimos.</div>' +
+    '<div class="fila" style="justify-content:flex-end;gap:8px;margin-top:12px"><button class="btn sec" id="cC">Cancelar</button><button class="btn" id="cOk">Guardar factura</button></div>');
+  var tot = function () { var t = 0; document.querySelectorAll('#mIn [data-id]').forEach(function (c) { if (c.checked) t += +c.getAttribute('data-m'); }); $('cM').value = t ? Math.round(t) : ''; };
+  tot(); document.querySelectorAll('#mIn [data-id]').forEach(function (c) { c.onchange = tot; });
+  $('cC').onclick = cerrar;
+  $('cOk').onclick = function () { var ids = []; document.querySelectorAll('#mIn [data-id]').forEach(function (c) { if (c.checked) ids.push(c.getAttribute('data-id')); });
+    if (!ids.length) { toast('Elegí al menos un evento', true); return; }
+    $('cOk').disabled = true;
+    rpc('ops_factura_cargar', { p: { ids: ids, numero: $('cN').value.trim(), monto: $('cM').value.replace(/\D/g, ''), link: $('cL').value.trim() } })
+      .then(function () { cerrar(); toast('✓ Factura cargada'); cargar(); }).catch(function (e) { $('cOk').disabled = false; toast(e.message, true); }); };
+}
+</script>
+<script src="nav.js"></script>
+</body>
+</html>

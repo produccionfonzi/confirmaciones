@@ -290,7 +290,8 @@ function tMes(M, ES) {
     var fz = function (v) { return Math.abs(v) > 0.5 ? '<span class="chip av">' + plata(v) + '</span>' : '<span class="chip ok">Pagado</span>'; };
     h += '<div class="mesc"><div class="fila entre"><h3>' + mesDe(k + '-01') + '</h3><div class="ayuda">Total ' + plata(tot) + ' · pagado ' + plata(tot - fal) + ' · <b>falta ' + plata(fal) + '</b></div></div>' +
       '<table class="t q"><thead><tr><th>Concepto</th><th class="n">Honorario</th><th class="n">Gastos</th><th class="n">Total</th><th class="n">Falta</th></tr></thead><tbody>' +
-      (hs.length ? fila('', '<b>Horas de producción</b> <span class="ayuda">' + num(hh) + ' h · ' + hs.length + ' días</span>', plata(sm(hs, 'monto')), '—', plata(sm(hs, 'monto')), fz(sm(hs, 'falta'))) : '') +
+      (hs.length ? fila('lk', '<span class="ayuda">' + (ABRE[k + '|hrs'] ? '▾' : '▸') + '</span> <b>Horas de producción</b> <span class="ayuda">' + num(hh) + ' h · ' + hs.length + ' días</span>', plata(sm(hs, 'monto')), '—', plata(sm(hs, 'monto')), fz(sm(hs, 'falta')), ' data-ab="' + esc(k + '|hrs') + '"') +
+        (ABRE[k + '|hrs'] ? '<tr class="sub2"><td colspan="5" style="padding:4px 0 10px">' + tablaDias(hs) + '</td></tr>' : '') : '') +
       ord.map(function (key) { var e = EVS[key], hon = sm(e.hon, 'monto'), gas = sm(e.gas, 'monto'), id = k + '|' + key;
         return fila('lk', '<span class="ayuda">' + (ABRE[id] ? '▾' : '▸') + '</span> <b>' + esc(e.nombre) + '</b>' + (e.gas.length ? ' <span class="ayuda">' + e.gas.length + ' gasto' + (e.gas.length > 1 ? 's' : '') + '</span>' : ''), hon ? plata(hon) : '—', gas ? plata(gas) : '—', plata(hon + gas), fz(sm(e.hon, 'falta') + sm(e.gas, 'falta')), ' data-ab="' + esc(id) + '"') +
           (ABRE[id] ? e.hon.map(function (x) { return fila('sub2', fd(x.fecha) + ' · Honorario · ' + esc(x.det) + (x.pagado > 0.5 ? ' <span class="ayuda">· pagado: ' + pagCon(x) + '</span>' : ''), plata(x.monto), '', '', fz(x.falta)); }).join('') + e.gas.map(function (x) { return fila('sub2', fd(x.fecha) + ' · ' + esc(x.con) + (x.pagado > 0.5 || x.ext ? ' <span class="ayuda">· pagado: ' + pagCon(x) + '</span>' : ''), '', plata(x.monto), '', fz(x.falta)); }).join('') : ''); }).join('') +
@@ -302,6 +303,7 @@ function tMes(M, ES) {
   $('tabC').innerHTML = h;
   $('xM').onchange = function () { MX.m = this.value; pintar(); }; $('xS').onchange = function () { MX.solo = this.checked; pintar(); };
   document.querySelectorAll('[data-ab]').forEach(function (r) { r.onclick = function () { var id = r.getAttribute('data-ab'); ABRE[id] = !ABRE[id]; pintar(); }; });
+  diasClick([].concat.apply([], Object.keys(G).map(function (k) { return G[k]; })));
 }
 
 function pagCon(x) {
@@ -310,6 +312,18 @@ function pagCon(x) {
   var u = {}; P.forEach(function (y) { u[y.p.id] = y.p; }); var ks = Object.keys(u), p0 = u[ks[0]];
   return fd(p0.fecha) + ' · ' + esc(p0.medio || p0.concepto || 'Pago') + (ks.length > 1 ? ' <span class="ayuda">+' + (ks.length - 1) + '</span>' : '');
 }
+
+// Detalle de horas día por día (desde/hasta, horas, valor de la hora, importe y cuánto falta)
+function tablaDias(hs) {
+  hs = hs.slice().sort(function (a, b) { return String(a.fecha).localeCompare(String(b.fecha)); });
+  var th = 0, tm = 0, tf = 0;
+  return '<div class="tw"><table class="t q"><thead><tr><th>Día</th><th>Horario</th><th class="n">Horas</th><th class="n">Valor hora</th><th class="n">Importe</th><th class="n">Falta</th></tr></thead><tbody>' +
+    hs.map(function (x) { var m = x.m || {}; th += +x.horas || 0; tm += +x.monto || 0; tf += +x.falta || 0;
+      return '<tr' + (x.k === 'mov' ? ' class="mov" data-dia="' + esc(m.id || '') + '"' : '') + '><td class="fe">' + fdl(x.fecha) + '</td><td>' + (m.desde ? esc(m.desde) + ' a ' + esc(m.hasta) : '—') + (m.cuenta ? ' <span class="ayuda">· ' + esc(m.cuenta) + '</span>' : '') + (m.nota ? '<div class="ayuda">' + esc(m.nota) + '</div>' : '') + '</td>' +
+        '<td class="n">' + num(+x.horas || 0) + '</td><td class="n">' + (m.tarifa ? plata(m.tarifa) : '—') + '</td><td class="n">' + plata(x.monto) + '</td><td class="n">' + (Math.abs(x.falta) > 0.5 ? plata(x.falta) : '<span class="chip ok">Pagado</span>') + '</td></tr>'; }).join('') +
+    '</tbody><tfoot><tr><td colspan="2">' + hs.length + ' días</td><td class="n">' + num(Math.round(th * 100) / 100) + '</td><td></td><td class="n">' + plata(tm) + '</td><td class="n">' + plata(tf) + '</td></tr></tfoot></table></div>';
+}
+function diasClick(L) { document.querySelectorAll('[data-dia]').forEach(function (r) { r.onclick = function (ev) { ev.stopPropagation(); var x = L.filter(function (y) { return y.m && y.m.id === r.getAttribute('data-dia'); })[0]; if (x) { cerrar(); verItem(x); } }; }); }
 // Desde un ítem (gasto, evento, horas…): si está pago, cuándo, con qué pago y cuánto de ese pago
 function verItem(x) {
   var P = x.pags || [], u = {}; P.forEach(function (y) { var k = y.p.id; u[k] = u[k] || { p: y.p, monto: 0 }; u[k].monto += y.monto; });
@@ -318,11 +332,13 @@ function verItem(x) {
   modal('<div class="fila entre"><h2>' + esc(TIPO2[x.tipo]) + '</h2><button class="x" id="mX">✕</button></div>' +
     '<div style="font-size:16px"><b>' + esc(x.det) + '</b></div><div class="ayuda">' + (x.k === 'hrs' ? mesDe(x.mes + '-01') : fdl(x.fecha)) + (x.cuenta ? ' · ' + esc(x.cuenta) : '') + ' · importe <b>' + plata(x.monto) + '</b></div>' +
     '<div style="margin:10px 0">' + est + '</div>' +
+    (x.k === 'hrs' && x.hs ? '<h3 style="margin:12px 0 4px;font-size:15px">Día por día</h3>' + tablaDias(x.hs) + '<div class="ayuda">Tocá un día para ver o corregirlo.</div>' : '') +
     (x.ext ? '<div class="aviso">Lo reintegró Fonzi desde Cuentas → Pagos al equipo' + (x.ext.fecha ? ' el ' + fdl(x.ext.fecha) : '') + (x.ext.con ? ' (' + esc(x.ext.con) + ')' : '') + '. No pasó por Mi cuenta.</div>' : '') +
     (lista.length ? '<h3 style="margin:12px 0 4px;font-size:15px">Se pagó con</h3><table class="t q"><thead><tr><th>Fecha</th><th>Pago</th><th class="n">Del pago</th><th class="n">A esto</th><th>Factura</th></tr></thead><tbody>' +
       lista.map(function (y) { return '<tr class="mov" data-vp="' + y.p.id + '"><td class="fe">' + fdl(y.p.fecha) + '</td><td>' + esc(y.p.concepto || 'Pago') + (y.p.medio ? ' <span class="ayuda">' + esc(y.p.medio) + '</span>' : '') + (y.p.cuenta ? ' <span class="ayuda">· ' + esc(y.p.cuenta) + '</span>' : '') + '</td><td class="n">' + plata(y.p.monto) + '</td><td class="n"><b>' + plata(y.monto) + '</b></td><td>' + (y.p.facturado ? '<span class="chip ok">Sí</span>' : '<span class="chip av">No</span>') + '</td></tr>'; }).join('') +
       '</tbody></table><div class="ayuda">Tocá un pago para ver o cambiar a qué se aplica.</div>' : (x.ext ? '' : '<div class="ayuda">Todavía no se aplicó ningún pago a esto.</div>')) +
     '<div class="dos" style="margin-top:12px">' + (x.k === 'mov' && x.m && !x.m.cierre && x.m.tipo !== 'saldo' ? '<button class="btn sec" id="vEd">Corregir</button>' : '<span></span>') + '<button class="btn" id="vOk">Listo</button></div>');
+  if (x.k === 'hrs' && x.hs) diasClick(x.hs);
   $('vOk').onclick = cerrar; if ($('vEd')) $('vEd').onclick = function () { cerrar(); editar(x.m); };
   document.querySelectorAll('[data-vp]').forEach(function (r) { r.onclick = function () { cerrar(); aplicar(r.getAttribute('data-vp')); }; });
 }
