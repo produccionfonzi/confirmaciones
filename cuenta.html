@@ -360,7 +360,7 @@ function tFac(M, ES) {
       F.map(function (f) { var ap = FA.filter(function (a) { return a.fact === f.id; }), asg = ap.reduce(function (s2, a) { return s2 + +a.monto; }, 0);
         var cub = ap.map(function (a) { var x = IT[(a.mov ? 'm:' + a.mov : 'g:' + a.gasto)]; return x ? (x.tipo === 'horas' ? 'Horas ' + fd(x.fecha) : x.det) + (Math.abs(+a.monto - x.monto) > 0.5 ? ' (' + plata(a.monto) + ' de ' + plata(x.monto) + ')' : '') : ''; }).filter(Boolean);
         var hs = cub.filter(function (c) { return c.indexOf('Horas ') === 0; }); if (hs.length > 2) { cub = cub.filter(function (c) { return c.indexOf('Horas ') !== 0; }); cub.push(hs.length + ' días de horas'); }
-        return '<tr class="mov" data-fe="' + f.id + '"><td class="fe">' + fdl(f.fecha) + '</td><td>' + esc(f.numero || '—') + '</td><td>' + esc(f.cuenta || '—') + '</td><td class="n">' + plata(f.monto) + '</td><td style="font-size:13px">' + esc(cub.join(' · ') || '—') + '</td><td class="n">' + (f.monto - asg > 0.5 ? '<span class="chip av">' + plata(f.monto - asg) + '</span>' : '—') + '</td></tr>'; }).join('') +
+        return '<tr class="mov" data-fe="' + f.id + '"><td class="fe">' + fdl(f.fecha) + '</td><td>' + esc(f.numero || '—') + (f.link ? ' <a href="' + esc(f.link) + '" target="_blank" rel="noopener" onclick="event.stopPropagation()">📄</a>' : '') + '</td><td>' + esc(f.cuenta || '—') + '</td><td class="n">' + plata(f.monto) + '</td><td style="font-size:13px">' + esc(cub.join(' · ') || '—') + '</td><td class="n">' + (f.monto - asg > 0.5 ? '<span class="chip av">' + plata(f.monto - asg) + '</span>' : '—') + '</td></tr>'; }).join('') +
       '</tbody></table></div>' : '<div class="ayuda" style="margin-top:10px">Todavía no cargaste facturas acá.</div>') +
     '<h3 style="margin:16px 0 4px;font-size:15px">Falta facturar · ' + plata(ES.ffalta) + '</h3>' +
     (pend.length ? '<div class="tw"><table class="t q"><thead><tr><th>Fecha</th><th>Qué</th><th>Detalle</th><th class="n">Importe</th><th class="n">Ya facturado</th><th class="n">Falta facturar</th></tr></thead><tbody>' +
@@ -376,7 +376,8 @@ function factura(fid) {
   modal('<div class="fila entre"><h2>' + (f ? 'Factura' + (f.numero ? ' N° ' + esc(f.numero) : '') : 'Nueva factura') + '</h2><button class="x" id="mX">✕</button></div>' +
     '<div class="dos"><label class="c">Fecha<input id="fF" type="date" value="' + esc(f ? String(f.fecha).slice(0, 10) : hoy()) + '"></label><label class="c">Número<input id="fNu" value="' + esc(f ? f.numero : '') + '" placeholder="00002-00000123"></label></div>' +
     '<div class="dos"><label class="c">Monto ($)<input id="fM" inputmode="decimal" value="' + (f ? num(f.monto) : '') + '" placeholder="1400000"></label><label class="c">A quién<select id="fC"><option value="">—</option>' + ['Fonzi', 'AOFREP'].map(function (c) { return '<option' + (f && f.cuenta === c ? ' selected' : '') + '>' + c + '</option>'; }).join('') + '</select></label></div>' +
-    '<label class="c">Link al PDF (opcional)<input id="fL" value="' + esc(f ? f.link : '') + '"></label>' +
+    '<label class="c">PDF de la factura<input id="fA" type="file" accept="application/pdf,image/*"></label><div class="ayuda" id="fAy">' + (f && f.link ? '<a href="' + esc(f.link) + '" target="_blank" rel="noopener">Ver la que está guardada</a> · si elegís otra, la reemplaza' : 'Se guarda sola en la carpeta privada "Mis facturas (Mi cuenta)" del Drive de Fonzi.') + '</div>' +
+    '<input id="fL" type="hidden" value="' + esc(f ? f.link : '') + '">' +
     '<div class="fila" style="gap:6px;margin:8px 0;flex-wrap:wrap"><button class="btn sec peq" id="fAu">Completar de lo más viejo a lo más nuevo</button><button class="btn sec peq" id="fLi">Limpiar</button></div>' +
     '<div class="tw" style="max-height:42vh"><table class="t q"><thead><tr><th></th><th>Fecha</th><th>Qué</th><th class="n">Falta facturar</th><th class="n">Esta factura</th></tr></thead><tbody>' +
     L.map(function (x, i) { return '<tr><td><input type="checkbox" data-fk="' + i + '" style="width:18px;height:18px"' + (x.mio ? ' checked' : '') + '></td><td class="fe">' + fd(x.fecha) + '</td><td>' + esc(TIPO2[x.tipo]) + '<div class="ayuda">' + esc(x.det) + '</div></td><td class="n">' + plata(x.max) + '</td>' +
@@ -392,8 +393,22 @@ function factura(fid) {
   if ($('fNo')) $('fNo').onclick = cerrar;
   if ($('fB')) $('fB').onclick = function () { if (confirm('¿Borrar esta factura? Los ítems vuelven a quedar sin facturar.')) guardar('cuenta_fact_guardar', { p: { id: fid, borrar: true } }, 'Factura borrada').catch(function () {}); };
   $('fOk').onclick = function () { var b = this, ap = []; L.forEach(function (x, i) { var v = val(i); if (v > 0) ap.push(x.k === 'mov' ? { mov: x.id, monto: v } : { gasto: x.id, monto: v }); });
-    b.disabled = true; guardar('cuenta_fact_guardar', { p: { id: fid || '', fecha: $('fF').value, numero: $('fNu').value.trim(), cuenta: $('fC').value, monto: String(tot()), link: $('fL').value.trim(), aplic: ap } }, '✓ Factura guardada').catch(function () { b.disabled = false; }); };
+    var arch = $('fA').files[0]; b.disabled = true;
+    if (arch && arch.size > 10 * 1024 * 1024) { b.disabled = false; toast('El archivo pesa más de 10 MB.', true); return; }
+    if (arch) { b.textContent = 'Subiendo el PDF…'; }
+    (arch ? subirFactura(arch, 'Factura ' + ($('fNu').value.trim() || $('fF').value) + ' - ' + plata(tot()).replace(/\s/g, '')) : Promise.resolve($('fL').value.trim()))
+      .then(function (link) { return guardar('cuenta_fact_guardar', { p: { id: fid || '', fecha: $('fF').value, numero: $('fNu').value.trim(), cuenta: $('fC').value, monto: String(tot()), link: link || '', aplic: ap } }, arch ? '✓ Factura guardada y subida al Drive' : '✓ Factura guardada'); })
+      .catch(function (e) { b.disabled = false; b.textContent = 'Guardar factura'; toast(e.message || String(e), true); }); };
   res();
+}
+
+// Sube el PDF al Drive de Fonzi por la app de Gastos, con un permiso de un solo uso que da Supabase
+function subirFactura(f, nombre) {
+  return Promise.all([rpc('subida_pedir', { p_tipo: 'factura_mia' }), new Promise(function (ok, mal) { var r = new FileReader(); r.onload = function () { ok(r.result); }; r.onerror = mal; r.readAsDataURL(f); })]).then(function (x) {
+    if (!x[0].url) throw new Error('Falta el link de la app de Gastos en Ajustes.');
+    return fetch(x[0].url, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ plat: 1, token: x[0].token, archivo: x[1], nombre: nombre }) })
+      .then(function (r) { return r.json(); }).then(function (j) { if (!j.ok) throw new Error(j.error || 'No se pudo subir el PDF.'); return j.r.link; });
+  });
 }
 
 /* ───────── Pagos: a qué se aplicó cada uno ───────── */
