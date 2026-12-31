@@ -18,9 +18,9 @@
 </head>
 <body>
 <div id="app" class="oculto">
-  <div class="fzTop"><div class="w"><h1>Proveedores y salones</h1><button class="btn sec peq" id="radar">+ Al radar</button><button class="btn peq" id="nuevo">+ Nuevo</button></div></div>
+  <div class="fzTop"><div class="w"><h1>Proveedores y salones</h1></div></div>
   <main>
-    <div class="fila entre"><div class="tabs" id="vistas"><button data-v="lista" class="on">Lista</button><button data-v="mapa">Mapa de salones</button></div><span class="ayuda" id="cuenta"></span></div>
+    <div class="fila entre"><div class="tabs" id="vistas"><button data-v="lista" class="on">Lista</button><button data-v="mapa">Mapa de salones</button></div><span class="ayuda" id="cuenta"></span><span class="sp"></span><button class="btn sec peq" id="radar">+ Al radar</button><button class="btn peq" id="nuevo">+ Nuevo</button></div>
     <div class="filtros"><input id="fq" placeholder="Buscar: nombre, contacto, categoría…"><select id="fc"><option value="">Todas las categorías</option></select>
       <select id="fe"><option value="">Radar y trabajamos</option><option value="trabajamos">Ya trabajamos</option><option value="radar">En el radar</option><option value="no">No volver a llamar</option></select>
       <select id="fz"><option value="">Todas las zonas</option></select><input id="fcap" inputmode="numeric" placeholder="Capacidad mínima"></div>
@@ -40,6 +40,12 @@ function cargar(cb) { cargando('lista'); rpc('prov_lista').then(function (r) { L
   $('fc').innerHTML = '<option value="">Todas las categorías</option>' + r.categorias.map(function (c) { return '<option>' + esc(c) + '</option>'; }).join('');
   $('fz').innerHTML = '<option value="">Todas las zonas</option>' + r.zonas.map(function (c) { return '<option>' + esc(c) + '</option>'; }).join('');
   pintar(); if (cb) cb(); }).catch(function (e) { $('lista').innerHTML = '<div class="aviso mal">' + esc(e.message) + '</div>'; }); }
+// Listado y mapa son dos pestañas del Directorio: lo que se guarda en una se actualiza en la otra (si está tapada, cuando se vuelve a abrir)
+var VIEJO = false;
+function avisar() { try { localStorage.setItem('fz_prov', String(Date.now())); } catch (x) {} }
+function ponerAlDia() { if (VIEJO && L0 && window.innerWidth) { VIEJO = false; cargar(); } }
+window.addEventListener('storage', function (e) { if (e.key === 'fz_prov') { VIEJO = true; ponerAlDia(); } });
+window.addEventListener('resize', ponerAlDia);
 function filtrados() { var q = $('fq').value.toLowerCase().trim(), c = $('fc').value, e = $('fe').value, z = $('fz').value, cap = +$('fcap').value.replace(/\D/g, '') || 0;
   return L0.proveedores.filter(function (p) { return (!q || (p.nombre + ' ' + p.categorias.join(' ') + ' ' + p.zona + ' ' + p.notas + ' ' + JSON.stringify(p.contactos)).toLowerCase().indexOf(q) >= 0) &&
     (!c || p.categorias.indexOf(c) >= 0) && (e ? p.estado === e : p.estado !== 'no') && (!z || p.zona === z) && (!cap || (p.capacidad || 0) >= cap); }); }
@@ -80,7 +86,7 @@ function mapa(F) {
 var SALON = [['carga', 'Carga y descarga'], ['electricidad', 'Electricidad / enchufes'], ['wifi', 'Wifi'], ['contacto_dia', 'Contacto el día del evento'], ['indicaciones', 'Cómo llegar (va en los mails al staff)'], ['notas_evento', 'Notas para próximos eventos']];
 function ficha(id) {
   var m = modal('<div class="vacio"><span class="spin"></span></div>', 760);
-  (id ? rpc('prov_ver', { p_id: id }) : Promise.resolve({ nombre: '', categorias: [], estado: 'trabajamos', contactos: [], ficha: {}, notas: [], en_eventos: [] })).then(function (p) { formulario(m, p); }).catch(function (e) { m.querySelector('.in').innerHTML = '<div class="aviso mal">' + esc(e.message) + '</div>'; });
+  (id ? rpc('prov_ver', { p_id: id }) : Promise.resolve({ nombre: '', categorias: VISTA === 'mapa' ? ['Salón'] : [], estado: 'trabajamos', contactos: [], ficha: {}, notas: [], en_eventos: [] })).then(function (p) { formulario(m, p); }).catch(function (e) { m.querySelector('.in').innerHTML = '<div class="aviso mal">' + esc(e.message) + '</div>'; });
 }
 function formulario(m, p) {
   var cats = L0.categorias.slice(); p.categorias.forEach(function (c) { if (cats.indexOf(c) < 0) cats.push(c); });
@@ -123,8 +129,8 @@ function formulario(m, p) {
     I.querySelectorAll('#cts .crow').forEach(function (r) { var c = {}; r.querySelectorAll('[data-c]').forEach(function (x) { c[x.getAttribute('data-c')] = x.value.trim(); }); d.contactos.push(c); });
     I.querySelectorAll('[data-s]').forEach(function (x) { d.ficha[x.getAttribute('data-s')] = x.value.trim(); });
     if (LAT != null) { d.lat = LAT; d.lng = LNG; }
-    b.disabled = true; rpc('prov_guardar', { p: d }).then(function (r) { toast('✓ Guardado'); cargar(); formulario(m, r); }).catch(function (e) { b.disabled = false; $('fErr').innerHTML = '<div class="aviso mal">' + esc(e.message) + '</div>'; }); };
-  if ($('pB')) $('pB').onclick = function () { if (!confirm('¿Borrar ' + p.nombre + ' con todo su historial? No se puede deshacer.')) return; rpc('prov_borrar', { p_id: p.id }).then(function (r) { L0 = r; m.cerrar(); pintar(); toast('Borrado'); }).catch(function (e) { toast(e.message, true); }); };
+    b.disabled = true; rpc('prov_guardar', { p: d }).then(function (r) { toast('✓ Guardado'); avisar(); cargar(); formulario(m, r); }).catch(function (e) { b.disabled = false; $('fErr').innerHTML = '<div class="aviso mal">' + esc(e.message) + '</div>'; }); };
+  if ($('pB')) $('pB').onclick = function () { if (!confirm('¿Borrar ' + p.nombre + ' con todo su historial? No se puede deshacer.')) return; rpc('prov_borrar', { p_id: p.id }).then(function (r) { L0 = r; avisar(); m.cerrar(); pintar(); toast('Borrado'); }).catch(function (e) { toast(e.message, true); }); };
   if ($('nG')) $('nG').onclick = function () { rpc('prov_nota', { p: { proveedor: p.id, tipo: $('nT').value, calif: $('nC').value, texto: $('nX').value.trim(), evento: $('nE').value } }).then(function (r) { formulario(m, r); cargar(); }).catch(function (e) { toast(e.message, true); }); };
   I.querySelectorAll('[data-nb]').forEach(function (b) { b.onclick = function () { if (!confirm('¿Borrar esta nota?')) return; rpc('prov_nota', { p: { proveedor: p.id, borrar: b.getAttribute('data-nb') } }).then(function (r) { formulario(m, r); cargar(); }); }; });
 }
@@ -136,7 +142,7 @@ $('radar').onclick = function () {
   $('rN').focus();
   $('rG').onclick = function () { var l = $('rL').value.trim(), d = { nombre: $('rN').value.trim(), categorias: [$('rC').value], estado: 'radar', notas: $('rX').value.trim(), contactos: [] };
     if (/instagram\.com|^@/i.test(l)) d.ig = l; else if (/google\.[a-z.]+\/maps|maps\.app\.goo\.gl|goo\.gl\/maps/i.test(l)) d.mapa = l; else if (l) d.web = l;
-    rpc('prov_guardar', { p: d }).then(function () { m.cerrar(); toast('✓ Guardado en el radar'); cargar(); }).catch(function (e) { toast(e.message, true); }); };
+    rpc('prov_guardar', { p: d }).then(function () { m.cerrar(); toast('✓ Guardado en el radar'); avisar(); cargar(); }).catch(function (e) { toast(e.message, true); }); };
 };
 </script>
 <script src="nav.js"></script>
