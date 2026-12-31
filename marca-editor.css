@@ -1,0 +1,16 @@
+.mEd { display: flex; flex-direction: column; gap: 10px; } .mEd .oculto { display: none !important; }
+.mEd p { margin: 0; } .mTodo { display: flex; flex-direction: column; } .mTodo section { padding: 18px 0; border-top: 1px solid var(--line2, #E9E4DC); display: flex; flex-direction: column; gap: 12px; }
+.mEd h3 { margin: 0; font-size: 16px; } .mOn { font-weight: 600; }
+.mFila { display: flex; gap: 14px; align-items: center; } .mCol { display: flex; gap: 6px 14px; flex-wrap: wrap; align-items: center; }
+.mMuestra { width: 104px; height: 76px; flex: none; border-radius: 10px; display: grid; place-items: center; padding: 8px; } .mMuestra img { max-width: 100%; max-height: 60px; }
+.mSubir { position: relative; display: inline-flex; align-items: center; min-height: 44px; padding: 0 16px; border: 1px solid #BDB5A9; border-radius: 10px; font-weight: 600; font-size: 14px; cursor: pointer; background: #fff; width: fit-content; }
+.mSubir:focus-within, .mSeg button:focus-visible { outline: 2px solid #1E1B18; outline-offset: 2px; } .mSubir input { position: absolute; inset: 0; opacity: 0; width: 100%; cursor: pointer; font-size: 0; }
+.mQuitar { border: 0; background: none; font: inherit; font-size: 14px; text-decoration: underline; min-height: 44px; cursor: pointer; color: inherit; }
+.mSeg { display: flex; border: 1px solid #BDB5A9; border-radius: 10px; overflow: hidden; width: fit-content; max-width: 100%; background: #fff; } .mSeg button { border: 0; background: none; font: inherit; font-size: 14px; min-height: 44px; padding: 0 14px; cursor: pointer; color: inherit; } .mSeg button + button { border-left: 1px solid #DCD5CA; } .mSeg button[aria-pressed="true"] { background: #1E1B18; color: #fff; }
+.mColores { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 12px; } .mColor { display: flex; gap: 10px; align-items: center; }
+.mColor input[type=color] { width: 46px; height: 46px; flex: none; border: 1px solid #BDB5A9; border-radius: 10px; padding: 0; background: none; cursor: pointer; overflow: hidden; } .mColor input::-webkit-color-swatch-wrapper { padding: 0; } .mColor input::-webkit-color-swatch { border: 0; }
+.mColor label { font-size: 13px; min-width: 0; } .mColor input[type=text] { display: block; width: 100%; border: 0; border-bottom: 1px solid #BDB5A9; background: none; font: inherit; font-size: 16px; padding: 2px 0; border-radius: 0; color: inherit; }
+.mRango { display: grid; grid-template-columns: 140px minmax(0, 1fr); align-items: center; font-size: 14px; min-height: 40px; } .mRango input { width: 100%; accent-color: #1E1B18; }
+.mLetras { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 18px; } .mLetra { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.mAviso { background: #FFF0D6; color: #6B4300; border-radius: 10px; padding: 10px 12px; font-size: 14px; }
+@media (max-width: 420px) { .mColores { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } .mSeg button { padding: 0 11px; } }

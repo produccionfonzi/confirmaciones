@@ -9,7 +9,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600;700&family=Great+Vibes&family=Inter:wght@400;500;600;700&family=Lora:wght@400;600&family=Montserrat:wght@400;600;700&display=swap" rel="stylesheet">
 <style>
-  :root { --ac: #B8935A; --bg: #F7F3EC; --card: #FFFFFF; --txt: #1E1B18; --sub: #6E675F; --line: #E7E0D5; --ok: #1F8A4C; --mal: #B4362A;
+  :root { --ac: #B8935A; --bg: #F7F3EC; --card: #FFFFFF; --txt: #1E1B18; --sub: #6E675F; --line: #E7E0D5; --ok: #1F8A4C; --mal: #B4362A; --acT: #fff; --ict: #2A2520; --okT: #1F8A4C;
     --fT: 'Cormorant Garamond', Georgia, serif; --fB: 'Inter', system-ui, sans-serif; }
   body[data-f="moderna"] { --fT: 'Montserrat', system-ui, sans-serif; --fB: 'Montserrat', system-ui, sans-serif; }
   body[data-f="romantica"] { --fT: 'Great Vibes', cursive; --fB: 'Lora', Georgia, serif; }
@@ -40,41 +40,42 @@
   .per .nom { font-weight: 600; font-size: 17px; margin-bottom: 10px; display: flex; justify-content: space-between; gap: 8px; align-items: center; }
   .per .nom input { flex: 1; min-width: 0; } .per .nom { flex-wrap: wrap; } .per .nom input[data-a] { flex: 1 1 120px; }
   .sino { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-  .sino button { min-height: 52px; border-radius: 14px; border: 1.5px solid var(--line); background: #fff; font: inherit; font-weight: 600; font-size: 16px; color: var(--txt); cursor: pointer; transition: all .15s; }
+  .sino button { min-height: 52px; border-radius: 14px; border: 1.5px solid var(--line); background: var(--card); font: inherit; font-weight: 600; font-size: 16px; color: var(--txt); cursor: pointer; transition: all .15s; }
   .sino button.si.on { background: var(--ok); border-color: var(--ok); color: #fff; }
   .sino button.no.on { background: #5E5852; border-color: #5E5852; color: #fff; }
   .sino button:active { transform: scale(.98); }
   .restr { margin-top: 12px; }
   .restr .t { font-size: 13px; color: var(--sub); margin-bottom: 6px; }
   .chips { display: flex; flex-wrap: wrap; gap: 8px; }
-  .chips button { border: 1.5px solid var(--line); background: #fff; border-radius: 99px; padding: 8px 14px; font: inherit; font-size: 14px; cursor: pointer; color: var(--txt); }
-  .chips button.on { border-color: var(--ac); background: color-mix(in srgb, var(--ac) 14%, #fff); font-weight: 600; }
-  input.campo, textarea.campo { width: 100%; border: 1.5px solid var(--line); border-radius: 12px; padding: 12px 14px; font: inherit; font-size: 16px; background: #fff; color: var(--txt); }
+  .chips button { border: 1.5px solid var(--line); background: var(--card); border-radius: 99px; padding: 8px 14px; font: inherit; font-size: 14px; cursor: pointer; color: var(--txt); }
+  .chips button.on { border-color: var(--ac); background: color-mix(in srgb, var(--ac) 14%, var(--card)); font-weight: 600; }
+  input.campo, textarea.campo { width: 100%; border: 1.5px solid var(--line); border-radius: 12px; padding: 12px 14px; font: inherit; font-size: 16px; background: var(--card); color: var(--txt); }
   input.campo:focus, textarea.campo:focus { outline: none; border-color: var(--ac); }
   .quitar { border: 0; background: none; color: var(--sub); font: inherit; font-size: 14px; text-decoration: underline; cursor: pointer; }
   .sumar { width: 100%; margin-top: 6px; min-height: 50px; border: 1.5px dashed var(--ac); background: transparent; color: var(--txt); border-radius: 14px; font: inherit; font-weight: 600; cursor: pointer; }
   label.l { display: block; font-size: 14px; color: var(--sub); margin: 16px 0 6px; }
   .barra { position: fixed; left: 0; right: 0; bottom: 0; padding: 12px 16px calc(12px + env(safe-area-inset-bottom)); background: linear-gradient(180deg, transparent, var(--bg) 30%); z-index: 10; }
   .barra .in { max-width: 528px; margin: 0 auto; }
-  .btn { width: 100%; min-height: 56px; border: 0; border-radius: 16px; background: var(--ac); color: #fff; font: inherit; font-weight: 700; font-size: 17px; cursor: pointer; box-shadow: 0 8px 24px color-mix(in srgb, var(--ac) 40%, transparent); }
+  .btn { width: 100%; min-height: 56px; border: 0; border-radius: 16px; background: var(--ac); color: var(--acT); font: inherit; font-weight: 700; font-size: 17px; cursor: pointer; box-shadow: 0 8px 24px color-mix(in srgb, var(--ac) 40%, transparent); }
   .btn:disabled { opacity: .6; }
-  .btn.sec { background: #fff; color: var(--txt); border: 1.5px solid var(--line); box-shadow: none; }
+  .btn.sec { background: var(--card); color: var(--txt); border: 1.5px solid var(--line); box-shadow: none; }
   .info { display: grid; gap: 14px; }
   .info .f { display: flex; gap: 14px; align-items: flex-start; }
-  .info .ic { width: 42px; height: 42px; flex-shrink: 0; border-radius: 12px; background: color-mix(in srgb, var(--ac) 14%, #fff); display: flex; align-items: center; justify-content: center; font-size: 20px; }
+  .info .ic { width: 42px; height: 42px; flex-shrink: 0; border-radius: 12px; background: color-mix(in srgb, var(--ac) 14%, var(--card)); display: flex; align-items: center; justify-content: center; font-size: 20px; }
   .info b { display: block; } .info span { color: var(--sub); font-size: 15px; }
   .acc { display: flex; gap: 10px; margin-top: 12px; flex-wrap: wrap; }
-  .acc a, .acc button { flex: 1; min-width: 140px; text-align: center; text-decoration: none; min-height: 46px; display: flex; align-items: center; justify-content: center; border-radius: 12px; border: 1.5px solid var(--line); background: #fff; color: var(--txt); font: inherit; font-weight: 600; font-size: 15px; cursor: pointer; }
+  .acc a, .acc button { flex: 1; min-width: 140px; text-align: center; text-decoration: none; min-height: 46px; display: flex; align-items: center; justify-content: center; border-radius: 12px; border: 1.5px solid var(--line); background: var(--card); color: var(--txt); font: inherit; font-weight: 600; font-size: 15px; cursor: pointer; }
   .alias { white-space: pre-line; background: var(--bg); border-radius: 14px; padding: 14px; font-size: 15px; margin-top: 8px; }
   .ok { text-align: center; }
   .ok .tilde { width: 64px; height: 64px; border-radius: 50%; background: var(--ok); color: #fff; font-size: 34px; display: flex; align-items: center; justify-content: center; margin: 0 auto 10px; }
   .res { text-align: left; margin-top: 12px; border-top: 1px solid var(--line); }
   .res div { display: flex; justify-content: space-between; gap: 10px; padding: 9px 0; border-bottom: 1px solid var(--line); font-size: 15px; }
-  .res .si { color: var(--ok); font-weight: 600; } .res .no { color: var(--sub); }
+  .res .si { color: var(--okT); font-weight: 600; } .res .no { color: var(--sub); }
   .qr { margin: 16px auto 4px; width: 220px; padding: 12px; background: #fff; border-radius: 16px; border: 1px solid var(--line); }
+  .pas { border-top: 1px solid var(--line); margin-top: 22px; padding-top: 18px; } .pas b { font-size: 20px; display: block; overflow-wrap: anywhere; }
   .qr img { width: 100%; display: block; image-rendering: pixelated; }
   .cod { font-family: ui-monospace, Menlo, monospace; letter-spacing: 2px; color: var(--sub); font-size: 14px; }
-  .aviso { background: color-mix(in srgb, var(--ac) 12%, #fff); border-radius: 14px; padding: 12px 14px; font-size: 14px; margin-top: 12px; }
+  .aviso { background: color-mix(in srgb, var(--ac) 12%, var(--card)); border-radius: 14px; padding: 12px 14px; font-size: 14px; margin-top: 12px; }
   .err { background: #FBE8E6; color: var(--mal); border-radius: 14px; padding: 12px 14px; font-size: 15px; margin-top: 12px; }
   .cargando { min-height: 100vh; display: flex; align-items: center; justify-content: center; flex-direction: column; gap: 14px; color: var(--sub); }
   .spin { width: 30px; height: 30px; border: 3px solid var(--line); border-top-color: var(--ac); border-radius: 50%; animation: g .8s linear infinite; }
@@ -85,18 +86,18 @@
   .pie { text-align: center; color: var(--sub); font-size: 12px; margin-top: 26px; opacity: .8; }
   .svg { width: 100%; height: 100%; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; display: block; }
   .svg .a { fill: color-mix(in srgb, var(--ac) 30%, transparent); stroke: var(--ac); }
-  .info .ic, .regI .ic { color: color-mix(in srgb, var(--ac) 55%, #2A2520); } .info .ic .svg, .regI .ic .svg { width: 30px; height: 30px; }
-  .regI { display: flex; gap: 12px; align-items: center; } .regI .ic { width: 46px; height: 46px; flex-shrink: 0; border-radius: 12px; background: color-mix(in srgb, var(--ac) 12%, #fff); display: flex; align-items: center; justify-content: center; }
-  .regT { display: flex; gap: 10px; align-items: center; margin-bottom: 6px; } .regT .svg { width: 34px; height: 34px; color: color-mix(in srgb, var(--ac) 55%, #2A2520); }
-  .chips button { display: inline-flex; align-items: center; gap: 6px; } .svg.chipI { width: 20px; height: 20px; color: #4A4540; stroke-width: 2.4; }
-  .svg.btnI { width: 22px; height: 22px; margin-right: 7px; color: color-mix(in srgb, var(--ac) 55%, #2A2520); }
+  .info .ic, .regI .ic { color: color-mix(in srgb, var(--ac) 55%, var(--ict)); } .info .ic .svg, .regI .ic .svg { width: 30px; height: 30px; }
+  .regI { display: flex; gap: 12px; align-items: center; } .regI .ic { width: 46px; height: 46px; flex-shrink: 0; border-radius: 12px; background: color-mix(in srgb, var(--ac) 12%, var(--card)); display: flex; align-items: center; justify-content: center; }
+  .regT { display: flex; gap: 10px; align-items: center; margin-bottom: 6px; } .regT .svg { width: 34px; height: 34px; color: color-mix(in srgb, var(--ac) 55%, var(--ict)); }
+  .chips button { display: inline-flex; align-items: center; gap: 6px; } .svg.chipI { width: 20px; height: 20px; color: #4A4540; stroke-width: 2.4; } body.marca .svg.chipI { color: inherit; }
+  .svg.btnI { width: 22px; height: 22px; margin-right: 7px; color: color-mix(in srgb, var(--ac) 55%, var(--ict)); }
   .tilde .svg.blanco { width: 38px; height: 38px; } .tilde .svg.blanco .a { fill: #fff; stroke: #fff; }
 </style>
 </head>
 <body>
 <div id="carga" class="cargando"><div class="spin"></div>Abriendo tu invitación…</div>
 <div id="todo" class="oculto">
-  <header class="hero" id="hero"><img id="hImg" alt=""><div class="in"><h1 id="hTit"></h1><div class="sub" id="hSub"></div><div class="fecha" id="hFecha"></div></div></header>
+  <header class="hero" id="hero"><img id="hImg" alt=""><div class="in"><img id="hLogo" class="oculto" alt=""><h1 id="hTit"></h1><div class="sub" id="hSub"></div><div class="fecha" id="hFecha"></div></div></header>
   <main class="wrap">
     <section class="card sube" id="cMsg"><p class="msg" id="msg"></p></section>
     <section class="card" id="cForm"></section>
@@ -112,6 +113,8 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script src="config.js"></script>
 <script src="qr.js"></script>
+<script src="marca.js"></script>
+<script src="qr-pdf.js"></script>
 <script>
 var $ = function (id) { return document.getElementById(id); };
 function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
@@ -127,7 +130,7 @@ function sinMarca() {
   document.querySelectorAll('link[rel="icon"],link[rel="apple-touch-icon"]').forEach(function (l) { l.href = u; });
   document.title = (D.evento.titulo || D.evento.nombre) + ' · Confirmá tu asistencia';
 }
-var D = null, F = null, EDIT = false;
+var D = null, F = null, EDIT = false, MARCA = null;
 /* Íconos propios de Fonzi: trazo fino + acento con el color de cada evento */
 var IC = {
   fecha: '<rect x="8" y="11" width="32" height="29" rx="6"/><path d="M8 19.5h32M16.5 7v8M31.5 7v8"/><path class="a" d="M24 35.5c-4.6-3-7-5.3-7-8.1a3.6 3.6 0 0 1 7-1.2 3.6 3.6 0 0 1 7 1.2c0 2.8-2.4 5.1-7 8.1z"/>',
@@ -163,13 +166,16 @@ function error(m) {
 }
 function cargar() {
   if (TOKEN.length < 10) { error('El link está incompleto. Abrilo de nuevo desde el mensaje que te mandaron.'); return; }
-  rpc('rsvp_ver', { p_token: TOKEN }).then(function (d) { D = d; sinMarca(); armar(); }).catch(function (e) { error(e.message); });
+  /* la marca se pide aparte: si falla o no está instalada, la invitación se ve como siempre */
+  var marca = rpc('rsvp_marca', { p_token: TOKEN }).catch(function () { return null; });
+  rpc('rsvp_ver', { p_token: TOKEN }).then(function (d) { return marca.then(function (m) { MARCA = m; D = d; sinMarca(); armar(); }); }).catch(function (e) { error(e.message); });
 }
 function armar() {
   var e = D.evento;
   document.documentElement.style.setProperty('--ac', e.color || '#B8935A');
   document.documentElement.style.setProperty('--bg', e.fondo || '#F7F3EC');
   document.body.setAttribute('data-f', e.fuente || 'clasica');
+  ponerMarca(MARCA);
   document.title = (e.titulo || e.nombre) + ' · Confirmá tu asistencia';
   $('hTit').textContent = e.titulo || e.nombre; $('hSub').textContent = e.subtitulo || '';
   $('hFecha').textContent = [fechaTxt(e.fecha), e.hora].filter(Boolean).join(' · ');
@@ -178,10 +184,17 @@ function armar() {
   if (!e.mensaje) $('cForm').classList.add('sube');
   F = { nota: D.grupo.nota || '', email: D.grupo.email || '', per: D.invitados.map(function (i) { return { id: i.id, nombre: i.nombre, apellido: i.apellido || '', asiste: i.asiste, restricciones: (i.restricciones || []).slice(), otra: i.restriccion_otra || '', agregado: i.agregado, fijo: !i.agregado && !!i.nombre }; }) };
   if (!F.per.length) F.per.push({ nombre: '', apellido: '', asiste: null, restricciones: [], otra: '', nuevo: true });
-  EDIT = !D.grupo.respondido && !(VER_QR && D.grupo.codigo);   // con el link del QR va directo al código
+  EDIT = !D.grupo.respondido && !(VER_QR && (D.grupo.codigo || D.invitados.some(function (i) { return i.codigo; })));   // con el link del QR va directo al código
   pintarForm(); pintarInfo();
   $('carga').classList.add('oculto'); $('todo').classList.remove('oculto');
 }
+function ponerMarca(m) {
+  if (typeof Marca === 'undefined') return;
+  m = Marca.aplicar(m); $('hLogo').alt = D.evento.titulo || D.evento.nombre || '';
+  if (m.on && m.logo) document.querySelectorAll('link[rel="icon"],link[rel="apple-touch-icon"]').forEach(function (l) { l.href = m.logo; });
+}
+/* Muestra en vivo para Personalizar: solo la puede llamar una página del mismo sitio */
+function muestra(d, m) { D = d; MARCA = m; armar(); }
 function pintarForm() {
   var e = D.evento, g = D.grupo, h = '';
   $('barra').classList.toggle('oculto', !EDIT || e.cerrado);
@@ -256,7 +269,7 @@ function armarDeNuevo() { var f = F; armar(); EDIT = false; pintarForm(); }
 function pintarHecho() {
   var e = D.evento, g = D.grupo, van = D.invitados.filter(function (i) { return i.asiste; });
   var h = '<div class="ok">';
-  if (!g.respondido && !g.codigo) h += '<h2>Las confirmaciones cerraron</h2><p class="lead">Si necesitás algo, escribile a quien te invitó.</p>';
+  if (!g.respondido && !g.codigo && !van.some(function (i) { return i.codigo; })) h += '<h2>Las confirmaciones cerraron</h2><p class="lead">Si necesitás algo, escribile a quien te invitó.</p>';
   else {
     h += '<div class="tilde">' + (van.length ? '✓' : ic('corazon', 'blanco')) + '</div><h2>' + (van.length ? '¡Gracias por confirmar!' : 'Gracias por avisarnos') + '</h2>' +
       '<p class="lead">' + (van.length ? '¡Los esperamos!' : 'Vamos a extrañarlos.') + '</p>';
@@ -264,12 +277,23 @@ function pintarHecho() {
     if (e.mail_qr && g.email && van.length) h += '<p class="lead" style="font-size:14px">' + (g.codigo ? 'También te mandamos esta invitación con tu código QR a <b>' : 'Te vamos a mandar la invitación con tu código QR para la acreditación en el ingreso a <b>') + esc(g.email) + '</b>.</p>';
     if (g.codigo) h += '<div class="qr"><img alt="Código de ingreso" src="' + qrSrc(g.codigo) + '"></div><div class="cod">' + esc(g.codigo) + '</div><p class="lead" style="margin-top:6px"><b>Este código QR es para tu ingreso.</b> Presentalo desde el celular en la acreditación al llegar. Sirve para todo el grupo y siempre queda en este mismo link.</p>' +
       '<div class="acc"><button id="bGuardaQR">Guardar en el celular</button></div>';
+    // un QR por persona (molinete): cada uno con su nombre
+    var pas = van.filter(function (i) { return i.codigo; });
+    if (pas.length) h += '<p class="lead" style="margin-top:18px"><b>' + (pas.length > 1 ? 'Estos son sus códigos para entrar, uno por persona.' : 'Este es tu código para entrar.') + '</b> ' + (pas.length > 1 ? 'Cada uno muestra el suyo desde el celular' : 'Mostralo desde el celular') + ' y sirve una sola vez para entrar. Siempre ' + (pas.length > 1 ? 'quedan' : 'queda') + ' en este mismo link.</p>' +
+      (pas.length > 1 ? '<div class="acc"><button id="bTodosQR">Descargar los ' + pas.length + ' QR</button></div>' : '') +
+      pas.map(function (i, k) { return '<div class="pas"><b>' + esc(nc(i)) + '</b><div class="qr"><img alt="Código de ingreso de ' + esc(nc(i)) + '" src="' + qrSrc(i.codigo) + '"></div><div class="cod">' + esc(i.codigo) + '</div><div class="acc"><button data-pas="' + k + '">Guardar en el celular</button></div></div>'; }).join('');
     if (!e.cerrado) h += '<div class="acc"><button id="bCambiar">Cambiar mi respuesta</button></div>';
   }
   h += '</div>';
   $('cForm').innerHTML = h;
   if ($('bCambiar')) $('bCambiar').onclick = function () { armar(); EDIT = true; pintarForm(); $('cForm').scrollIntoView({ behavior: 'smooth' }); };
   if ($('bGuardaQR')) $('bGuardaQR').onclick = function () { var a = document.createElement('a'); a.href = qrSrc(g.codigo, 10); a.download = 'ingreso-' + g.codigo + '.gif'; a.click(); };
+  function pdfDe(l, nombre) {
+    var f = e.fecha ? new Date(String(e.fecha).slice(0, 10) + 'T12:00').toLocaleDateString('es-AR', { weekday: 'long', day: 'numeric', month: 'long' }) : '';
+    var bl = new Blob([qrPdf(e.titulo || e.nombre, f, l.map(function (i) { return { nombre: nc(i), codigo: i.codigo }; }))], { type: 'application/pdf' }), a = document.createElement('a');
+    a.href = URL.createObjectURL(bl); a.download = nombre + '.pdf'; document.body.appendChild(a); a.click(); setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 60000); }
+  if ($('bTodosQR')) $('bTodosQR').onclick = function () { pdfDe(pas, 'QR de ingreso'); };
+  document.querySelectorAll('[data-pas]').forEach(function (b) { b.onclick = function () { var i = pas[+b.getAttribute('data-pas')]; pdfDe([i], ('QR ' + nc(i)).replace(/[\\\/:*?"<>|]/g, '')); }; });
   if (VER_QR && document.querySelector('.qr')) { VER_QR = false; setTimeout(function () { document.querySelector('.qr').scrollIntoView({ behavior: 'smooth', block: 'center' }); }, 300); }
 }
 function qrSrc(t, cel) { try { var q = qrcode(0, 'M'); q.addData(t); q.make(); return q.createDataURL(cel || 8, 2); } catch (e) { return ''; } }
@@ -301,7 +325,7 @@ function gcal(e) {
     fechas = f + 'T' + h + '/' + fin.getFullYear() + ('0' + (fin.getMonth() + 1)).slice(-2) + ('0' + fin.getDate()).slice(-2) + 'T' + ('0' + fin.getHours()).slice(-2) + ('0' + fin.getMinutes()).slice(-2) + '00'; }
   return 'https://calendar.google.com/calendar/render?action=TEMPLATE&text=' + encodeURIComponent(e.titulo || e.nombre) + '&dates=' + fechas + '&ctz=America/Argentina/Buenos_Aires&location=' + encodeURIComponent([e.salon, e.direccion].filter(Boolean).join(', '));
 }
-if (!window.FZ || /PEGAR/.test(FZ.url)) error('Falta configurar la conexión (config.js).'); else cargar();
+if (!window.FZ || /PEGAR/.test(FZ.url)) error('Falta configurar la conexión (config.js).'); else if (TOKEN !== 'muestra') cargar();
 </script>
 </body>
 </html>
